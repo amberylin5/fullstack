@@ -1,46 +1,22 @@
 const express = require('express');
-const multer = require('multer');
 const cors = require('cors');
-const bodyParser = require('body-parser');
 const path = require('path');
-
 const app = express();
+
+// Middleware
 app.use(cors());
-app.use(bodyParser.json());
+app.use(express.json());
 
-// Configure multer for file uploads
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, 'uploads/');
-    },
-    filename: (req, file, cb) => {
-        cb(null, Date.now() + path.extname(file.originalname));
-    }
-});
+// Serve static files from React app
+app.use(express.static(path.join(__dirname, '../client/build')));
 
-const upload = multer({ storage });
-
-// Create uploads directory if it doesn't exist
-const fs = require('fs');
-if (!fs.existsSync('uploads')) {
-    fs.mkdirSync('uploads');
-}
-
-// API endpoint for adding a product
-app.post('/api/products', upload.single('image'), (req, res) => {
-    const { title, description } = req.body;
-    const imagePath = req.file ? req.file.path : null;
-
-    // Here you would typically save to a database
-    console.log('New product:', { title, description, imagePath });
-
-    res.status(201).json({
-        message: 'Product added successfully',
-        product: { title, description, imagePath }
-    });
+// Handle React routing, return all requests to React app
+app.get('*', (req, res) => {
+    res.sendFile(path.join(__dirname, '../client/build', 'index.html'));
 });
 
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
     console.log(`Server running on port ${PORT}`);
+    console.log(`Serving static files from: ${path.join(__dirname, '../client/build')}`);
 });

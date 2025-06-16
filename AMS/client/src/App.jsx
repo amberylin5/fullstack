@@ -1,15 +1,23 @@
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
-import Home from './customer/Home';
-import Add_Product from './admin/Add_Product';
+import { Routes, Route } from 'react-router-dom';
+import Navbar from './components/Navbar';
+import Home from './pages/customer/Home';
+import OurProducts from './pages/customer/OurProducts';
 
 function App() {
     return (
-        <Router>
+        <>
+            <Navbar />
             <Routes>
                 <Route path="/" element={<Home />} />
-                <Route path="/admin/add-product" element={<Add_Product />} />
+                <Route path="/OurProducts" element={<OurProducts />} />
+
+                {/* Add these to prevent other warnings */}
+                <Route path="/about" element={<div>About Page</div>} />
+                <Route path="/partners" element={<div>Partners Page</div>} />
+                <Route path="/contact" element={<div>Contact Page</div>} />
+                <Route path="/reviews" element={<div>Reviews Page</div>} />
             </Routes>
-        </Router>
+        </>
     );
 }
 

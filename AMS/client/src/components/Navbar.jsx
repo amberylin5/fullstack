@@ -13,6 +13,7 @@ import {
   Box,
   Button
 } from '@mui/material';
+import { Link } from 'react-router-dom';
 
 const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -43,7 +44,7 @@ const Navbar = () => {
       backgroundColor: '#e0e0e0',
     },
     '&:focus-within': {
-      borderColor: '#e0e0e0', // Changed to red when focused
+      borderColor: '#e0e0e0',
       boxShadow: '0 0 0 1px #bdbdbd',
     },
   }));
@@ -56,18 +57,18 @@ const Navbar = () => {
     color: '#666',
     padding: '5px',
     '&:hover': {
-      color: '#e21e27', // Red on hover
+      color: '#e21e27',
       backgroundColor: 'transparent',
     },
   }));
 
   const navItems = [
-    'Home',
-    'About Us',
-    'Our Products',
-    'Our Partners',
-    'Contact Us',
-    'Reviews'
+    { name: 'Home', path: '/' },
+    { name: 'About Us', path: '/about' },
+    { name: 'Our Products', path: '/OurProducts' },
+    { name: 'Our Partners', path: '/partners' },
+    { name: 'Contact Us', path: '/contact' },
+    { name: 'Reviews', path: '/reviews' }
   ];
 
   return (
@@ -88,16 +89,26 @@ const Navbar = () => {
           position: 'relative'
         }}>
           <Box
-            component="img"
-            src="./AMS_Logo.jpeg"
-            alt="Logo"
+            component={Link}
+            to="/"
             sx={{
-              height: 60,
-              width: 'auto',
+              display: 'flex',
+              alignItems: 'center',
               position: 'absolute',
-              left: '24px'
+              left: '24px',
+              textDecoration: 'none'
             }}
-          />
+          >
+            <Box
+              component="img"
+              src="/AMS_Logo.jpeg"
+              alt="Logo"
+              sx={{
+                height: 70,
+                width: 'auto',
+              }}
+            />
+          </Box>
 
           <Box sx={{
             width: '100%',
@@ -135,7 +146,7 @@ const Navbar = () => {
                 '&:hover': {
                   backgroundColor: 'transparent',
                   '& .MuiSvgIcon-root': {
-                    color: '#e21e27', // Red on hover
+                    color: '#e21e27',
                     stroke: '#e21e27',
                   }
                 }
@@ -156,7 +167,7 @@ const Navbar = () => {
                 '&:hover': {
                   backgroundColor: 'transparent',
                   '& .MuiSvgIcon-root': {
-                    color: '#e21e27', // Red on hover
+                    color: '#e21e27',
                     stroke: '#e21e27',
                   }
                 }
@@ -191,7 +202,9 @@ const Navbar = () => {
         }}>
           {navItems.map((item) => (
             <Button
-              key={item}
+              key={item.name}
+              component={Link}
+              to={item.path}
               color="inherit"
               sx={{
                 px: 8,
@@ -202,11 +215,11 @@ const Navbar = () => {
                 textTransform: 'none',
                 borderRadius: 0,
                 '&:hover': {
-                  backgroundColor: '#e21e27', // Red on hover
+                  backgroundColor: '#e21e27',
                 }
               }}
             >
-              {item}
+              {item.name}
             </Button>
           ))}
         </Toolbar>
