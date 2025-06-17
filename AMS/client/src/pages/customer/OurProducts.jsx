@@ -1,21 +1,26 @@
 import React from 'react';
-import { Box, Typography, Container } from '@mui/material';
+import { Box, Typography, Container, Link } from '@mui/material';
 import { styled } from '@mui/material/styles';
+import { useNavigate } from 'react-router-dom';
 
 const BrandCircle = styled(Box)(({ theme }) => ({
-    width: 150,
-    height: 150,
+    width: 220,
+    height: 220,
     borderRadius: '50%',
     display: 'flex',
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: 'white',
-    boxShadow: '0 4px 8px rgba(0, 0, 0, 0.1)',
-    margin: theme.spacing(2),
+    boxShadow: '0 6px 12px rgba(0, 0, 0, 0.2)',
+    margin: theme.spacing(8),
     overflow: 'hidden',
+    border: '0.5px solid #959595',
+    cursor: 'pointer',
+    '&:hover': {
+        transform: 'scale(1.05)',
+        transition: 'transform 0.3s ease',
+    },
     '& img': {
-        width: '80%',
-        height: '80%',
         objectFit: 'contain',
     },
 }));
@@ -24,34 +29,79 @@ const BrandsContainer = styled(Box)(({ theme }) => ({
     display: 'flex',
     flexWrap: 'wrap',
     justifyContent: 'center',
-    marginTop: theme.spacing(4),
-    marginBottom: theme.spacing(4),
+    marginTop: theme.spacing(7),
+    marginBottom: theme.spacing(6),
 }));
 
+const UnderlinedText = styled('span')({
+    position: 'relative',
+    fontWeight: 'bold',
+    '&:after': {
+        content: '""',
+        position: 'absolute',
+        left: '50%',
+        bottom: -5,
+        transform: 'translateX(-50%)',
+        width: '60%',
+        height: 2,
+        backgroundColor: 'currentColor',
+    },
+});
+
 const OurProducts = () => {
-    // Updated logo file names with capitalized first letters
+    const navigate = useNavigate();
+
     const brands = [
-        { name: 'Yamaha', logo: '/Yamaha_Logo.png' },
-        { name: 'Bosch', logo: '/Bosch_Logo.png' },
-        { name: 'Honda', logo: '/Honda_Logo.png' },
+        { name: 'Honda', logo: '/Honda_Logo.png', size: '65%' },
+        { name: 'Yamaha', logo: '/Yamaha_Logo.png', size: '85%', path: '/yamaha-products' },
+        { name: 'Bosch', logo: '/Bosch_Logo.png', size: '100%' },
     ];
+
+    const handleBrandClick = (path) => {
+        if (path) {
+            navigate(path);
+        }
+    };
 
     return (
         <Container maxWidth="lg">
-            <Typography variant="h5" component="h1" sx={{ mt: 4, mb: 2 }}>
-                Home &gt; Our Products
+            <Typography variant="subtitle1" component="h1" sx={{
+                mt: 5,
+                mb: 3,
+                fontSize: '1.1rem',
+                marginLeft: '-17.5px' // Added this line to move it slightly left
+            }}>
+                <Link href="/" color="#959595" sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
+                    Home
+                </Link>
+                &nbsp;&gt;&nbsp;
+                <span style={{ color: 'black', fontWeight: 'bold' }}>Our Products</span>
             </Typography>
 
-            <Typography variant="h4" component="h2" sx={{ mt: 4, mb: 2 }}>
-                Brands We Carry
+            <Typography
+                variant="h4"
+                component="h2"
+                sx={{
+                    mt: 5,
+                    mb: 3,
+                    textAlign: 'center',
+                    fontSize: '1.7rem',
+                    fontWeight: 'bold',
+                }}
+            >
+                <UnderlinedText>Brands We Carry</UnderlinedText>
             </Typography>
 
             <BrandsContainer>
                 {brands.map((brand) => (
-                    <BrandCircle key={brand.name}>
+                    <BrandCircle
+                        key={brand.name}
+                        onClick={() => handleBrandClick(brand.path)}
+                    >
                         <img
                             src={brand.logo}
                             alt={brand.name}
+                            style={{ width: brand.size, height: brand.size }}
                             onError={(e) => {
                                 e.target.onerror = null;
                                 e.target.src = '/placeholder-logo.png';
@@ -60,10 +110,6 @@ const OurProducts = () => {
                     </BrandCircle>
                 ))}
             </BrandsContainer>
-
-            <Typography variant="h6" component="p" sx={{ mt: 4, mb: 6, fontStyle: 'italic' }}>
-                Invented for life
-            </Typography>
         </Container>
     );
 };

@@ -2,6 +2,7 @@ import { Routes, Route } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Home from './pages/customer/Home';
 import OurProducts from './pages/customer/OurProducts';
+import YamahaProducts from './pages/customer/YamahaProducts';
 
 function App() {
     return (
@@ -10,6 +11,7 @@ function App() {
             <Routes>
                 <Route path="/" element={<Home />} />
                 <Route path="/OurProducts" element={<OurProducts />} />
+                <Route path="/YamahaProducts" element={<YamahaProducts />} />
 
                 {/* Add these to prevent other warnings */}
                 <Route path="/about" element={<div>About Page</div>} />
