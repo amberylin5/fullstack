@@ -52,9 +52,9 @@ const OurProducts = () => {
     const navigate = useNavigate();
 
     const brands = [
-        { name: 'Honda', logo: '/Honda_Logo.png', size: '65%' },
+        { name: 'Honda', logo: '/Honda_Logo.png', size: '65%' , path: '/HondaProducts' },
         { name: 'Yamaha', logo: '/Yamaha_Logo.png', size: '85%', path: '/YamahaProducts' },
-        { name: 'Bosch', logo: '/Bosch_Logo.png', size: '100%' },
+        { name: 'Bosch', logo: '/Bosch_Logo.png', size: '100%' , path: '/BoschProducts' },
     ];
 
     const handleBrandClick = (path) => {

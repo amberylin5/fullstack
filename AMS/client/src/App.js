@@ -14,6 +14,9 @@ import Reviews from './pages/customer/Reviews';
 import Cart from './pages/customer/Cart';
 import Profile from './pages/customer/Profile';
 
+import YamahaProducts from './pages/customer/brands/YamahaProducts';
+import HondaProducts from './pages/customer/brands/HondaProducts';
+import BoschProducts from './pages/customer/brands/BoschProducts';
 
 function App() {
   return (
@@ -21,7 +24,7 @@ function App() {
       <Navbar />
       <div className="p-6">
         <Routes>
-          {/* Customer routes */}
+          {/* Customer navbar routes */}
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/ourproducts" element={<OurProducts />} />
@@ -30,6 +33,12 @@ function App() {
           <Route path="/reviews" element={<Reviews />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/profile" element={<Profile />} />
+
+          {/* Customer brand routes */}
+          <Route path="/yamahaproducts" element={<YamahaProducts />} />
+          <Route path="/hondaproducts" element={<HondaProducts />} />
+          <Route path="/boschproducts" element={<BoschProducts />} />
+
           {/* Admin routes */}
           <Route path="/admin/dashboard" element={<Dashboard />} />
       
