@@ -140,6 +140,8 @@ const Navbar = () => {
             gap: '8px'
           }}>
             <IconButton
+              component={Link}
+              to="/cart"  
               color="inherit"
               sx={{
                 p: '18px',
@@ -160,7 +162,10 @@ const Navbar = () => {
                 transition: 'color 0.3s, stroke 0.3s'
               }} />
             </IconButton>
+
             <IconButton
+              component={Link}
+              to="/profile"
               color="inherit"
               sx={{
                 p: '18px',
