@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography, Container, Link } from '@mui/material';
+import { Box, Typography} from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useNavigate } from 'react-router-dom';
 import '../../styles/PageLayout.css';
@@ -34,21 +34,6 @@ const BrandsContainer = styled(Box)(({ theme }) => ({
     marginBottom: theme.spacing(6),
 }));
 
-const UnderlinedText = styled('span')({
-    position: 'relative',
-    fontWeight: 'bold',
-    '&:after': {
-        content: '""',
-        position: 'absolute',
-        left: '50%',
-        bottom: -5,
-        transform: 'translateX(-50%)',
-        width: '60%',
-        height: 2,
-        backgroundColor: 'currentColor',
-    },
-});
-
 const OurProducts = () => {
     const navigate = useNavigate();
 
@@ -65,32 +50,13 @@ const OurProducts = () => {
     };
 
     return (
-        <Container maxWidth="lg">
-            <Typography variant="subtitle1" component="h1" sx={{
-                mt: 5,
-                mb: 3,
-                fontSize: '1.1rem',
-                marginLeft: '-17.5px' // Added this line to move it slightly left
-            }}>
-                <Link href="/" color="#959595" sx={{ textDecoration: 'none', '&:hover': { textDecoration: 'underline' } }}>
-                    Home
-                </Link>
-                &nbsp;&gt;&nbsp;
-                <span style={{ color: 'black', fontWeight: 'bold' }}>Our Products</span>
-            </Typography>
+        <Box>
+            <div className="breadcrumb">
+                <a href="/">Home</a> &nbsp;&gt;&nbsp; <span>Our Products</span>
+            </div>
 
-            <Typography
-                variant="h4"
-                component="h2"
-                sx={{
-                    mt: 5,
-                    mb: 3,
-                    textAlign: 'center',
-                    fontSize: '1.7rem',
-                    fontWeight: 'bold',
-                }}
-            >
-                <UnderlinedText>Brands We Carry</UnderlinedText>
+            <Typography variant="h4" component="h1" className="page-title" sx={{ mb: 2 }}>
+                Brands We Carry
             </Typography>
 
             <BrandsContainer>
@@ -111,7 +77,7 @@ const OurProducts = () => {
                     </BrandCircle>
                 ))}
             </BrandsContainer>
-        </Container>
+        </Box>
     );
 };
 

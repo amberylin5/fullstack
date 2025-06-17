@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
-import { Box, Typography, Container, Link, Breadcrumbs, Divider, Button, MenuItem, Select, FormControl } from '@mui/material';
+import { Box, Typography, Container, Divider, Button, MenuItem, Select, FormControl } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import { useNavigate } from 'react-router-dom';
+import '../../../styles/PageLayout.css';
 
 const StyledSelect = styled(Select)(({ theme }) => ({
   backgroundColor: '#f5f5f5',
@@ -18,7 +18,6 @@ const StyledSelect = styled(Select)(({ theme }) => ({
 }));
 
 const YamahaProducts = () => {
-  const navigate = useNavigate();
   const [activeStep, setActiveStep] = useState(1);
   const [displacement, setDisplacement] = useState('');
 
@@ -77,31 +76,11 @@ const YamahaProducts = () => {
 
   return (
     <Container maxWidth="lg">
-      <Breadcrumbs aria-label="breadcrumb" sx={{ mt: 3, mb: 2 }}>
-        <Link 
-          onClick={() => navigate('/')} 
-          color="#959595" 
-          sx={{ 
-            textDecoration: 'none', 
-            cursor: 'pointer',
-            '&:hover': { textDecoration: 'underline' } 
-          }}
-        >
-          Home
-        </Link>
-        <Link 
-          onClick={() => navigate('/OurProducts')} 
-          color="#959595" 
-          sx={{ 
-            textDecoration: 'none', 
-            cursor: 'pointer',
-            '&:hover': { textDecoration: 'underline' } 
-          }}
-        >
-          Our Products
-        </Link>
-        <Typography color="text.primary">YAMAHA</Typography>
-      </Breadcrumbs>
+      <div className="breadcrumb">
+          <a href="/">Home</a> &nbsp;&gt;&nbsp; 
+          <a href="/ourproducts">Our Products</a> &nbsp;&gt;&nbsp; 
+          <span>Yamaha Products</span>
+      </div>
 
       {renderSteps()}
 
