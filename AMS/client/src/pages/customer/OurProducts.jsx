@@ -53,7 +53,7 @@ const OurProducts = () => {
 
     const brands = [
         { name: 'Honda', logo: '/Honda_Logo.png', size: '65%' },
-        { name: 'Yamaha', logo: '/Yamaha_Logo.png', size: '85%', path: '/yamaha-products' },
+        { name: 'Yamaha', logo: '/Yamaha_Logo.png', size: '85%', path: '/YamahaProducts' },
         { name: 'Bosch', logo: '/Bosch_Logo.png', size: '100%' },
     ];
 
