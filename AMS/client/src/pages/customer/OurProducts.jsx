@@ -2,6 +2,7 @@ import React from 'react';
 import { Box, Typography, Container, Link } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useNavigate } from 'react-router-dom';
+import '../../styles/PageLayout.css';
 
 const BrandCircle = styled(Box)(({ theme }) => ({
     width: 220,

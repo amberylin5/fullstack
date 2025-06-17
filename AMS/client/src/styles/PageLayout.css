@@ -1,0 +1,44 @@
+.breadcrumb {
+  margin-top: 40px;
+  margin-bottom: 24px;
+  font-size: 1.1rem;
+  margin-left: 25px;
+}
+
+.breadcrumb a {
+  color: #959595;
+  text-decoration: none;
+}
+
+.breadcrumb a:hover {
+  text-decoration: underline;
+}
+
+.breadcrumb span {
+  color: black;
+  font-weight: bold;
+}
+
+.page-title {
+  margin-top: 40px;
+  margin-bottom: 24px;
+  text-align: center;
+  font-size: 1.7rem;
+  font-weight: bold;
+  position: relative;
+}
+
+.page-title::after {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -5px;
+  transform: translateX(-50%);
+  width: 60%;
+  height: 2px;
+  background-color: black;
+}
+
+.body {
+    text-align: center;
+}
