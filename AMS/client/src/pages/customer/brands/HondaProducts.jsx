@@ -366,7 +366,7 @@ const ProductsPage = () => {
                 <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
             </Typography>
             <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
-                Choose the displacement of your Motorcycle
+                Choose the Displacement of your Motorcycle
             </Typography>
 
             <Box sx={{
