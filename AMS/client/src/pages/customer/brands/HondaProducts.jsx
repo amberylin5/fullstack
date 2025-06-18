@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
-import { Box, Typography, Container, Button } from '@mui/material';
+import { Box, Typography, Container, Button, Dialog, DialogTitle, DialogContent, DialogActions, IconButton } from '@mui/material';
 import { styled } from '@mui/material/styles';
+import CloseIcon from '@mui/icons-material/Close';
 import '../../../styles/PageLayout.css';
 
 const ProgressIndicatorButton = styled(Button)(({ theme, active }) => ({
@@ -69,13 +70,79 @@ const BackButton = styled(Button)(({ theme }) => ({
     }
 }));
 
+const NumberButton = styled(Button)(({ theme }) => ({
+    position: 'absolute',
+    width: '32px',
+    height: '32px',
+    minWidth: '32px',
+    borderRadius: '50%',
+    backgroundColor: '#E21E27',
+    color: 'white',
+    fontWeight: 'bold',
+    padding: 0,
+    '&:hover': {
+        backgroundColor: '#C00E17',
+    }
+}));
+
+const PartItem = styled(Box)(({ theme }) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    border: '1px solid #e0e0e0',
+    borderRadius: '8px',
+    padding: '16px',
+    marginBottom: '16px',
+    backgroundColor: '#f9f9f9',
+}));
+
 const ProductsPage = () => {
     const [activeStep, setActiveStep] = useState(1);
     const [selectedDisplacement, setSelectedDisplacement] = useState('');
     const [selectedPartsCategory, setSelectedPartsCategory] = useState('');
     const [selectedYear, setSelectedYear] = useState('');
+    const [selectedModel, setSelectedModel] = useState('');
     const [expandedRange, setExpandedRange] = useState(null);
     const [expandedDecade, setExpandedDecade] = useState(null);
+    const [openDialog, setOpenDialog] = useState(false);
+    const [currentPart, setCurrentPart] = useState(null);
+
+    const partsData = [
+        {
+            id: 1,
+            name: "BOLT-WASHER, 6X25",
+            code: "93404-0602508",
+            price: 3.05,
+            description: "Hex bolt with integrated washer, 6mm diameter, 25mm length"
+        },
+        {
+            id: 2,
+            name: "COLLAR",
+            code: "33111-MLR-D00",
+            price: 162.00,
+            description: "Spacer collar for headlight assembly"
+        },
+        {
+            id: 3,
+            name: "HEADLIGHT ASSY",
+            code: "33100-MLR-D41",
+            price: 241.60,
+            description: "Complete headlight assembly with housing and wiring"
+        },
+        {
+            id: 4,
+            name: "RUBBER",
+            code: "33112-MLR-D00",
+            price: 2.43,
+            description: "Vibration dampening rubber mount"
+        }
+    ];
+
+    const buttonPositions = [
+        { top: '30%', left: '25%' },  // Position for button 1
+        { top: '40%', left: '50%' },  // Position for button 2
+        { top: '20%', left: '60%' },  // Position for button 3
+        { top: '50%', left: '70%' }   // Position for button 4
+    ];
 
     const formatOption = (option) => {
         if (option === 'Electric') return 'Electric';
@@ -103,6 +170,12 @@ const ProductsPage = () => {
         '2010s': [2013, 2014, 2015, 2016, 2017, 2018, 2019],
         '2020s': [2020, 2021, 2022, 2023, 2024, 2025]
     };
+
+    const modelOptions = [
+        'CB', 'CBF', 'CBR', 'CL', 'CR', 'CX',
+        'FT', 'GB', 'GL', 'NX', 'REBEL', 'SHADOW',
+        'VF', 'VT', 'XBR', 'XL', 'XR'
+    ];
 
     const stepLabels = [
         'Displacement',
@@ -136,6 +209,8 @@ const ProductsPage = () => {
             setSelectedPartsCategory(option);
         } else if (activeStep === 3) {
             setSelectedYear(option);
+        } else if (activeStep === 4) {
+            setSelectedModel(option);
         }
     };
 
@@ -149,6 +224,15 @@ const ProductsPage = () => {
         if (activeStep > 1) {
             setActiveStep(activeStep - 1);
         }
+    };
+
+    const handleOpenDialog = (part) => {
+        setCurrentPart(part);
+        setOpenDialog(true);
+    };
+
+    const handleCloseDialog = () => {
+        setOpenDialog(false);
     };
 
     const renderSteps = () => {
@@ -434,6 +518,257 @@ const ProductsPage = () => {
         </>
     );
 
+    const renderModelStep = () => (
+        <>
+            <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
+                <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
+            </Typography>
+            <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
+                Choose the Model of your Motorcycle
+            </Typography>
+
+            <Box sx={{
+                width: '100%',
+                border: '1px solid #e0e0e0',
+                borderRadius: '8px',
+                overflow: 'hidden',
+                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                mb: 4,
+                padding: '16px',
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'center'
+            }}>
+                {modelOptions.map((model) => (
+                    <OptionButton
+                        key={model}
+                        selected={selectedModel === model}
+                        onClick={() => handleOptionSelect(model)}
+                        sx={{ minWidth: '100px', margin: '8px' }}
+                    >
+                        {model}
+                    </OptionButton>
+                ))}
+            </Box>
+        </>
+    );
+
+    const renderViewDiagramStep = () => (
+        <>
+
+            <Typography variant="h4" component="h2" sx={{
+                mb: 3,
+                fontWeight: 'bold',
+                textAlign: 'center',
+                fontSize: '1.8rem',
+                color: '#333'
+            }}>
+                HEADLIGHT
+            </Typography>
+
+            <Box sx={{
+                position: 'relative',
+                width: '100%',
+                maxWidth: '800px',
+                margin: '0 auto',
+                mb: 4
+            }}>
+                {/* Diagram image */}
+                <img
+                    src="/parts/Frame/Headlight.png"
+                    alt="Headlight Diagram"
+                    style={{
+                        width: '100%',
+                        height: 'auto',
+                        border: '1px solid #e0e0e0',
+                        borderRadius: '8px'
+                    }}
+                />
+
+                {/* Number buttons overlaid on the image */}
+                {partsData.map((part, index) => (
+                    <NumberButton
+                        key={part.id}
+                        style={{
+                            top: buttonPositions[index].top,
+                            left: buttonPositions[index].left,
+                            transform: 'translate(-50%, -50%)'
+                        }}
+                        onClick={() => handleOpenDialog(part)}
+                    >
+                        {part.id}
+                    </NumberButton>
+                ))}
+            </Box>
+
+            <Box sx={{
+                width: '100%',
+                maxWidth: '800px',
+                margin: '0 auto',
+                display: 'grid',
+                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
+                gap: '16px'
+            }}>
+                {partsData.map((part) => (
+                    <PartItem key={part.id}>
+                        <Typography variant="h6" sx={{
+                            fontWeight: 'bold',
+                            mb: 1,
+                            fontSize: '1rem'
+                        }}>
+                            {part.name}
+                        </Typography>
+                        <Typography variant="body2" sx={{
+                            mb: 1,
+                            fontSize: '0.9rem',
+                            color: '#555'
+                        }}>
+                            {part.code}
+                        </Typography>
+                        <Typography variant="h6" sx={{
+                            fontWeight: 'bold',
+                            mb: 1,
+                            fontSize: '1.1rem',
+                            color: '#E21E27'
+                        }}>
+                            ${part.price.toFixed(2)}
+                        </Typography>
+                        <Typography variant="body2" sx={{
+                            color: '#666',
+                            mb: 2,
+                            fontSize: '0.8rem'
+                        }}>
+                            Unit Price Not. Tax
+                        </Typography>
+                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
+                            <Button variant="outlined" sx={{
+                                mr: 2,
+                                minWidth: '60px',
+                                padding: '4px 8px'
+                            }}>
+                               - 1 +
+                            </Button>
+                            <Typography variant="body2" sx={{ fontSize: '0.9rem' }}>
+                                Add to Cart
+                            </Typography>
+                        </Box>
+                    </PartItem>
+                ))}
+            </Box>
+
+            {/* Dialog for part details */}
+            <Dialog
+                open={openDialog}
+                onClose={handleCloseDialog}
+                maxWidth="sm"
+                fullWidth
+                PaperProps={{
+                    sx: {
+                        borderRadius: '8px'
+                    }
+                }}
+            >
+                <DialogTitle sx={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    backgroundColor: '#f5f5f5',
+                    borderBottom: '1px solid #e0e0e0',
+                    padding: '16px 24px'
+                }}>
+                    <span style={{ fontWeight: 'bold' }}>Part Details</span>
+                    <IconButton
+                        onClick={handleCloseDialog}
+                        sx={{
+                            color: '#666',
+                            '&:hover': {
+                                backgroundColor: 'rgba(0,0,0,0.05)'
+                            }
+                        }}
+                    >
+                        <CloseIcon />
+                    </IconButton>
+                </DialogTitle>
+                <DialogContent sx={{ padding: '24px' }}>
+                    {currentPart && (
+                        <>
+                            <Typography variant="h6" sx={{
+                                fontWeight: 'bold',
+                                mb: 2,
+                                color: '#333'
+                            }}>
+                                {currentPart.name}
+                            </Typography>
+                            <Typography variant="body1" sx={{
+                                mb: 1,
+                                display: 'flex'
+                            }}>
+                                <span style={{
+                                    fontWeight: 'bold',
+                                    minWidth: '80px',
+                                    color: '#555'
+                                }}>Code:</span>
+                                <span>{currentPart.code}</span>
+                            </Typography>
+                            <Typography variant="body1" sx={{
+                                mb: 1,
+                                display: 'flex'
+                            }}>
+                                <span style={{
+                                    fontWeight: 'bold',
+                                    minWidth: '80px',
+                                    color: '#555'
+                                }}>Price:</span>
+                                <span>${currentPart.price.toFixed(2)}</span>
+                            </Typography>
+                            <Typography variant="body1" sx={{
+                                mb: 2,
+                                display: 'flex',
+                                alignItems: 'flex-start'
+                            }}>
+                                <span style={{
+                                    fontWeight: 'bold',
+                                    minWidth: '80px',
+                                    color: '#555'
+                                }}>Description:</span>
+                                <span>{currentPart.description}</span>
+                            </Typography>
+                        </>
+                    )}
+                </DialogContent>
+                <DialogActions sx={{
+                    padding: '16px 24px',
+                    borderTop: '1px solid #e0e0e0'
+                }}>
+                    <Button
+                        onClick={handleCloseDialog}
+                        sx={{
+                            color: '#225095',
+                            fontWeight: 'bold',
+                            '&:hover': {
+                                backgroundColor: 'rgba(34, 80, 149, 0.05)'
+                            }
+                        }}
+                    >
+                        Close
+                    </Button>
+                    <Button
+                        variant="contained"
+                        sx={{
+                            backgroundColor: '#225095',
+                            fontWeight: 'bold',
+                            '&:hover': {
+                                backgroundColor: '#1a407a'
+                            }
+                        }}
+                    >
+                        Add to Cart
+                    </Button>
+                </DialogActions>
+            </Dialog>
+        </>
+    );
+
     const renderCurrentStep = () => {
         switch (activeStep) {
             case 1:
@@ -443,11 +778,7 @@ const ProductsPage = () => {
             case 3:
                 return renderYearStep();
             case 4:
-                return (
-                    <Typography variant="h5" component="h2" sx={{ mb: 3, fontWeight: 'bold', textAlign: 'center' }}>
-                        Model Selection (Coming Soon)
-                    </Typography>
-                );
+                return renderModelStep();
             case 5:
                 return (
                     <Typography variant="h5" component="h2" sx={{ mb: 3, fontWeight: 'bold', textAlign: 'center' }}>
@@ -455,11 +786,7 @@ const ProductsPage = () => {
                     </Typography>
                 );
             case 6:
-                return (
-                    <Typography variant="h5" component="h2" sx={{ mb: 3, fontWeight: 'bold', textAlign: 'center' }}>
-                        View Diagram (Coming Soon)
-                    </Typography>
-                );
+                return renderViewDiagramStep();
             default:
                 return renderDisplacementStep();
         }
@@ -487,28 +814,31 @@ const ProductsPage = () => {
             }}>
                 {renderCurrentStep()}
 
-                <Box sx={{
-                    position: { xs: 'static', sm: 'absolute' },
-                    right: { sm: '-20px', md: '-40px', lg: '-60px' },
-                    bottom: 0,
-                    mt: { xs: 2, sm: 0 },
-                    alignSelf: { xs: 'flex-end', sm: 'auto' },
-                    px: { xs: 2, sm: 0 },
-                    display: 'flex'
-                }}>
-                    {activeStep > 1 && (
-                        <BackButton onClick={handleBack}>
-                            Back
-                        </BackButton>
-                    )}
-                    <NextButton onClick={handleNext} disabled={
-                        (activeStep === 1 && !selectedDisplacement) ||
-                        (activeStep === 2 && !selectedPartsCategory) ||
-                        (activeStep === 3 && !selectedYear)
-                    }>
-                        {activeStep === 6 ? 'View Diagram' : 'Next'}
-                    </NextButton>
-                </Box>
+                {activeStep < 6 && (
+                    <Box sx={{
+                        position: { xs: 'static', sm: 'absolute' },
+                        right: { sm: '-20px', md: '-40px', lg: '-60px' },
+                        bottom: 0,
+                        mt: { xs: 2, sm: 0 },
+                        alignSelf: { xs: 'flex-end', sm: 'auto' },
+                        px: { xs: 2, sm: 0 },
+                        display: 'flex'
+                    }}>
+                        {activeStep > 1 && (
+                            <BackButton onClick={handleBack}>
+                                Back
+                            </BackButton>
+                        )}
+                        <NextButton onClick={handleNext} disabled={
+                            (activeStep === 1 && !selectedDisplacement) ||
+                            (activeStep === 2 && !selectedPartsCategory) ||
+                            (activeStep === 3 && !selectedYear) ||
+                            (activeStep === 4 && !selectedModel)
+                        }>
+                            {activeStep === 5 ? 'View Diagram' : 'Next'}
+                        </NextButton>
+                    </Box>
+                )}
             </Box>
         </Container>
     );
