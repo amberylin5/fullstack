@@ -1,5 +1,5 @@
 import React from 'react';
-import { Box, Typography} from '@mui/material';
+import { Box, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useNavigate } from 'react-router-dom';
 import '../../styles/PageLayout.css';
@@ -38,9 +38,9 @@ const OurProducts = () => {
     const navigate = useNavigate();
 
     const brands = [
-        { name: 'Honda', logo: '/Honda_Logo.png', size: '65%' , path: '/HondaProducts' },
         { name: 'Yamaha', logo: '/Yamaha_Logo.png', size: '85%', path: '/YamahaProducts' },
-        { name: 'Bosch', logo: '/Bosch_Logo.png', size: '100%' , path: '/BoschProducts' },
+        { name: 'Honda', logo: '/Honda_Logo.png', size: '65%', path: '/HondaProducts' },
+        { name: 'Bosch', logo: '/Bosch_Logo.png', size: '100%', path: '/BoschProducts' },
     ];
 
     const handleBrandClick = (path) => {

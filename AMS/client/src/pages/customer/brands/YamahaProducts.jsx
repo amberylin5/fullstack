@@ -79,7 +79,7 @@ const YamahaProducts = () => {
       <div className="breadcrumb">
           <a href="/">Home</a> &nbsp;&gt;&nbsp; 
           <a href="/ourproducts">Our Products</a> &nbsp;&gt;&nbsp; 
-          <span>Yamaha Products</span>
+          <span>Yamaha</span>
       </div>
 
       {renderSteps()}

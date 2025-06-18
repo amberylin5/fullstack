@@ -26,17 +26,21 @@
   font-size: 1.7rem;
   font-weight: 900;
   position: relative;
+  display: inline-block; /* Added this */
+  left: 50%; /* Added this */
+  transform: translateX(-50%); /* Added this */
 }
 
 .page-title::after {
   content: "";
   position: absolute;
-  left: 50%;
+  left: 0;
+  right: 0;
   bottom: -5px;
-  transform: translateX(-50%);
-  width: 30%;
+  width: 65%; /* Adjusted from 30% to 60% */
   height: 2px;
   background-color: black;
+  margin: 0 auto; /* This centers the line */
 }
 
 .body {
