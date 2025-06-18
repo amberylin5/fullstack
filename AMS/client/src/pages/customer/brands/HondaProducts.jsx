@@ -575,7 +575,7 @@ const ProductsPage = () => {
             }}>
                 {/* Diagram image */}
                 <img
-                    src="/parts/Frame/Headlight.png"
+                    src="/parts/Engine/Frame/Headlight.png"
                     alt="Headlight Diagram"
                     style={{
                         width: '100%',
