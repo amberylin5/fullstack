@@ -1,5 +1,7 @@
 import { Box, Typography, Button } from '@mui/material';
 import { styled } from '@mui/material/styles';
+import { Link } from 'react-router-dom';
+
 import '../../styles/PageLayout.css';
 
 const BrandCircle = styled(Box)(({ theme }) => ({
@@ -77,9 +79,11 @@ const Home = () => {
           <Typography variant="h3" sx={{ fontWeight: 'bold', mb: 2 }}>
             Where Quality Parts Meet Outstanding Service.
           </Typography>
-          <Button variant="contained" sx={{ backgroundColor: 'red', color: 'white', fontWeight: 'bold' }}>
-            SHOP NOW
-          </Button>
+          <Link to="/ourproducts" style={{ textDecoration: 'none' }}>
+            <Button variant="contained" sx={{ backgroundColor: 'red', color: 'white', fontWeight: 'bold' }}>
+              SHOP NOW
+            </Button>
+          </Link>
         </Box>
       </Box>
 
