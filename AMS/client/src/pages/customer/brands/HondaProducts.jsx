@@ -1,21 +1,7 @@
 import React, { useState } from 'react';
-import { Box, Typography, Container, Button, MenuItem, Select, FormControl } from '@mui/material';
+import { Box, Typography, Container, Button } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import '../../../styles/PageLayout.css';
-
-const StyledSelect = styled(Select)(({ theme }) => ({
-    backgroundColor: '#f5f5f5',
-    borderRadius: '4px',
-    '& .MuiOutlinedInput-notchedOutline': {
-        border: 'none',
-    },
-    '&:hover .MuiOutlinedInput-notchedOutline': {
-        border: 'none',
-    },
-    '&.Mui-focused .MuiOutlinedInput-notchedOutline': {
-        border: 'none',
-    },
-}));
 
 const ProgressIndicatorButton = styled(Button)(({ theme, active }) => ({
     minWidth: '40px',
@@ -43,21 +29,30 @@ const ProgressIndicatorButton = styled(Button)(({ theme, active }) => ({
     }
 }));
 
+const DisplacementOption = styled(Button)(({ theme, selected }) => ({
+    borderRadius: '20px',
+    backgroundColor: selected ? '#E21E27' : '#f5f5f5',
+    color: selected ? 'white' : 'black',
+    padding: '8px 16px',
+    margin: '4px',
+    minWidth: '80px',
+    '&:hover': {
+        backgroundColor: selected ? '#E21E27' : '#e0e0e0',
+    }
+}));
+
 const ProductsPage = () => {
     const [activeStep, setActiveStep] = useState(1);
-    const [displacement, setDisplacement] = useState('');
+    const [selectedDisplacement, setSelectedDisplacement] = useState('');
+    const [expandedRange, setExpandedRange] = useState(null);
 
-    const handleDisplacementChange = (event) => {
-        setDisplacement(event.target.value);
+    const displacementOptions = {
+        '~ 124 cc': ['Electric', '25 cc', '50 cc', '54 cc', '55 cc', '60 cc', '63 cc', '65 cc', '70 cc', '75 cc', '80 cc', '85 cc', '89 cc', '90 cc', '96 cc', '100 cc', '110 cc', '123 cc'],
+        '125 ~ 349 cc': ['125 cc', '135 cc', '145 cc', '150 cc', '154 cc', '155 cc', '160 cc', '170 cc', '173 cc', '175 cc', '185 cc', '190 cc', '200 cc', '220 cc', '223 cc', '230 cc', '240 cc', '250 cc', '258 cc', '260 cc', '300 cc', '305 cc', '349 cc'],
+        '350 ~ 699 cc': ['350 cc', '360 cc', '400 cc', '450 cc', '480 cc', '500 cc', '550 cc', '600 cc', '650 cc'],
+        '700 ~ 1099 cc': ['700 cc', '750 cc', '800 cc', '900 cc', '1000 cc'],
+        '1100 cc ~': ['1100 cc', '1200 cc', '1300 cc', '1500 cc', '1800 cc']
     };
-
-    const displacementRanges = [
-        '~ 124 cc',
-        '125 ~ 349 cc',
-        '350 ~ 699 cc',
-        '700 ~ 1099 cc',
-        '1100 cc ~'
-    ];
 
     const stepLabels = [
         'Displacement',
@@ -68,21 +63,28 @@ const ProductsPage = () => {
         'View Diagram'
     ];
 
+    const toggleRange = (range) => {
+        setExpandedRange(expandedRange === range ? null : range);
+    };
+
+    const handleOptionSelect = (option) => {
+        setSelectedDisplacement(option);
+    };
+
     const renderSteps = () => {
         return (
             <Box sx={{
                 display: 'flex',
                 flexDirection: 'column',
-                mb: 6, // Increased from mb:4
+                mb: 6,
                 width: '100%',
                 position: 'relative',
             }}>
-                {/* Dotted line connector - perfectly aligned */}
                 <Box sx={{
                     position: 'absolute',
                     top: '20px',
-                    left: '50px', // Start after first step
-                    right: '50px', // End before last step
+                    left: '50px',
+                    right: '50px',
                     height: '2px',
                     backgroundImage: 'linear-gradient(to right, #6D6D6D 50%, transparent 50%)',
                     backgroundSize: '10px 2px',
@@ -95,7 +97,6 @@ const ProductsPage = () => {
                     width: '100%',
                     alignItems: 'flex-start',
                 }}>
-                    {/* Step 1 - Fixed at start */}
                     <Box sx={{
                         display: 'flex',
                         flexDirection: 'column',
@@ -124,7 +125,6 @@ const ProductsPage = () => {
                         </Typography>
                     </Box>
 
-                    {/* Steps 2-5 - Evenly spaced */}
                     <Box sx={{
                         display: 'flex',
                         flex: 1,
@@ -164,7 +164,6 @@ const ProductsPage = () => {
                         ))}
                     </Box>
 
-                    {/* Step 6 - Fixed at end */}
                     <Box sx={{
                         display: 'flex',
                         flexDirection: 'column',
@@ -199,7 +198,7 @@ const ProductsPage = () => {
 
     return (
         <Container maxWidth="lg">
-            <div className="breadcrumb" style={{ marginBottom: '55px' }}> {/* Added marginBottom */}
+            <div className="breadcrumb" style={{ marginBottom: '55px' }}>
                 <a href="/">Home</a> &nbsp;&gt;&nbsp;
                 <a href="/ourproducts">Our Products</a> &nbsp;&gt;&nbsp;
                 <span>Honda</span>
@@ -207,28 +206,70 @@ const ProductsPage = () => {
 
             {renderSteps()}
 
-            <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold' }}> {/* Increased from mb:2 */}
-                HONDA Motorcycle
-            </Typography>
-            <Typography variant="subtitle1" sx={{ mb: 5 }}>
-                Choose the displacement of your Motorcycle
-            </Typography>
+            <Box sx={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                width: '100%',
+                maxWidth: '900px',
+                margin: '0 auto'
+            }}>
+                <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
+                    HONDA Motorcycle
+                </Typography>
+                <Typography variant="subtitle1" sx={{ mb: 5, textAlign: 'center' }}>
+                    Choose the displacement of your Motorcycle
+                </Typography>
 
-            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, maxWidth: '400px' }}>
-                {displacementRanges.map((range) => (
-                    <FormControl key={range} fullWidth>
-                        <StyledSelect
-                            value={displacement === range ? range : ''}
-                            onChange={handleDisplacementChange}
-                            displayEmpty
-                            renderValue={(selected) => selected || `Displacement: ${range}`}
-                        >
-                            <MenuItem value={range}>
-                                Displacement: {range}
-                            </MenuItem>
-                        </StyledSelect>
-                    </FormControl>
-                ))}
+                <Box sx={{
+                    width: '100%',
+                    border: '1px solid #e0e0e0',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)'
+                }}>
+                    {Object.keys(displacementOptions).map((range) => (
+                        <Box key={range} sx={{ borderBottom: '1px solid #e0e0e0' }}>
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    padding: '12px 16px',
+                                    backgroundColor: '#f5f5f5',
+                                    cursor: 'pointer',
+                                    '&:hover': {
+                                        backgroundColor: '#e0e0e0'
+                                    }
+                                }}
+                                onClick={() => toggleRange(range)}
+                            >
+                                <Typography>Displacement: {range}</Typography>
+                                <Typography>{expandedRange === range ? '▲' : '▼'}</Typography>
+                            </Box>
+
+                            {expandedRange === range && (
+                                <Box sx={{
+                                    padding: '16px',
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    maxHeight: '300px',
+                                    overflowY: 'auto'
+                                }}>
+                                    {displacementOptions[range].map((option) => (
+                                        <DisplacementOption
+                                            key={option}
+                                            selected={selectedDisplacement === option}
+                                            onClick={() => handleOptionSelect(option)}
+                                        >
+                                            {option}
+                                        </DisplacementOption>
+                                    ))}
+                                </Box>
+                            )}
+                        </Box>
+                    ))}
+                </Box>
             </Box>
         </Container>
     );
