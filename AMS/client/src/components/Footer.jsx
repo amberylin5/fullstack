@@ -3,7 +3,7 @@ import { Box, Typography, Link } from '@mui/material';
 
 const Footer = () => {
   return (
-    <Box sx={{ backgroundColor: '#000', color: '#fff', p: 4, display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap' }}>
+    <Box sx={{ backgroundColor: '#000', color: '#fff', p: 4, display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap', mt: 16 }}>
       <Box>
         <img src="/logo.png" alt="Logo" style={{ width: 120, marginBottom: 16 }} />
       </Box>

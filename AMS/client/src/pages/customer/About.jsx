@@ -14,10 +14,10 @@ const About = () => {
       </Typography>
 
       {/* content */}
-      <Typography variant="body1" className="body">
-        At AMS, we are passionate about providing top-notch automotive parts. With years of experience,
-        we ensure quality, reliability, and customer satisfaction.
+      <Typography variant="body1" className="body" >
+        At Auto Machinery Singapore, we believe in keeping vehicles running at their best with reliable, high-performance parts. Our commitment to quality, affordability, and customer service has made us a trusted name in Singapore's automotive parts industry.
       </Typography>
+
     </Box>
   );
 };
