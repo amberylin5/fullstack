@@ -366,7 +366,7 @@ const ProductsPage = () => {
                 <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
             </Typography>
             <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
-                Choose the displacement of your Motorcycle
+                Choose the Displacement of your Motorcycle
             </Typography>
 
             <Box sx={{
@@ -794,7 +794,7 @@ const ProductsPage = () => {
 
     return (
         <Container maxWidth="lg" sx={{ pl: 0 }}>
-            <div className="breadcrumb" style={{ marginBottom: '55px', marginLeft: '-150px' }}>
+            <div className="breadcrumb" style={{ marginBottom: '55px', marginLeft: '-90px' }}>
                 <a href="/">Home</a> &nbsp;&gt;&nbsp;
                 <a href="/ourproducts">Our Products</a> &nbsp;&gt;&nbsp;
                 <span>Honda</span>
