@@ -133,6 +133,7 @@ const ProductsPage = () => {
     const [expandedDecade, setExpandedDecade] = useState(null);
     const [openDialog, setOpenDialog] = useState(false);
     const [currentPart, setCurrentPart] = useState(null);
+    const [sortOption, setSortOption] = useState('default');
 
     const partsData = [
         {
@@ -711,13 +712,72 @@ const ProductsPage = () => {
             <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
                 <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
             </Typography>
-            <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
-                Born in a post-war garage, Honda turned simple dreams into legendary bikes. The Super Cub put the world on two wheels, while the CB750 rewrote the rules. Today, from bulletproof commuters to track weapons, every Honda carries the same promise: Ride harder, ride longer.
+            <Typography variant="subtitle1" sx={{
+                mb: 3, textAlign: 'center', paddingBottom: '16px', // Add some padding
+                borderBottom: '1px solid #000000' // Add the border line }}> 
+            }}>
+                Born in a post- war garage, Honda turned simple dreams into legendary bikes. The Super Cub
+                put the world on two wheels, while the CB750 rewrote the rules. Today, from bulletproof
+                commuters to track weapons, every Honda carries the same promise: Ride harder, ride longer.
             </Typography>
 
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
-                <Typography variant="body2" sx={{ mr: 1 }}>Filters</Typography>
-                <Typography variant="body2">Sort by: Default</Typography>
+            <Box sx={{
+                display: 'flex',
+                justifyContent: 'flex-end',
+                mb: 2,
+                alignItems: 'center',
+                width: '100%',
+                paddingRight: '28px' // Add some right padding for better spacing
+            }}>
+                <Box sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: '16px' // Adds consistent spacing between elements
+                }}>
+                    <Typography variant="body2" sx={{
+                        fontWeight: 500,
+                        color: 'text.secondary'
+                    }}>
+                        Filters
+                    </Typography>
+                    <Box sx={{
+                        display: 'flex',
+                        alignItems: 'center',
+                        border: '1px solid',
+                        borderColor: 'divider',
+                        borderRadius: '4px',
+                        padding: '6px 12px',
+                        '&:hover': {
+                            borderColor: 'text.primary'
+                        }
+                    }}>
+                        <Typography variant="body2" sx={{
+                            mr: 1,
+                            color: 'text.secondary'
+                        }}>
+                            Sort by:
+                        </Typography>
+                        <select
+                            value={sortOption}
+                            onChange={(e) => setSortOption(e.target.value)}
+                            style={{
+                                border: 'none',
+                                outline: 'none',
+                                backgroundColor: 'transparent',
+                                cursor: 'pointer',
+                                color: 'inherit',
+                                fontSize: '0.875rem',
+                                fontFamily: 'inherit'
+                            }}
+                        >
+                            <option value="default">Default</option>
+                            <option value="price-low">Price: Low to High</option>
+                            <option value="price-high">Price: High to Low</option>
+                            <option value="name-asc">Name: A-Z</option>
+                            <option value="name-desc">Name: Z-A</option>
+                        </select>
+                    </Box>
+                </Box>
             </Box>
 
             {/* First row */}
