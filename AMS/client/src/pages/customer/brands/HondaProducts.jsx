@@ -46,16 +46,7 @@ const OptionButton = styled(Button)(({ theme, selected }) => ({
     }
 }));
 
-const NextButton = styled(Button)(({ theme }) => ({
-    backgroundColor: '#225095',
-    color: 'white',
-    padding: '8px 24px',
-    borderRadius: '4px',
-    fontWeight: 'bold',
-    '&:hover': {
-        backgroundColor: '#1a407a',
-    }
-}));
+
 
 const BackButton = styled(Button)(({ theme }) => ({
     backgroundColor: 'white',
@@ -93,6 +84,43 @@ const PartItem = styled(Box)(({ theme }) => ({
     padding: '16px',
     marginBottom: '16px',
     backgroundColor: '#f9f9f9',
+}));
+
+const ModelCard = styled(Box)(({ theme }) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    border: '1px solid #e0e0e0',
+    borderRadius: '8px',
+    padding: '16px',
+    marginBottom: '16px',
+    backgroundColor: '#f9f9f9',
+    width: '30%',
+    margin: '0 1.5% 16px',
+}));
+
+const ColorOption = styled(Box)(({ theme }) => ({
+    width: '48%',
+    height: '60px',
+    border: '1px solid #e0e0e0',
+    borderRadius: '4px',
+    marginBottom: '8px',
+    cursor: 'pointer',
+    '&:hover': {
+        borderColor: '#E21E27',
+    }
+}));
+
+const ViewDiagramButton = styled(Button)(({ theme }) => ({
+    backgroundColor: '#225095',
+    color: 'white',
+    padding: '8px 16px',
+    borderRadius: '20px', // Changed from '4px' to '20px' for rounded corners
+    fontWeight: 'bold',
+    marginTop: '8px',
+    width: '100%',
+    '&:hover': {
+        backgroundColor: '#1a407a',
+    }
 }));
 
 const ProductsPage = () => {
@@ -186,6 +214,135 @@ const ProductsPage = () => {
         'View Diagram'
     ];
 
+    const motorcycleModels = [
+        // First row
+        {
+            name: "NX 400",
+            model: "Honda NX",
+            displacement: "500 cc",
+            year: "2024",
+            modelCode: "CB400XAR",
+            color: "NHB53 / NH436",
+            mainImage: "/models_images/NX/CB400XAR - Singapore (NHB53).png",
+            colorOptions: [
+                "/models_images/NX/CB400XAR - Singapore (NHB53).png",
+                "/models_images/NX/CB400XAR - Singapore (NHA56).png"
+            ]
+        },
+        {
+            name: "NX 500",
+            model: "Honda NX",
+            displacement: "500 cc",
+            year: "2024",
+            modelCode: "CB500XAR",
+            color: "R380 / NHB61",
+            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            colorOptions: [
+                "/models_images/NX/CB500XAR - Chile (R380).png",
+                "/models_images/NX/CB500XAR - Chile (NHB61).png"
+            ]
+        },
+        {
+            name: "NX 500",
+            model: "Honda NX",
+            displacement: "500 cc",
+            year: "2024",
+            modelCode: "CB500XAR",
+            color: "R380 / NHB61 / NH436",
+            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            colorOptions: [
+                "/models_images/NX/CB500XAR - Chile (R380).png",
+                "/models_images/NX/CB500XAR - Chile (NHB61).png",
+                "models_images/NX/CB500XAR - Europe (NH436).png"
+            ]
+        },
+        // Second row
+        {
+            name: "NX 500",
+            model: "Honda NX",
+            displacement: "500 cc",
+            year: "2024",
+            modelCode: "CB500XAR",
+            color: "R380 / NHB61 / NH436",
+            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            colorOptions: [
+                "/models_images/NX/CB500XAR - Chile (R380).png",
+                "/models_images/NX/CB500XAR - Chile (NHB61).png",
+                "models_images/NX/CB500XAR - Europe (NH436).png"
+            ]
+        },
+        {
+            name: "NX 500",
+            model: "Honda NX",
+            displacement: "500 cc",
+            year: "2024",
+            modelCode: "CB500XAR",
+            color: "NHB61 / NH436",
+            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            colorOptions: [
+                "/models_images/NX/CB500XAR - Chile (R380).png",
+                "/models_images/NX/CB500XAR - Chile (NHB61).png",
+                "models_images/NX/CB500XAR - Europe (NH436).png"
+            ]
+        },
+        {
+            name: "NX 500",
+            model: "Honda NX",
+            displacement: "500 cc",
+            year: "2024",
+            modelCode: "CB500XAR",
+            color: "R380 / NHB61 / NH436",
+            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            colorOptions: [
+                "/models_images/NX/CB500XAR - Chile (R380).png",
+                "/models_images/NX/CB500XAR - Chile (NHB61).png",
+                "models_images/NX/CB500XAR - Europe (NH436).png"
+            ]
+        },
+        // Third row
+        {
+            name: "NX 500",
+            model: "Honda NX",
+            displacement: "500 cc",
+            year: "2024",
+            modelCode: "CB500XAR",
+            color: "NHB61 / NH436",
+            mainImage: "/models_images/NX/CB400XAR - Singapore (NHB53).png",
+            colorOptions: [
+                "/models_images/NX/CB400XAR - Singapore (NHB53).png",
+                "/models_images/NX/CB400XAR - Singapore (NHA56).png"
+            ]
+        },
+        {
+            name: "NX 500",
+            model: "Honda NX",
+            displacement: "500 cc",
+            year: "2024",
+            modelCode: "CB500XAR",
+            color: "R380 / NHB61 / NH436",
+            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            colorOptions: [
+                "/models_images/NX/CB500XAR - Chile (R380).png",
+                "/models_images/NX/CB500XAR - Chile (NHB61).png",
+                "models_images/NX/CB500XAR - Europe (NH436).png"
+            ]
+        },
+        {
+            name: "NX 500",
+            model: "Honda NX",
+            displacement: "500 cc",
+            year: "2024",
+            modelCode: "CB500XAR",
+            color: "NHB61 / NH436",
+            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            colorOptions: [
+                "/models_images/NX/CB500XAR - Chile (R380).png",
+                "/models_images/NX/CB500XAR - Chile (NHB61).png",
+                "models_images/NX/CB500XAR - Europe (NH436).png"
+            ]
+        }
+    ];
+
     const toggleRange = (range) => {
         if (expandedRange === range) {
             setExpandedRange(null);
@@ -214,11 +371,7 @@ const ProductsPage = () => {
         }
     };
 
-    const handleNext = () => {
-        if (activeStep < 6) {
-            setActiveStep(activeStep + 1);
-        }
-    };
+
 
     const handleBack = () => {
         if (activeStep > 1) {
@@ -553,9 +706,273 @@ const ProductsPage = () => {
         </>
     );
 
+    const renderCountryStep = () => (
+        <>
+            <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
+                <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
+            </Typography>
+            <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
+                Born in a post-war garage, Honda turned simple dreams into legendary bikes. The Super Cub put the world on two wheels, while the CB750 rewrote the rules. Today, from bulletproof commuters to track weapons, every Honda carries the same promise: Ride harder, ride longer.
+            </Typography>
+
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mb: 2 }}>
+                <Typography variant="body2" sx={{ mr: 1 }}>Filters</Typography>
+                <Typography variant="body2">Sort by: Default</Typography>
+            </Box>
+
+            {/* First row */}
+            <Box sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                width: '100%',
+                mb: 3
+            }}>
+                {motorcycleModels.slice(0, 3).map((model, index) => (
+                    <ModelCard key={index}>
+                        <Box sx={{
+                            width: '100%',
+                            height: '180px',
+                            mb: 2,
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            overflow: 'hidden'
+                        }}>
+                            <img
+                                src={model.mainImage}
+                                alt={model.name}
+                                style={{
+                                    maxWidth: '100%',
+                                    maxHeight: '100%',
+                                    objectFit: 'contain'
+                                }}
+                            />
+                        </Box>
+                        <Box sx={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            width: '100%',
+                            mb: 2
+                        }}>
+                            {model.colorOptions.map((colorImg, idx) => (
+                                <ColorOption key={idx}>
+                                    <img
+                                        src={colorImg}
+                                        alt={`Color ${idx + 1}`}
+                                        style={{
+                                            width: '90%',
+                                            height: '100%',
+                                            objectFit: 'cover'
+                                        }}
+                                    />
+                                </ColorOption>
+                            ))}
+                        </Box>
+                        <Typography variant="h6" sx={{
+                            fontWeight: 'bold',
+                            mb: -1, // Reduced margin bottom to close gap with Honda NX
+                            textAlign: 'left',
+                            fontSize: '1.05rem' // Slightly smaller than default h6
+                        }}>
+                            {model.name}
+                        </Typography>
+                        <Typography variant="body2" sx={{
+                            fontWeight: 'bold', // Made bold
+                            mb: 1.5, // Increased margin bottom to create space before displacement
+                            textAlign: 'left',
+                            fontSize: '1.05rem' // Same size as model name
+                        }}>
+                            {model.model}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            Displacement: {model.displacement}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            Year: {model.year}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            Model code: {model.modelCode}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 2 }}>
+                            Colour: {model.color}
+                        </Typography>
+                        <ViewDiagramButton onClick={() => setActiveStep(6)}>
+                            View Diagram
+                        </ViewDiagramButton>
+                    </ModelCard>
+                ))}
+            </Box>
+
+            {/* Second row */}
+            <Box sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                width: '100%',
+                mb: 3
+            }}>
+                {motorcycleModels.slice(3, 6).map((model, index) => (
+                    <ModelCard key={index + 3}>
+                        <Box sx={{
+                            width: '100%',
+                            height: '180px',
+                            mb: 2,
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            overflow: 'hidden'
+                        }}>
+                            <img
+                                src={model.mainImage}
+                                alt={model.name}
+                                style={{
+                                    maxWidth: '100%',
+                                    maxHeight: '100%',
+                                    objectFit: 'contain'
+                                }}
+                            />
+                        </Box>
+                        <Box sx={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            width: '100%',
+                            mb: 2
+                        }}>
+                            {model.colorOptions.map((colorImg, idx) => (
+                                <ColorOption key={idx}>
+                                    <img
+                                        src={colorImg}
+                                        alt={`Color ${idx + 1}`}
+                                        style={{
+                                            width: '90%',
+                                            height: '100%',
+                                            objectFit: 'cover'
+                                        }}
+                                    />
+                                </ColorOption>
+                            ))}
+                        </Box>
+                        <Typography variant="h6" sx={{
+                            fontWeight: 'bold',
+                            mb: -1,
+                            textAlign: 'left',
+                            fontSize: '1.05rem'
+                        }}>
+                            {model.name}
+                        </Typography>
+                        <Typography variant="body2" sx={{
+                            fontWeight: 'bold',
+                            mb: 1.5,
+                            textAlign: 'left',
+                            fontSize: '1.05rem'
+                        }}>
+                            {model.model}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            Displacement: {model.displacement}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            Year: {model.year}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            Model code: {model.modelCode}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 2 }}>
+                            Colour: {model.color}
+                        </Typography>
+                        <ViewDiagramButton onClick={() => setActiveStep(6)}>
+                            View Diagram
+                        </ViewDiagramButton>
+                    </ModelCard>
+                ))}
+            </Box>
+
+            {/* Third row */}
+            <Box sx={{
+                display: 'flex',
+                justifyContent: 'space-between',
+                width: '100%',
+                mb: 3
+            }}>
+                {motorcycleModels.slice(6, 9).map((model, index) => (
+                    <ModelCard key={index + 6}>
+                        <Box sx={{
+                            width: '100%',
+                            height: '180px',
+                            mb: 2,
+                            display: 'flex',
+                            justifyContent: 'center',
+                            alignItems: 'center',
+                            overflow: 'hidden'
+                        }}>
+                            <img
+                                src={model.mainImage}
+                                alt={model.name}
+                                style={{
+                                    maxWidth: '100%',
+                                    maxHeight: '100%',
+                                    objectFit: 'contain'
+                                }}
+                            />
+                        </Box>
+                        <Box sx={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            width: '100%',
+                            mb: 2
+                        }}>
+                            {model.colorOptions.map((colorImg, idx) => (
+                                <ColorOption key={idx}>
+                                    <img
+                                        src={colorImg}
+                                        alt={`Color ${idx + 1}`}
+                                        style={{
+                                            width: '90%',
+                                            height: '100%',
+                                            objectFit: 'cover'
+                                        }}
+                                    />
+                                </ColorOption>
+                            ))}
+                        </Box>
+                        <Typography variant="h6" sx={{
+                            fontWeight: 'bold',
+                            mb: -1,
+                            textAlign: 'left',
+                            fontSize: '1.05rem'
+                        }}>
+                            {model.name}
+                        </Typography>
+                        <Typography variant="body2" sx={{
+                            fontWeight: 'bold',
+                            mb: 1.5,
+                            textAlign: 'left',
+                            fontSize: '1.05rem'
+                        }}>
+                            {model.model}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            Displacement: {model.displacement}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            Year: {model.year}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 0.5 }}>
+                            Model code: {model.modelCode}
+                        </Typography>
+                        <Typography variant="body2" sx={{ mb: 2 }}>
+                            Colour: {model.color}
+                        </Typography>
+                        <ViewDiagramButton onClick={() => setActiveStep(6)}>
+                            View Diagram
+                        </ViewDiagramButton>
+                    </ModelCard>
+                ))}
+            </Box>
+        </>
+    );
+
     const renderViewDiagramStep = () => (
         <>
-
             <Typography variant="h4" component="h2" sx={{
                 mb: 3,
                 fontWeight: 'bold',
@@ -575,7 +992,7 @@ const ProductsPage = () => {
             }}>
                 {/* Diagram image */}
                 <img
-                    src="/parts/Engine/Frame/Headlight.png"
+                    src="/models/NX/Headlight.png"
                     alt="Headlight Diagram"
                     style={{
                         width: '100%',
@@ -646,7 +1063,7 @@ const ProductsPage = () => {
                                 minWidth: '60px',
                                 padding: '4px 8px'
                             }}>
-                               - 1 +
+                                - 1 +
                             </Button>
                             <Typography variant="body2" sx={{ fontSize: '0.9rem' }}>
                                 Add to Cart
@@ -780,11 +1197,7 @@ const ProductsPage = () => {
             case 4:
                 return renderModelStep();
             case 5:
-                return (
-                    <Typography variant="h5" component="h2" sx={{ mb: 3, fontWeight: 'bold', textAlign: 'center' }}>
-                        Country Selection (Coming Soon)
-                    </Typography>
-                );
+                return renderCountryStep();
             case 6:
                 return renderViewDiagramStep();
             default:
@@ -829,14 +1242,7 @@ const ProductsPage = () => {
                                 Back
                             </BackButton>
                         )}
-                        <NextButton onClick={handleNext} disabled={
-                            (activeStep === 1 && !selectedDisplacement) ||
-                            (activeStep === 2 && !selectedPartsCategory) ||
-                            (activeStep === 3 && !selectedYear) ||
-                            (activeStep === 4 && !selectedModel)
-                        }>
-                            {activeStep === 5 ? 'View Diagram' : 'Next'}
-                        </NextButton>
+
                     </Box>
                 )}
             </Box>
