@@ -3,12 +3,17 @@ import '../../styles/PageLayout.css';
 
 const ContactUs = () => {
   return (
-    <Box sx={{ p: 4, mt : 10 }}>
-      <Typography variant="h4" sx={{ fontWeight: 'bold', mb: 4, textAlign: 'center', color: 'red' }}>
+    <Box>
+
+      <div className="breadcrumb">
+        <a href="/">Home</a> &nbsp;&gt;&nbsp; <span>Contact Us</span>
+      </div>
+
+      <Typography variant="h4" className="page-title">
         Our Contact
       </Typography>
 
-      <Box sx={{ display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap' }}>
+      <Box sx={{ display: 'flex', justifyContent: 'space-around', flexWrap: 'wrap', mt:6 }}>
         {/* Rowell Office */}
         <Box sx={{ maxWidth: 400, mb: 4 }}>
           <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1 }}>
