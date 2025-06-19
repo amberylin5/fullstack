@@ -1,13 +1,18 @@
 import { Box, Typography } from '@mui/material';
 import '../../styles/PageLayout.css';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const ContactUs = () => {
   return (
     <Box>
 
-      <div className="breadcrumb">
-        <a href="/">Home</a> &nbsp;&gt;&nbsp; <span>Contact Us</span>
-      </div>
+      {/* Breadcrumb navigation */}
+      <Breadcrumb
+        paths={[
+          { label: 'Home', to: '/' },
+          { label: 'Contact Us' }
+        ]}
+      />
 
       <Typography variant="h4" className="page-title">
         Our Contact

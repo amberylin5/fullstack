@@ -5,6 +5,10 @@
   margin-left: 25px;
 }
 
+.breadcrumb-cart {
+  margin-top: 20px; /* Adjust only for cart pages */
+}
+
 .breadcrumb a {
   color: #959595;
   text-decoration: none;

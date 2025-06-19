@@ -13,6 +13,9 @@ import ContactUs from './pages/customer/ContactUs';
 import Reviews from './pages/customer/Reviews';
 
 import Cart from './pages/customer/Cart';
+import CustomerInfo from './pages/customer/CustomerInfo';
+import QrCode from './pages/customer/QrCode';
+
 import Profile from './pages/customer/Profile';
 
 import YamahaProducts from './pages/customer/brands/YamahaProducts';
@@ -32,7 +35,11 @@ function App() {
           <Route path="/ourpartners" element={<OurPartners />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/reviews" element={<Reviews />} />
+
           <Route path="/cart" element={<Cart />} />
+          <Route path="/customerinfo" element={<CustomerInfo />} />
+          <Route path="/qrcode" element={<QrCode />} />
+
           <Route path="/profile" element={<Profile />} />
 
           {/* Customer brand routes */}

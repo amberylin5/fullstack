@@ -1,6 +1,7 @@
 import { Box, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import '../../styles/PageLayout.css';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const BrandCircle = styled(Box)(({ theme }) => ({
     width: 220,
@@ -41,9 +42,13 @@ const OurPartners = () => {
 
   return (
     <Box>
-      <div className="breadcrumb">
-        <a href="/">Home</a> &nbsp;&gt;&nbsp; <span>Our Partners</span>
-      </div>
+      {/* Breadcrumb navigation */}
+      <Breadcrumb
+        paths={[
+          { label: 'Home', to: '/' },
+          { label: 'Our Partners' }
+        ]}
+      />
 
       <Typography variant="h4" component="h1" className="page-title" sx={{ mb: 2 }}>
         Our Partners
