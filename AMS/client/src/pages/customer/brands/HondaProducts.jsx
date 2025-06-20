@@ -46,7 +46,16 @@ const OptionButton = styled(Button)(({ theme, selected }) => ({
     }
 }));
 
-
+const NextButton = styled(Button)(({ theme }) => ({
+    backgroundColor: '#225095',
+    color: 'white',
+    padding: '8px 24px',
+    borderRadius: '4px',
+    fontWeight: 'bold',
+    '&:hover': {
+        backgroundColor: '#1a407a',
+    }
+}));
 
 const BackButton = styled(Button)(({ theme }) => ({
     backgroundColor: 'white',
@@ -96,12 +105,17 @@ const ModelCard = styled(Box)(({ theme }) => ({
     backgroundColor: '#f9f9f9',
     width: '30%',
     margin: '0 1.5% 16px',
+    boxShadow: '0 2px 8px rgba(0,0,0,0.1)', // Add this line
+    transition: 'box-shadow 0.3s ease', // Optional: Add smooth transition
+    '&:hover': {
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15)' // Optional: Add hover effect
+    }
 }));
 
 const ColorOption = styled(Box)(({ theme }) => ({
-    width: '48%',
+    width: '30%',
     height: '60px',
-    border: '1px solid #e0e0e0',
+    border: '1px solid #a9a9a9',
     borderRadius: '4px',
     marginBottom: '8px',
     cursor: 'pointer',
@@ -123,6 +137,41 @@ const ViewDiagramButton = styled(Button)(({ theme }) => ({
     }
 }));
 
+const ExpandedColorPopup = styled(Box)(({ theme }) => ({
+    position: 'fixed',
+    top: 0,
+    left: 0,
+    width: '100%',
+    height: '100%',
+    backgroundColor: 'rgba(0,0,0,0.7)',
+    display: 'flex',
+    justifyContent: 'center',
+    alignItems: 'center',
+    zIndex: 9999,
+}));
+
+const PopupContent = styled(Box)(({ theme }) => ({
+    backgroundColor: 'white',
+    padding: '20px',
+    borderRadius: '8px',
+    position: 'relative',
+    maxWidth: '80%',
+    maxHeight: '80vh',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+}));
+
+const CloseButton = styled(IconButton)(({ theme }) => ({
+    position: 'absolute',
+    top: '8px',
+    right: '8px',
+    color: '#666',
+    '&:hover': {
+        backgroundColor: 'rgba(0,0,0,0.1)',
+    },
+}));
+
 const ProductsPage = () => {
     const [activeStep, setActiveStep] = useState(1);
     const [selectedDisplacement, setSelectedDisplacement] = useState('');
@@ -134,6 +183,7 @@ const ProductsPage = () => {
     const [openDialog, setOpenDialog] = useState(false);
     const [currentPart, setCurrentPart] = useState(null);
     const [sortOption, setSortOption] = useState('default');
+    const [expandedColorImage, setExpandedColorImage] = useState(null);
 
     const partsData = [
         {
@@ -582,7 +632,7 @@ const ProductsPage = () => {
                 <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
             </Typography>
             <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
-                Choose the parts category
+                Choose the Parts Category of your Motorcycle
             </Typography>
 
             <Box sx={{
@@ -591,21 +641,220 @@ const ProductsPage = () => {
                 borderRadius: '8px',
                 overflow: 'hidden',
                 boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                mb: 4,
-                padding: '16px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'center'
+                mb: 4
             }}>
-                {partsCategories.map((category) => (
-                    <OptionButton
-                        key={category}
-                        selected={selectedPartsCategory === category}
-                        onClick={() => handleOptionSelect(category)}
+                {/* Engine Category */}
+                <Box sx={{ borderBottom: '1px solid #e0e0e0' }}>
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '12px 16px',
+                            backgroundColor: '#f5f5f5',
+                            cursor: 'pointer',
+                            '&:hover': {
+                                backgroundColor: '#e0e0e0'
+                            }
+                        }}
+                        onClick={() => setSelectedPartsCategory(selectedPartsCategory === 'Engine' ? '' : 'Engine')}
                     >
-                        {category}
-                    </OptionButton>
-                ))}
+                        <Typography>Engine</Typography>
+                        <Typography>{selectedPartsCategory === 'Engine' ? '▲' : '▼'}</Typography>
+                    </Box>
+
+                    {selectedPartsCategory === 'Engine' && (
+                        <Box sx={{
+                            padding: '16px',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            justifyContent: 'space-between',
+                            gap: '16px'
+                        }}>
+                            {/* Each part item */}
+                            {[
+                                { img: "/parts/engine/Cylinder_Head_Cover.png", name: "CYLINDER HEAD COVER" },
+                                { img: "/parts/engine/Cylinder_Head.png", name: "CYLINDER HEAD" },
+                                { img: "/parts/engine/Camshaft_Valve.png", name: "CAMSHAFT / VALVE" },
+                                { img: "/parts/engine/Cam_Chain_Tensioner.png", name: "CAM CHAIN / TENSIONER" },
+                                { img: "/parts/engine/Right_Crankcase_Cover.png", name: "RIGHT CRANKCASE COVER" },
+                                { img: "/parts/engine/Clutch.png", name: "CLUTCH" },
+                                { img: "/parts/engine/Starting_Clutch.png", name: "STARTING CLUTCH" },
+                                { img: "/parts/engine/AC_Generator_Cover.png", name: "A.C. GENERATOR COVER" },
+                                { img: "/parts/engine/Generator.png", name: "GENERATOR" },
+                                { img: "/parts/engine/Water_Pump.png", name: "WATER PUMP" },
+                                { img: "/parts/engine/Starter_Motor.png", name: "STARTER MOTOR" },
+                                { img: "/parts/engine/Oil_Pan_Oil_Pump.png", name: "OIL PAN / OIL PUMP" },
+                                { img: "/parts/engine/Crankcase.png", name: "CRANKCASE" },
+                                { img: "/parts/engine/Crankshaft_Piston.png", name: "CRANKSHAFT / PISTON" },
+                                { img: "/parts/engine/Transmission_Mainshaft.png", name: "TRANSMISSION (MAINSHAFT)" },
+                                { img: "/parts/engine/Transmission_Countershaft.png", name: "TRANSMISSION (COUNTERSHAFT)" },
+                                { img: "/parts/engine/Gearshift_Drum.png", name: "GEARSHIFT DRUM" },
+                                { img: "/parts/engine/Thermostat.png", name: "THERMOSTAT" },
+                                { img: "/parts/engine/Throttle_Body.png", name: "THROTTLE BODY" }
+                            ].map((part, index) => (
+                                <Box key={index} sx={{
+                                    width: '30%',
+                                    border: '1px solid #e0e0e0',
+                                    borderRadius: '8px',
+                                    overflow: 'hidden',
+                                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                    display: 'flex',
+                                    flexDirection: 'column'
+                                }}>
+                                    <Box sx={{
+                                        padding: '8px',
+                                        display: 'flex',
+                                        justifyContent: 'center',
+                                        alignItems: 'center',
+                                        height: '120px',
+                                        backgroundColor: '#fbfbfb'
+                                    }}>
+                                        <img
+                                            src={part.img}
+                                            alt={part.name}
+                                            style={{
+                                                maxWidth: '100%',
+                                                maxHeight: '100%',
+                                                objectFit: 'contain'
+                                            }}
+                                        />
+                                    </Box>
+                                    <Box sx={{
+                                        borderTop: '1px solid #000000',
+                                        padding: '12px',
+                                        backgroundColor: '#f9f9f9'
+                                    }}>
+                                        <Typography variant="body2" sx={{
+                                            textAlign: 'center',
+                                            fontWeight: '500'
+                                        }}>
+                                            {part.name}
+                                        </Typography>
+                                    </Box>
+                                </Box>
+                            ))}
+                        </Box>
+                    )}
+                </Box>
+
+                {/* Frame Category */}
+                <Box sx={{ borderBottom: '1px solid #e0e0e0' }}>
+                    <Box
+                        sx={{
+                            display: 'flex',
+                            justifyContent: 'space-between',
+                            alignItems: 'center',
+                            padding: '12px 16px',
+                            backgroundColor: '#f5f5f5',
+                            cursor: 'pointer',
+                            '&:hover': {
+                                backgroundColor: '#e0e0e0'
+                            }
+                        }}
+                        onClick={() => setSelectedPartsCategory(selectedPartsCategory === 'Frame' ? '' : 'Frame')}
+                    >
+                        <Typography>Frame</Typography>
+                        <Typography>{selectedPartsCategory === 'Frame' ? '▲' : '▼'}</Typography>
+                    </Box>
+
+                    {selectedPartsCategory === 'Frame' && (
+                        <Box sx={{
+                            padding: '16px',
+                            display: 'flex',
+                            flexWrap: 'wrap',
+                            justifyContent: 'space-between',
+                            gap: '16px'
+                        }}>
+                            {/* Each part item */}
+                            {[
+                                { img: "/parts/frame/Headlight.png", name: "HEADLIGHT" },
+                                { img: "/parts/frame/Meter.png", name: "METER" },
+                                { img: "/parts/frame/Mirror.png", name: "MIRROR" },
+                                { img: "/parts/frame/Handle_Lever_Switch_Cable.png", name: "HANDLE LEVER / SWITCH / CABLE" },
+                                { img: "/parts/frame/Front_Brake_Master_Cylinder.png", name: "FRONT BRAKE MASTER CYLINDER" },
+                                { img: "/parts/frame/ABS_Modulator.png", name: "ABS MODULATOR" },
+                                { img: "/parts/frame/Brake_Pipe.png", name: "BRAKE PIPE" },
+                                { img: "/parts/frame/Handle_Pipe_Top_Bridge.png", name: "HANDLE PIPE / TOP BRIDGE" },
+                                { img: "/parts/frame/Steering_Stem.png", name: "STEERING STEM" },
+                                { img: "/parts/frame/Front_Fender.png", name: "FRONT FENDER" },
+                                { img: "/parts/frame/Front_Fork.png", name: "FRONT FORK" },
+                                { img: "/parts/frame/Front_Brake_Caliper.png", name: "FRONT BRAKE CALIPER" },
+                                { img: "/parts/frame/Front_Wheel.png", name: "FRONT WHEEL" },
+                                { img: "/parts/frame/Rear_Brake_Cylinder_Master.png", name: "REAR BRAKE CYLINDER (MASTER)" },
+                                { img: "/parts/frame/Rear_Brake_Caliper.png", name: "REAR BRAKE CALIPER" },
+                                { img: "/parts/frame/Rear_Wheel.png", name: "REAR WHEEL" },
+                                { img: "/parts/frame/Fuel_Tank_Fuel_Pump.png", name: "FUEL TANK / FUEL PUMP" },
+                                { img: "/parts/frame/Seat.png", name: "SEAT" },
+                                { img: "/parts/frame/Rear_Cowl.png", name: "REAR COWL" },
+                                { img: "/parts/frame/Side_Cover.png", name: "SIDE COVER" },
+                                { img: "/parts/frame/Air_Cleaner.png", name: "AIR CLEANER" },
+                                { img: "/parts/frame/Air_Injection_Solenoid_Valve.png", name: "AIR INJECTION SOLENOID VALVE" },
+                                { img: "/parts/frame/Canister.png", name: "CANISTER" },
+                                { img: "/parts/frame/Exhaust_Muffler.png", name: "EXHAUST MUFFLER" },
+                                { img: "/parts/frame/Pedal.png", name: "PEDAL" },
+                                { img: "/parts/frame/Step.png", name: "STEP" },
+                                { img: "/parts/frame/Side_Stand.png", name: "SIDE STAND" },
+                                { img: "/parts/frame/Swingarm.png", name: "SWINGARM" },
+                                { img: "/parts/frame/Rear_Cushion.png", name: "REAR CUSHION" },
+                                { img: "/parts/frame/Rear_Fender.png", name: "REAR FENDER" },
+                                { img: "/parts/frame/Winker.png", name: "WINKER" },
+                                { img: "/parts/frame/Taillight.png", name: "TAILLIGHT" },
+                                { img: "/parts/frame/Battery.png", name: "BATTERY" },
+                                { img: "/parts/frame/Wire_Harness.png", name: "WIRE HARNESS" },
+                                { img: "/parts/frame/Ignition_Coil.png", name: "IGNITION COIL" },
+                                { img: "/parts/frame/Frame_Body.png", name: "FRAME BODY" },
+                                { img: "/parts/frame/Radiator.png", name: "RADIATOR" },
+                                { img: "/parts/frame/Upper_Cover_Windscreen.png", name: "UPPER COVER / WINDSCREEN" },
+                                { img: "/parts/frame/Middle_Cowl.png", name: "MIDDLE COWL" },
+                                { img: "/parts/frame/Tools.png", name: "TOOLS" },
+                                { img: "/parts/frame/Caution_Label.png", name: "CAUTION LABEL" },
+                                { img: "/parts/frame/Mark_stripe.png", name: "MARK / STRIPE" }
+                            ].map((part, index) => (
+                                <Box key={index} sx={{
+                                    width: '30%',
+                                    border: '1px solid #e0e0e0',
+                                    borderRadius: '8px',
+                                    overflow: 'hidden',
+                                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                    display: 'flex',
+                                    flexDirection: 'column'
+                                }}>
+                                    <Box sx={{
+                                        padding: '8px',
+                                        display: 'flex',
+                                        justifyContent: 'center',
+                                        alignItems: 'center',
+                                        height: '120px',
+                                        backgroundColor: '#fbfbfb'
+                                    }}>
+                                        <img
+                                            src={part.img}
+                                            alt={part.name}
+                                            style={{
+                                                maxWidth: '100%',
+                                                maxHeight: '100%',
+                                                objectFit: 'contain'
+                                            }}
+                                        />
+                                    </Box>
+                                    <Box sx={{
+                                        borderTop: '1px solid #000000',
+                                        padding: '12px',
+                                        backgroundColor: '#f9f9f9'
+                                    }}>
+                                        <Typography variant="body2" sx={{
+                                            textAlign: 'center',
+                                            fontWeight: '500'
+                                        }}>
+                                            {part.name}
+                                        </Typography>
+                                    </Box>
+                                </Box>
+                            ))}
+                        </Box>
+                    )}
+                </Box>
             </Box>
         </>
     );
@@ -716,9 +965,9 @@ const ProductsPage = () => {
                 mb: 3, textAlign: 'center', paddingBottom: '16px', // Add some padding
                 borderBottom: '1px solid #000000' // Add the border line }}> 
             }}>
-                Born in a post- war garage, Honda turned simple dreams into legendary bikes. The Super Cub
-                put the world on two wheels, while the CB750 rewrote the rules. Today, from bulletproof
-                commuters to track weapons, every Honda carries the same promise: Ride harder, ride longer.
+                Born in a post- war garage, Honda turned simple dreams into legendary bikes. The Super Cub put the world on two wheels, while
+                the CB750 rewrote the rules. Today, from bulletproof commuters to track weapons, every Honda carries the same promise: <br></br>
+                Ride harder, ride longer.
             </Typography>
 
             <Box sx={{
@@ -810,22 +1059,43 @@ const ProductsPage = () => {
                         </Box>
                         <Box sx={{
                             display: 'flex',
-                            justifyContent: 'space-between',
                             width: '100%',
-                            mb: 2
+                            mb: 2,
+                            justifyContent: model.colorOptions.length === 2 ? 'center' : 'space-between',
+                            gap: '5%'
                         }}>
                             {model.colorOptions.map((colorImg, idx) => (
-                                <ColorOption key={idx}>
-                                    <img
-                                        src={colorImg}
-                                        alt={`Color ${idx + 1}`}
-                                        style={{
-                                            width: '90%',
-                                            height: '100%',
-                                            objectFit: 'cover'
-                                        }}
-                                    />
-                                </ColorOption>
+                                <React.Fragment key={idx}>
+                                    <ColorOption onClick={() => setExpandedColorImage(colorImg)}>
+                                        <img
+                                            src={colorImg}
+                                            alt={`Color ${idx + 1}`}
+                                            style={{
+                                                width: '100%',
+                                                height: '100%',
+                                                objectFit: 'cover'
+                                            }}
+                                        />
+                                    </ColorOption>
+                                    {expandedColorImage === colorImg && (
+                                        <ExpandedColorPopup>
+                                            <PopupContent>
+                                                <CloseButton onClick={() => setExpandedColorImage(null)}>
+                                                    <CloseIcon />
+                                                </CloseButton>
+                                                <img
+                                                    src={colorImg}
+                                                    alt={`Expanded Color ${idx + 1}`}
+                                                    style={{
+                                                        maxWidth: '100%',
+                                                        maxHeight: 'calc(80vh - 60px)',
+                                                        objectFit: 'contain'
+                                                    }}
+                                                />
+                                            </PopupContent>
+                                        </ExpandedColorPopup>
+                                    )}
+                                </React.Fragment>
                             ))}
                         </Box>
                         <Typography variant="h6" sx={{
@@ -893,22 +1163,43 @@ const ProductsPage = () => {
                         </Box>
                         <Box sx={{
                             display: 'flex',
-                            justifyContent: 'space-between',
                             width: '100%',
-                            mb: 2
+                            mb: 2,
+                            justifyContent: model.colorOptions.length === 2 ? 'center' : 'space-between',
+                            gap: '5%'
                         }}>
                             {model.colorOptions.map((colorImg, idx) => (
-                                <ColorOption key={idx}>
-                                    <img
-                                        src={colorImg}
-                                        alt={`Color ${idx + 1}`}
-                                        style={{
-                                            width: '90%',
-                                            height: '100%',
-                                            objectFit: 'cover'
-                                        }}
-                                    />
-                                </ColorOption>
+                                <React.Fragment key={idx}>
+                                    <ColorOption onClick={() => setExpandedColorImage(colorImg)}>
+                                        <img
+                                            src={colorImg}
+                                            alt={`Color ${idx + 1}`}
+                                            style={{
+                                                width: '100%',
+                                                height: '100%',
+                                                objectFit: 'cover'
+                                            }}
+                                        />
+                                    </ColorOption>
+                                    {expandedColorImage === colorImg && (
+                                        <ExpandedColorPopup>
+                                            <PopupContent>
+                                                <CloseButton onClick={() => setExpandedColorImage(null)}>
+                                                    <CloseIcon />
+                                                </CloseButton>
+                                                <img
+                                                    src={colorImg}
+                                                    alt={`Expanded Color ${idx + 1}`}
+                                                    style={{
+                                                        maxWidth: '100%',
+                                                        maxHeight: 'calc(80vh - 60px)',
+                                                        objectFit: 'contain'
+                                                    }}
+                                                />
+                                            </PopupContent>
+                                        </ExpandedColorPopup>
+                                    )}
+                                </React.Fragment>
                             ))}
                         </Box>
                         <Typography variant="h6" sx={{
@@ -976,22 +1267,43 @@ const ProductsPage = () => {
                         </Box>
                         <Box sx={{
                             display: 'flex',
-                            justifyContent: 'space-between',
                             width: '100%',
-                            mb: 2
+                            mb: 2,
+                            justifyContent: model.colorOptions.length === 2 ? 'center' : 'space-between',
+                            gap: '5%'
                         }}>
                             {model.colorOptions.map((colorImg, idx) => (
-                                <ColorOption key={idx}>
-                                    <img
-                                        src={colorImg}
-                                        alt={`Color ${idx + 1}`}
-                                        style={{
-                                            width: '90%',
-                                            height: '100%',
-                                            objectFit: 'cover'
-                                        }}
-                                    />
-                                </ColorOption>
+                                <React.Fragment key={idx}>
+                                    <ColorOption onClick={() => setExpandedColorImage(colorImg)}>
+                                        <img
+                                            src={colorImg}
+                                            alt={`Color ${idx + 1}`}
+                                            style={{
+                                                width: '100%',
+                                                height: '100%',
+                                                objectFit: 'cover'
+                                            }}
+                                        />
+                                    </ColorOption>
+                                    {expandedColorImage === colorImg && (
+                                        <ExpandedColorPopup>
+                                            <PopupContent>
+                                                <CloseButton onClick={() => setExpandedColorImage(null)}>
+                                                    <CloseIcon />
+                                                </CloseButton>
+                                                <img
+                                                    src={colorImg}
+                                                    alt={`Expanded Color ${idx + 1}`}
+                                                    style={{
+                                                        maxWidth: '100%',
+                                                        maxHeight: 'calc(80vh - 60px)',
+                                                        objectFit: 'contain'
+                                                    }}
+                                                />
+                                            </PopupContent>
+                                        </ExpandedColorPopup>
+                                    )}
+                                </React.Fragment>
                             ))}
                         </Box>
                         <Typography variant="h6" sx={{
@@ -1302,7 +1614,30 @@ const ProductsPage = () => {
                                 Back
                             </BackButton>
                         )}
+                        {(activeStep >= 1 && activeStep <= 4) && (
+                            <NextButton
+                                onClick={() => setActiveStep(activeStep + 1)}
+                                sx={{ ml: activeStep > 1 ? 2 : 0 }}
+                            >
+                                Next
+                            </NextButton>
+                        )}
+                    </Box>
+                )}
 
+                {activeStep === 6 && (
+                    <Box sx={{
+                        position: { xs: 'static', sm: 'absolute' },
+                        right: { sm: '-20px', md: '-40px', lg: '-60px' },
+                        bottom: 0,
+                        mt: { xs: 2, sm: 0 },
+                        alignSelf: { xs: 'flex-end', sm: 'auto' },
+                        px: { xs: 2, sm: 0 },
+                        display: 'flex'
+                    }}>
+                        <BackButton onClick={handleBack}>
+                            Back
+                        </BackButton>
                     </Box>
                 )}
             </Box>
