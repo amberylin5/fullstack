@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Box, Typography, Container, Button, Dialog, DialogTitle, DialogContent, DialogActions, IconButton } from '@mui/material';
+import { Box, Typography, Container, Button, IconButton } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import '../../../styles/PageLayout.css';
+import Breadcrumb from '../../../components/Breadcrumb';
 
 const ProgressIndicatorButton = styled(Button)(({ theme, active }) => ({
     minWidth: '40px',
@@ -1092,7 +1093,7 @@ const ProductsPage = () => {
                                 overflow: 'hidden'
                             }}>
                                 <img
-                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
+                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
                                     alt={model.country}
                                     style={{
                                         width: '100%',
@@ -1238,7 +1239,7 @@ const ProductsPage = () => {
                                 overflow: 'hidden'
                             }}>
                                 <img
-                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
+                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
                                     alt={model.country}
                                     style={{
                                         width: '100%',
@@ -1383,7 +1384,7 @@ const ProductsPage = () => {
                                 overflow: 'hidden'
                             }}>
                                 <img
-                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
+                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
                                     alt={model.country}
                                     style={{
                                         width: '100%',
@@ -1688,11 +1689,13 @@ const renderViewDiagramStep = () => (
 
     return (
         <Container maxWidth="lg" sx={{ pl: 0 }}>
-            <div className="breadcrumb" style={{ marginBottom: '55px', marginLeft: '-90px' }}>
-                <a href="/">Home</a> &nbsp;&gt;&nbsp;
-                <a href="/ourproducts">Our Products</a> &nbsp;&gt;&nbsp;
-                <span>Honda</span>
-            </div>
+            <Breadcrumb
+                paths={[
+                { label: 'Home', to: '/' },
+                { label: 'Our Products', to: '/ourproducts' },
+                { label: 'Honda'}
+                ]}
+            />
 
             {renderSteps()}
 

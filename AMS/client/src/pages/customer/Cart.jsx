@@ -29,43 +29,43 @@ const Cart = () => {
         
         {/* Progress Bar */}
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          {/* Step 1 */}
-          <Box sx={{ textAlign: 'center', mr: 4 }}>
-            <Box sx={{
-              width: 30, height: 30, borderRadius: '50%',
-              backgroundColor: 'red', color: 'white',
-              display: 'flex', justifyContent: 'center', alignItems: 'center',
-              mb: 1
-            }}>1</Box>
-            <Typography variant="body2">Cart</Typography>
+            {/* Step 1 */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 100 }}>
+              <Box sx={{
+                width: 30, height: 30, borderRadius: '50%',
+                backgroundColor: 'red', color: 'white',
+                display: 'flex', justifyContent: 'center', alignItems: 'center',
+                mb: 1
+              }}>1</Box>
+              <Typography variant="body2">Cart</Typography>
+            </Box>
+
+            <Box sx={{ flexGrow: 1, height: 2, backgroundColor: '#ccc' }} />
+
+            {/* Step 2 */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 100 }}>
+              <Box sx={{
+                width: 30, height: 30, borderRadius: '50%',
+                backgroundColor: '#ccc', color: 'white',
+                display: 'flex', justifyContent: 'center', alignItems: 'center',
+                mb: 1
+              }}>2</Box>
+              <Typography variant="body2">Customer Info</Typography>
+            </Box>
+
+            <Box sx={{ flexGrow: 1, height: 2, backgroundColor: '#ccc' }} />
+
+            {/* Step 3 */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 100 }}>
+              <Box sx={{
+                width: 30, height: 30, borderRadius: '50%',
+                backgroundColor: '#ccc', color: 'white',
+                display: 'flex', justifyContent: 'center', alignItems: 'center',
+                mb: 1
+              }}>3</Box>
+              <Typography variant="body2">Qr Code</Typography>
+            </Box>
           </Box>
-
-          <Divider sx={{ flexGrow: 1, borderBottomWidth: 2, borderColor: '#ccc' }} />
-
-          {/* Step 2 */}
-          <Box sx={{ textAlign: 'center', mx: 4 }}>
-            <Box sx={{
-              width: 30, height: 30, borderRadius: '50%',
-              backgroundColor: '#ccc', color: 'white',
-              display: 'flex', justifyContent: 'center', alignItems: 'center',
-              mb: 1
-            }}>2</Box>
-            <Typography variant="body2">Customer Info</Typography>
-          </Box>
-
-          <Divider sx={{ flexGrow: 1, borderBottomWidth: 2, borderColor: '#ccc' }} />
-
-          {/* Step 3 */}
-          <Box sx={{ textAlign: 'center', ml: 4 }}>
-            <Box sx={{
-              width: 30, height: 30, borderRadius: '50%',
-              backgroundColor: '#ccc', color: 'white',
-              display: 'flex', justifyContent: 'center', alignItems: 'center',
-              mb: 1
-            }}>3</Box>
-            <Typography variant="body2">Qr Code</Typography>
-          </Box>
-        </Box>
       </Box>
 
       {/* Cart Box */}

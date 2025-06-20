@@ -11,7 +11,7 @@ const Footer = () => {
       <Box>
         <Typography variant="h6" sx={{ mb: 2 }}>Company Information</Typography>
         <Typography><Link href="/about" color="inherit" underline="hover">About Us</Link></Typography>
-        <Typography><Link href="/location" color="inherit" underline="hover">Location</Link></Typography>
+        <Typography><Link href="/contact" color="inherit" underline="hover">Location</Link></Typography>
         <Typography><Link href="/contact" color="inherit" underline="hover">Contact Us</Link></Typography>
       </Box>
 
