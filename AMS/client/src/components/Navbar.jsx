@@ -1,18 +1,7 @@
 import React, { useState } from 'react';
 import { styled } from '@mui/material/styles';
-import {
-  Search as SearchIcon,
-  ShoppingCartOutlined as ShoppingCartIcon,
-  PersonOutline as PersonIcon
-} from '@mui/icons-material';
-import {
-  AppBar,
-  Toolbar,
-  InputBase,
-  IconButton,
-  Box,
-  Button
-} from '@mui/material';
+import {Search as SearchIcon, ShoppingCartOutlined as ShoppingCartIcon, PersonOutline as PersonIcon} from '@mui/icons-material';
+import {AppBar, Toolbar, InputBase, IconButton, Box, Button} from '@mui/material';
 import { Link } from 'react-router-dom';
 
 const Navbar = () => {
@@ -23,46 +12,56 @@ const Navbar = () => {
     console.log('Searching for:', searchQuery);
   };
 
-  const SearchContainer = styled('div')({
-    position: 'relative',
-    width: '100%',
-    maxWidth: '600px',
-    margin: '0 auto',
+  const SearchContainer = styled('div')
+  ({
+      position: 'relative',
+      width: '100%',
+      maxWidth: '600px',
+      margin: '0 auto',
   });
 
-  const SearchInput = styled(InputBase)(({ theme }) => ({
+  const SearchInput = styled(InputBase)(({ theme }) => 
+  ({
     backgroundColor: '#ebebeb',
     borderRadius: '20px',
     width: '100%',
     padding: '10px 50px 10px 15px',
     fontSize: '1rem',
     border: '1.5px solid #bdbdbd',
-    '& .MuiInputBase-input': {
+    '& .MuiInputBase-input': 
+    {
       padding: 0,
     },
-    '&:hover': {
+
+    '&:hover': 
+    {
       backgroundColor: '#e0e0e0',
     },
-    '&:focus-within': {
+
+    '&:focus-within': 
+    {
       borderColor: '#e0e0e0',
       boxShadow: '0 0 0 1px #bdbdbd',
     },
   }));
 
-  const SearchButton = styled(IconButton)(({ theme }) => ({
+  const SearchButton = styled(IconButton)(({ theme }) => 
+  ({
     position: 'absolute',
     right: '8px',
     top: '50%',
     transform: 'translateY(-50%)',
     color: '#666',
     padding: '5px',
-    '&:hover': {
+    '&:hover': 
+    {
       color: '#e21e27',
       backgroundColor: 'transparent',
     },
   }));
 
-  const navItems = [
+  const navItems = 
+  [
     { name: 'Home', path: '/' },
     { name: 'About Us', path: '/about' },
     { name: 'Our Products', path: '/ourproducts' },
@@ -101,7 +100,7 @@ const Navbar = () => {
           >
             <Box
               component="img"
-              src="/AMS_Logo.jpeg"
+              src="/AMS/client/public/AMS_Logo.jpeg"
               alt="Logo"
               sx={{
                 height: 70,
@@ -141,7 +140,7 @@ const Navbar = () => {
           }}>
             <IconButton
               component={Link}
-              to="/cart"  
+              to="/cart"
               color="inherit"
               sx={{
                 p: '18px',

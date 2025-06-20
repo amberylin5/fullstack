@@ -7,8 +7,21 @@ const app = express();
 app.use(cors());
 app.use(express.json());
 
+<<<<<<< Updated upstream
 // Serve static files from React app
 app.use(express.static(path.join(__dirname, '../client/build')));
+=======
+// Configure multer for file uploads
+
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, 'uploads/');
+    },
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + path.extname(file.originalname));
+    }
+});
+>>>>>>> Stashed changes
 
 // Handle React routing, return all requests to React app
 app.get('*', (req, res) => {
