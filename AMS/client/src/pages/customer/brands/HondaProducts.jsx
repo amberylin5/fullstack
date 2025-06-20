@@ -85,14 +85,16 @@ const NumberButton = styled(Button)(({ theme }) => ({
     }
 }));
 
-const PartItem = styled(Box)(({ theme }) => ({
+const PartItem = styled(Box)(({ theme, selected }) => ({
     display: 'flex',
     flexDirection: 'column',
-    border: '1px solid #e0e0e0',
+    border: selected ? '2px solid #E21E27' : '1px solid #e0e0e0',
     borderRadius: '8px',
     padding: '16px',
     marginBottom: '16px',
-    backgroundColor: '#f9f9f9',
+    backgroundColor: selected ? '#FFEBEE' : '#f9f9f9',
+    cursor: 'pointer',
+    transition: 'all 0.3s ease',
 }));
 
 const ModelCard = styled(Box)(({ theme }) => ({
@@ -105,10 +107,11 @@ const ModelCard = styled(Box)(({ theme }) => ({
     backgroundColor: '#f9f9f9',
     width: '30%',
     margin: '0 1.5% 16px',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.1)', // Add this line
-    transition: 'box-shadow 0.3s ease', // Optional: Add smooth transition
+    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+    transition: 'box-shadow 0.3s ease',
+    position: 'relative', // Add this line
     '&:hover': {
-        boxShadow: '0 4px 12px rgba(0,0,0,0.15)' // Optional: Add hover effect
+        boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
     }
 }));
 
@@ -184,6 +187,7 @@ const ProductsPage = () => {
     const [currentPart, setCurrentPart] = useState(null);
     const [sortOption, setSortOption] = useState('default');
     const [expandedColorImage, setExpandedColorImage] = useState(null);
+    const [selectedPart, setSelectedPart] = useState(null);
 
     const partsData = [
         {
@@ -236,12 +240,6 @@ const ProductsPage = () => {
         '1100 cc ~': ['1100 cc', '1200 cc', '1300 cc', '1500 cc', '1800 cc']
     };
 
-    const partsCategories = [
-        'Engine', 'Transmission', 'Frame', 'Suspension',
-        'Brakes', 'Electrical', 'Fuel System', 'Exhaust',
-        'Bodywork', 'Wheels & Tires', 'Accessories'
-    ];
-
     const yearOptions = {
         '1970s - 1980s': [1971, 1972, 1973, 1974, 1975, 1976, 1978, 1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989],
         '1990s': [1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999],
@@ -278,7 +276,9 @@ const ProductsPage = () => {
             colorOptions: [
                 "/models_images/NX/CB400XAR - Singapore (NHB53).png",
                 "/models_images/NX/CB400XAR - Singapore (NHA56).png"
-            ]
+            ],
+            country: "Singapore",
+            flag: "/flags/Singapore.png"
         },
         {
             name: "NX 500",
@@ -291,7 +291,9 @@ const ProductsPage = () => {
             colorOptions: [
                 "/models_images/NX/CB500XAR - Chile (R380).png",
                 "/models_images/NX/CB500XAR - Chile (NHB61).png"
-            ]
+            ],
+            country: "Chile",
+            flag: "/flags/Chile.png"
         },
         {
             name: "NX 500",
@@ -305,7 +307,9 @@ const ProductsPage = () => {
                 "/models_images/NX/CB500XAR - Chile (R380).png",
                 "/models_images/NX/CB500XAR - Chile (NHB61).png",
                 "models_images/NX/CB500XAR - Europe (NH436).png"
-            ]
+            ],
+            country: "Europe",
+            flag: "/flags/Europe.png"
         },
         // Second row
         {
@@ -320,7 +324,9 @@ const ProductsPage = () => {
                 "/models_images/NX/CB500XAR - Chile (R380).png",
                 "/models_images/NX/CB500XAR - Chile (NHB61).png",
                 "models_images/NX/CB500XAR - Europe (NH436).png"
-            ]
+            ],
+            country: "Indonesia",
+            flag: "/flags/Indonesia.png"
         },
         {
             name: "NX 500",
@@ -334,7 +340,9 @@ const ProductsPage = () => {
                 "/models_images/NX/CB500XAR - Chile (R380).png",
                 "/models_images/NX/CB500XAR - Chile (NHB61).png",
                 "models_images/NX/CB500XAR - Europe (NH436).png"
-            ]
+            ],
+            country: "Korea",
+            flag: "/flags/Korea.png"
         },
         {
             name: "NX 500",
@@ -348,7 +356,9 @@ const ProductsPage = () => {
                 "/models_images/NX/CB500XAR - Chile (R380).png",
                 "/models_images/NX/CB500XAR - Chile (NHB61).png",
                 "models_images/NX/CB500XAR - Europe (NH436).png"
-            ]
+            ],
+            country: "Malaysia",
+            flag: "/flags/Malaysia.png"
         },
         // Third row
         {
@@ -362,7 +372,9 @@ const ProductsPage = () => {
             colorOptions: [
                 "/models_images/NX/CB400XAR - Singapore (NHB53).png",
                 "/models_images/NX/CB400XAR - Singapore (NHA56).png"
-            ]
+            ],
+            country: "Philippines",
+            flag: "/flags/Philippines.png"
         },
         {
             name: "NX 500",
@@ -376,7 +388,9 @@ const ProductsPage = () => {
                 "/models_images/NX/CB500XAR - Chile (R380).png",
                 "/models_images/NX/CB500XAR - Chile (NHB61).png",
                 "models_images/NX/CB500XAR - Europe (NH436).png"
-            ]
+            ],
+            country: "Australia",
+            flag: "/flags/Australia.png"
         },
         {
             name: "NX 500",
@@ -390,7 +404,9 @@ const ProductsPage = () => {
                 "/models_images/NX/CB500XAR - Chile (R380).png",
                 "/models_images/NX/CB500XAR - Chile (NHB61).png",
                 "models_images/NX/CB500XAR - Europe (NH436).png"
-            ]
+            ],
+            country: "Vietnam",
+            flag: "/flags/Vietnam.png"
         }
     ];
 
@@ -693,22 +709,29 @@ const ProductsPage = () => {
                                 { img: "/parts/engine/Thermostat.png", name: "THERMOSTAT" },
                                 { img: "/parts/engine/Throttle_Body.png", name: "THROTTLE BODY" }
                             ].map((part, index) => (
-                                <Box key={index} sx={{
-                                    width: '30%',
-                                    border: '1px solid #e0e0e0',
-                                    borderRadius: '8px',
-                                    overflow: 'hidden',
-                                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                                    display: 'flex',
-                                    flexDirection: 'column'
-                                }}>
+                                <Box
+                                    key={index}
+                                    sx={{
+                                        width: '30%',
+                                        border: selectedPart === part.name ? '2px solid #E21E27' : '1px solid #e0e0e0',
+                                        borderRadius: '8px',
+                                        overflow: 'hidden',
+                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        cursor: 'pointer',
+                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
+                                        transition: 'all 0.3s ease',
+                                    }}
+                                    onClick={() => setSelectedPart(part.name)}
+                                >
                                     <Box sx={{
                                         padding: '8px',
                                         display: 'flex',
                                         justifyContent: 'center',
                                         alignItems: 'center',
                                         height: '120px',
-                                        backgroundColor: '#fbfbfb'
+                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
                                     }}>
                                         <img
                                             src={part.img}
@@ -723,11 +746,12 @@ const ProductsPage = () => {
                                     <Box sx={{
                                         borderTop: '1px solid #000000',
                                         padding: '12px',
-                                        backgroundColor: '#f9f9f9'
+                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#f9f9f9'
                                     }}>
                                         <Typography variant="body2" sx={{
                                             textAlign: 'center',
-                                            fontWeight: '500'
+                                            fontWeight: '500',
+                                            color: selectedPart === part.name ? '#E21E27' : 'inherit',
                                         }}>
                                             {part.name}
                                         </Typography>
@@ -811,22 +835,29 @@ const ProductsPage = () => {
                                 { img: "/parts/frame/Caution_Label.png", name: "CAUTION LABEL" },
                                 { img: "/parts/frame/Mark_stripe.png", name: "MARK / STRIPE" }
                             ].map((part, index) => (
-                                <Box key={index} sx={{
-                                    width: '30%',
-                                    border: '1px solid #e0e0e0',
-                                    borderRadius: '8px',
-                                    overflow: 'hidden',
-                                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                                    display: 'flex',
-                                    flexDirection: 'column'
-                                }}>
+                                <Box
+                                    key={index}
+                                    sx={{
+                                        width: '30%',
+                                        border: selectedPart === part.name ? '2px solid #E21E27' : '1px solid #e0e0e0',
+                                        borderRadius: '8px',
+                                        overflow: 'hidden',
+                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        cursor: 'pointer',
+                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
+                                        transition: 'all 0.3s ease',
+                                    }}
+                                    onClick={() => setSelectedPart(part.name)}
+                                >
                                     <Box sx={{
                                         padding: '8px',
                                         display: 'flex',
                                         justifyContent: 'center',
                                         alignItems: 'center',
                                         height: '120px',
-                                        backgroundColor: '#fbfbfb'
+                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
                                     }}>
                                         <img
                                             src={part.img}
@@ -841,11 +872,12 @@ const ProductsPage = () => {
                                     <Box sx={{
                                         borderTop: '1px solid #000000',
                                         padding: '12px',
-                                        backgroundColor: '#f9f9f9'
+                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#f9f9f9'
                                     }}>
                                         <Typography variant="body2" sx={{
                                             textAlign: 'center',
-                                            fontWeight: '500'
+                                            fontWeight: '500',
+                                            color: selectedPart === part.name ? '#E21E27' : 'inherit',
                                         }}>
                                             {part.name}
                                         </Typography>
@@ -1038,6 +1070,48 @@ const ProductsPage = () => {
             }}>
                 {motorcycleModels.slice(0, 3).map((model, index) => (
                     <ModelCard key={index}>
+                        {/* Add this Box at the beginning of each ModelCard */}
+                        <Box sx={{
+                            position: 'absolute',
+                            top: '5px',
+                            right: '5px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            zIndex: 1
+                        }}>
+                            <Box sx={{
+                                width: '33px',
+                                height: '33px',
+                                borderRadius: '50%',
+                                backgroundColor: 'white',
+                                border: '1px solid #a9a9a9',
+                                display: 'flex',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                overflow: 'hidden'
+                            }}>
+                                <img
+                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
+                                    alt={model.country}
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        objectFit: 'cover'
+                                    }}
+                                />
+                            </Box>
+                            <Typography variant="caption" sx={{
+                                fontSize: '0.6rem',
+                                fontWeight: 'bold',
+                                color: '#000000',
+                                textAlign: 'center',
+                                mt: '2px'
+                            }}>
+                                {model.country}
+                            </Typography>
+                        </Box>
+
                         <Box sx={{
                             width: '100%',
                             height: '180px',
@@ -1142,6 +1216,47 @@ const ProductsPage = () => {
             }}>
                 {motorcycleModels.slice(3, 6).map((model, index) => (
                     <ModelCard key={index + 3}>
+                        {/* Add this Box at the beginning of each ModelCard */}
+                        <Box sx={{
+                            position: 'absolute',
+                            top: '5px',
+                            right: '5px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            zIndex: 1
+                        }}>
+                            <Box sx={{
+                                width: '33px',
+                                height: '33px',
+                                borderRadius: '50%',
+                                backgroundColor: 'white',
+                                border: '1px solid #a9a9a9',
+                                display: 'flex',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                overflow: 'hidden'
+                            }}>
+                                <img
+                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
+                                    alt={model.country}
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        objectFit: 'cover'
+                                    }}
+                                />
+                            </Box>
+                            <Typography variant="caption" sx={{
+                                fontSize: '0.6rem',
+                                fontWeight: 'bold',
+                                color: '#000000',
+                                textAlign: 'center',
+                                mt: '2px'
+                            }}>
+                                {model.country}
+                            </Typography>
+                        </Box>
                         <Box sx={{
                             width: '100%',
                             height: '180px',
@@ -1246,6 +1361,47 @@ const ProductsPage = () => {
             }}>
                 {motorcycleModels.slice(6, 9).map((model, index) => (
                     <ModelCard key={index + 6}>
+                        {/* Add this Box at the beginning of each ModelCard */}
+                        <Box sx={{
+                            position: 'absolute',
+                            top: '5px',
+                            right: '5px',
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            zIndex: 1
+                        }}>
+                            <Box sx={{
+                                width: '33px',
+                                height: '33px',
+                                borderRadius: '50%',
+                                backgroundColor: 'white',
+                                border: '1px solid #a9a9a9',
+                                display: 'flex',
+                                justifyContent: 'center',
+                                alignItems: 'center',
+                                overflow: 'hidden'
+                            }}>
+                                <img
+                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
+                                    alt={model.country}
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        objectFit: 'cover'
+                                    }}
+                                />
+                            </Box>
+                            <Typography variant="caption" sx={{
+                                fontSize: '0.6rem',
+                                fontWeight: 'bold',
+                                color: '#000000',
+                                textAlign: 'center',
+                                mt: '2px'
+                            }}>
+                                {model.country}
+                            </Typography>
+                        </Box>
                         <Box sx={{
                             width: '100%',
                             height: '180px',
