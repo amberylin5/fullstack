@@ -1499,220 +1499,173 @@ const ProductsPage = () => {
         </>
     );
 
-    const renderViewDiagramStep = () => (
-        <>
-            <Typography variant="h4" component="h2" sx={{
-                mb: 3,
-                fontWeight: 'bold',
-                textAlign: 'center',
-                fontSize: '1.8rem',
-                color: '#333'
-            }}>
-                HEADLIGHT
-            </Typography>
+const renderViewDiagramStep = () => (
+    <>
+        <Typography variant="h4" component="h2" sx={{
+            mb: 3,
+            fontWeight: 'bold',
+            textAlign: 'center',
+            fontSize: '1.8rem',
+            color: '#333'
+        }}>
+            HEADLIGHT
+        </Typography>
 
-            <Box sx={{
-                position: 'relative',
-                width: '100%',
-                maxWidth: '800px',
-                margin: '0 auto',
-                mb: 4
-            }}>
-                {/* Diagram image */}
-                <img
-                    src="/models/NX/Headlight.png"
-                    alt="Headlight Diagram"
-                    style={{
-                        width: '100%',
-                        height: 'auto',
-                        border: '1px solid #e0e0e0',
-                        borderRadius: '8px'
-                    }}
-                />
-
-                {/* Number buttons overlaid on the image */}
-                {partsData.map((part, index) => (
-                    <NumberButton
-                        key={part.id}
-                        style={{
-                            top: buttonPositions[index].top,
-                            left: buttonPositions[index].left,
-                            transform: 'translate(-50%, -50%)'
-                        }}
-                        onClick={() => handleOpenDialog(part)}
-                    >
-                        {part.id}
-                    </NumberButton>
-                ))}
-            </Box>
-
-            <Box sx={{
-                width: '100%',
-                maxWidth: '800px',
-                margin: '0 auto',
-                display: 'grid',
-                gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' },
-                gap: '16px'
-            }}>
-                {partsData.map((part) => (
-                    <PartItem key={part.id}>
-                        <Typography variant="h6" sx={{
-                            fontWeight: 'bold',
-                            mb: 1,
-                            fontSize: '1rem'
-                        }}>
-                            {part.name}
-                        </Typography>
-                        <Typography variant="body2" sx={{
-                            mb: 1,
-                            fontSize: '0.9rem',
-                            color: '#555'
-                        }}>
-                            {part.code}
-                        </Typography>
-                        <Typography variant="h6" sx={{
-                            fontWeight: 'bold',
-                            mb: 1,
-                            fontSize: '1.1rem',
-                            color: '#E21E27'
-                        }}>
-                            ${part.price.toFixed(2)}
-                        </Typography>
-                        <Typography variant="body2" sx={{
-                            color: '#666',
-                            mb: 2,
-                            fontSize: '0.8rem'
-                        }}>
-                            Unit Price Not. Tax
-                        </Typography>
-                        <Box sx={{ display: 'flex', alignItems: 'center' }}>
-                            <Button variant="outlined" sx={{
-                                mr: 2,
-                                minWidth: '60px',
-                                padding: '4px 8px'
-                            }}>
-                                - 1 +
-                            </Button>
-                            <Typography variant="body2" sx={{ fontSize: '0.9rem' }}>
-                                Add to Cart
-                            </Typography>
-                        </Box>
-                    </PartItem>
-                ))}
-            </Box>
-
-            {/* Dialog for part details */}
-            <Dialog
-                open={openDialog}
-                onClose={handleCloseDialog}
-                maxWidth="sm"
-                fullWidth
-                PaperProps={{
-                    sx: {
-                        borderRadius: '8px'
-                    }
+        <Box sx={{
+            position: 'relative',
+            width: '100%',
+            maxWidth: '800px',
+            margin: '0 auto',
+            mb: 4
+        }}>
+            {/* Diagram image */}
+            <img
+                src="/parts/frame/Headlight.png"
+                alt="Headlight Diagram"
+                style={{
+                    width: '100%',
+                    height: 'auto',
+                    border: '1px solid #a9a9a9',
+                    borderRadius: '8px'
                 }}
-            >
-                <DialogTitle sx={{
-                    display: 'flex',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                    backgroundColor: '#f5f5f5',
-                    borderBottom: '1px solid #e0e0e0',
-                    padding: '16px 24px'
+            />
+
+            {/* Number buttons overlaid on the image */}
+            {partsData.map((part, index) => (
+                <NumberButton
+                    key={part.id}
+                    style={{
+                        top: buttonPositions[index].top,
+                        left: buttonPositions[index].left,
+                        transform: 'translate(-50%, -50%)'
+                    }}
+                    onClick={() => setSelectedPart(part)}
+                >
+                    {part.id}
+                </NumberButton>
+            ))}
+
+            {/* Connector lines - you'll need to style these properly */}
+            {selectedPart && (
+                <Box sx={{
+                    position: 'absolute',
+                    top: buttonPositions[selectedPart.id - 1].top,
+                    left: buttonPositions[selectedPart.id - 1].left,
+                    width: '200px',
+                    height: '2px',
+                    backgroundColor: '#E21E27',
+                    transform: 'translate(16px, -1px)',
+                    zIndex: 1
+                }} />
+            )}
+        </Box>
+
+        <Box sx={{
+            width: '100%',
+            maxWidth: '800px',
+            margin: '0 auto',
+            display: 'flex',
+            flexDirection: 'column',
+            gap: '16px'
+        }}>
+            {selectedPart && (
+                <Box sx={{
+                    border: '1px solid #e0e0e0',
+                    borderRadius: '8px',
+                    padding: '16px',
+                    backgroundColor: '#f9f9f9',
+                    position: 'relative',
+                    '&::before': {
+                        content: '""',
+                        position: 'absolute',
+                        top: '50%',
+                        left: '-10px',
+                        width: '0',
+                        height: '0',
+                        borderTop: '10px solid transparent',
+                        borderBottom: '10px solid transparent',
+                        borderRight: '10px solid #e0e0e0',
+                        transform: 'translateY(-50%)'
+                    },
+                    '&::after': {
+                        content: '""',
+                        position: 'absolute',
+                        top: '50%',
+                        left: '-9px',
+                        width: '0',
+                        height: '0',
+                        borderTop: '10px solid transparent',
+                        borderBottom: '10px solid transparent',
+                        borderRight: '10px solid #f9f9f9',
+                        transform: 'translateY(-50%)'
+                    }
                 }}>
-                    <span style={{ fontWeight: 'bold' }}>Part Details</span>
-                    <IconButton
-                        onClick={handleCloseDialog}
-                        sx={{
-                            color: '#666',
+                    <Typography variant="h6" sx={{
+                        fontWeight: 'bold',
+                        mb: 1,
+                        fontSize: '1rem'
+                    }}>
+                        {selectedPart.name}
+                    </Typography>
+                    <Typography variant="body2" sx={{
+                        mb: 1,
+                        fontSize: '0.9rem',
+                        color: '#555'
+                    }}>
+                        {selectedPart.code}
+                    </Typography>
+                    <Typography variant="h6" sx={{
+                        fontWeight: 'bold',
+                        mb: 1,
+                        fontSize: '1.1rem',
+                        color: '#E21E27'
+                    }}>
+                        ${selectedPart.price.toFixed(2)}
+                    </Typography>
+                    <Typography variant="body2" sx={{
+                        color: '#666',
+                        mb: 2,
+                        fontSize: '0.8rem'
+                    }}>
+                        Unit Price Ind. Tax
+                    </Typography>
+                    <Box sx={{ 
+                        display: 'flex', 
+                        alignItems: 'center',
+                        justifyContent: 'space-between',
+                        width: '100px'
+                    }}>
+                        <Button variant="outlined" sx={{
+                            minWidth: '32px',
+                            padding: '4px',
+                            borderColor: '#E21E27',
+                            color: '#E21E27',
                             '&:hover': {
-                                backgroundColor: 'rgba(0,0,0,0.05)'
+                                backgroundColor: '#FFEBEE'
                             }
-                        }}
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </DialogTitle>
-                <DialogContent sx={{ padding: '24px' }}>
-                    {currentPart && (
-                        <>
-                            <Typography variant="h6" sx={{
-                                fontWeight: 'bold',
-                                mb: 2,
-                                color: '#333'
-                            }}>
-                                {currentPart.name}
-                            </Typography>
-                            <Typography variant="body1" sx={{
-                                mb: 1,
-                                display: 'flex'
-                            }}>
-                                <span style={{
-                                    fontWeight: 'bold',
-                                    minWidth: '80px',
-                                    color: '#555'
-                                }}>Code:</span>
-                                <span>{currentPart.code}</span>
-                            </Typography>
-                            <Typography variant="body1" sx={{
-                                mb: 1,
-                                display: 'flex'
-                            }}>
-                                <span style={{
-                                    fontWeight: 'bold',
-                                    minWidth: '80px',
-                                    color: '#555'
-                                }}>Price:</span>
-                                <span>${currentPart.price.toFixed(2)}</span>
-                            </Typography>
-                            <Typography variant="body1" sx={{
-                                mb: 2,
-                                display: 'flex',
-                                alignItems: 'flex-start'
-                            }}>
-                                <span style={{
-                                    fontWeight: 'bold',
-                                    minWidth: '80px',
-                                    color: '#555'
-                                }}>Description:</span>
-                                <span>{currentPart.description}</span>
-                            </Typography>
-                        </>
-                    )}
-                </DialogContent>
-                <DialogActions sx={{
-                    padding: '16px 24px',
-                    borderTop: '1px solid #e0e0e0'
-                }}>
-                    <Button
-                        onClick={handleCloseDialog}
-                        sx={{
-                            color: '#225095',
-                            fontWeight: 'bold',
+                        }}>
+                            -
+                        </Button>
+                        <Typography variant="body1" sx={{ mx: 1 }}>
+                            1
+                        </Typography>
+                        <Button variant="outlined" sx={{
+                            minWidth: '32px',
+                            padding: '4px',
+                            borderColor: '#E21E27',
+                            color: '#E21E27',
                             '&:hover': {
-                                backgroundColor: 'rgba(34, 80, 149, 0.05)'
+                                backgroundColor: '#FFEBEE'
                             }
-                        }}
-                    >
-                        Close
-                    </Button>
-                    <Button
-                        variant="contained"
-                        sx={{
-                            backgroundColor: '#225095',
-                            fontWeight: 'bold',
-                            '&:hover': {
-                                backgroundColor: '#1a407a'
-                            }
-                        }}
-                    >
-                        Add to Cart
-                    </Button>
-                </DialogActions>
-            </Dialog>
-        </>
-    );
+                        }}>
+                            +
+                        </Button>
+                    </Box>
+                </Box>
+            )}
+        </Box>
+    </>
+);
 
     const renderCurrentStep = () => {
         switch (activeStep) {
