@@ -5,6 +5,10 @@
   margin-left: 25px;
 }
 
+.breadcrumb-cart {
+  margin-top: 20px; /* Adjust only for cart pages */
+}
+
 .breadcrumb a {
   color: #959595;
   text-decoration: none;
@@ -23,12 +27,12 @@
   margin-top: 40px;
   margin-bottom: 24px;
   text-align: center;
-  font-size: 1.7rem;
-  font-weight: 900;
+  font-weight: bold;
+  color: red;
   position: relative;
-  display: inline-block; /* Added this */
-  left: 50%; /* Added this */
-  transform: translateX(-50%); /* Added this */
+  display: inline-block;
+  left: 50%;
+  transform: translateX(-50%);
 }
 
 .page-title::after {
@@ -37,10 +41,10 @@
   left: 0;
   right: 0;
   bottom: -5px;
-  width: 65%; /* Adjusted from 30% to 60% */
+  width: 65%; 
   height: 2px;
   background-color: black;
-  margin: 0 auto; /* This centers the line */
+  margin: 0 auto;
 }
 
 .body {

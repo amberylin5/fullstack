@@ -3,6 +3,7 @@ import { Box, Typography } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { useNavigate } from 'react-router-dom';
 import '../../styles/PageLayout.css';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const BrandCircle = styled(Box)(({ theme }) => ({
     width: 220,
@@ -51,9 +52,13 @@ const OurProducts = () => {
 
     return (
         <Box>
-            <div className="breadcrumb">
-                <a href="/">Home</a> &nbsp;&gt;&nbsp; <span>Our Products</span>
-            </div>
+            {/* Breadcrumb navigation */}
+            <Breadcrumb
+                paths={[
+                { label: 'Home', to: '/' },
+                { label: 'Our Products' }
+                ]}
+            />
 
             <Typography variant="h4" component="h1" className="page-title" sx={{ mb: 2 }}>
                 Brands We Carry
