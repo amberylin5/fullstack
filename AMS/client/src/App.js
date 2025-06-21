@@ -1,10 +1,18 @@
 import React from 'react';
-import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
+import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-router-dom';
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
+import AdminNavbar from './components/AdminNavbar';
 
-import Dashboard from './pages/admin/Dashboard';
-
+// Admin Components
+import AdminDashboard from './pages/admin/Dashboard';
+import AdminHome from './pages/admin/AdminHome';
+//import AdminAbout from './pages/admin/AdminAbout';
+//import AdminOurProducts from './pages/admin/AdminOurProducts';
+//import AdminOurPartners from './pages/admin/AdminOurPartners';
+//import AdminContactUs from './pages/admin/AdminContactUs';
+//import AdminReviews from './pages/admin/AdminReviews';
+// Customer Components
 import Home from './pages/customer/Home';
 import About from './pages/customer/About';
 import OurProducts from './pages/customer/OurProducts'
@@ -25,35 +33,51 @@ import BoschProducts from './pages/customer/brands/BoschProducts';
 function App() {
   return (
     <Router>
-      <Navbar />
+      <MainLayout/>
+    </Router>
+  );
+}
+
+function MainLayout() {
+  const location = useLocation();
+  const isAdmin = location.pathname.startsWith('/admin');
+
+  return (
+    <>
+      {/* Conditional Navbars */}
+      {isAdmin ? <AdminNavbar /> : <Navbar />}
+
       <div className="p-6">
         <Routes>
-          {/* Customer navbar routes */}
+          {/* Customer Routes */}
           <Route path="/" element={<Home />} />
           <Route path="/about" element={<About />} />
           <Route path="/ourproducts" element={<OurProducts />} />
           <Route path="/ourpartners" element={<OurPartners />} />
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/reviews" element={<Reviews />} />
-
           <Route path="/cart" element={<Cart />} />
           <Route path="/customerinfo" element={<CustomerInfo />} />
           <Route path="/qrcode" element={<QrCode />} />
-
           <Route path="/profile" element={<Profile />} />
-
-          {/* Customer brand routes */}
           <Route path="/yamahaproducts" element={<YamahaProducts />} />
           <Route path="/hondaproducts" element={<HondaProducts />} />
           <Route path="/boschproducts" element={<BoschProducts />} />
 
-          {/* Admin routes */}
-          <Route path="/admin/dashboard" element={<Dashboard />} />
-      
+          {/* Admin Routes */}
+          <Route path="/admin/home" element={<AdminHome />} />
+          {/*<Route path="/admin/about" element={<AdminAbout />} />
+          <Route path="/admin/ourproducts" element={<AdminOurProducts />} />
+          <Route path="/admin/ourpartners" element={<AdminOurPartners />} />
+          <Route path="/admin/contact" element={<AdminContactUs />} />
+          <Route path="/admin/reviews" element={<AdminReviews />} />*/}
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
         </Routes>
       </div>
-      <Footer />
-    </Router>
+
+      {/* Only show Footer for customer side */}
+      {!isAdmin && <Footer />}
+    </>
   );
 }
 

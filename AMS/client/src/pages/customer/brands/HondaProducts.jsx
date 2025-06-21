@@ -1087,7 +1087,7 @@ const ProductsPage = () => {
                                 overflow: 'hidden'
                             }}>
                                 <img
-                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
+                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
                                     alt={model.country}
                                     style={{
                                         width: '100%',
@@ -1233,7 +1233,7 @@ const ProductsPage = () => {
                                 overflow: 'hidden'
                             }}>
                                 <img
-                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
+                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
                                     alt={model.country}
                                     style={{
                                         width: '100%',
@@ -1378,7 +1378,7 @@ const ProductsPage = () => {
                                 overflow: 'hidden'
                             }}>
                                 <img
-                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
+                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
                                     alt={model.country}
                                     style={{
                                         width: '100%',

@@ -1,9 +1,11 @@
-import { Box, Typography } from '@mui/material';
-
+import { Box, Typography, Button } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
 import '../../styles/PageLayout.css';
 import Breadcrumb from '../../components/Breadcrumb';
 
 const Profile = () => {
+  const navigate = useNavigate();
+
   return (
     <Box>
       {/* Breadcrumb navigation */}
@@ -20,6 +22,15 @@ const Profile = () => {
       <Typography variant="body1" className="body">
         Welcome to your profile dashboard.
       </Typography>
+
+      {/* Button to navigate to Admin */}
+      <Button 
+        variant="contained" 
+        color="primary" 
+        onClick={() => navigate('/admin/home')}
+      >
+        Go to Admin Page
+      </Button>
     </Box>
   );
 };
