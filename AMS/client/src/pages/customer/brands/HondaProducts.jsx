@@ -1,9 +1,8 @@
 import React, { useState } from 'react';
-import { Box, Typography, Container, Button, IconButton } from '@mui/material';
+import { Box, Typography, Container, Button, Dialog, DialogTitle, DialogContent, DialogActions, IconButton } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import '../../../styles/PageLayout.css';
-import Breadcrumb from '../../../components/Breadcrumb';
 
 const ProgressIndicatorButton = styled(Button)(({ theme, active }) => ({
     minWidth: '40px',
@@ -189,14 +188,15 @@ const ProductsPage = () => {
     const [sortOption, setSortOption] = useState('default');
     const [expandedColorImage, setExpandedColorImage] = useState(null);
     const [selectedPart, setSelectedPart] = useState(null);
+    const [quantity, setQuantity] = useState(1);
 
     const partsData = [
         {
             id: 1,
-            name: "BOLT-WASHER, 6X25",
-            code: "93404-0602508",
-            price: 3.05,
-            description: "Hex bolt with integrated washer, 6mm diameter, 25mm length"
+            name: "HEADLIGHT ASSY",
+            code: "33100-MLR-D41",
+            price: 241.60,
+            description: "Complete headlight assembly with housing and wiring"
         },
         {
             id: 2,
@@ -207,25 +207,19 @@ const ProductsPage = () => {
         },
         {
             id: 3,
-            name: "HEADLIGHT ASSY",
-            code: "33100-MLR-D41",
-            price: 241.60,
-            description: "Complete headlight assembly with housing and wiring"
-        },
-        {
-            id: 4,
             name: "RUBBER",
             code: "33112-MLR-D00",
             price: 2.43,
             description: "Vibration dampening rubber mount"
+        },
+        {
+            id: 4,
+            name: "BOLT-WASHER, 6X25",
+            code: "93404-0602508",
+            price: 3.05,
+            description: "Hex bolt with integrated washer, 6mm diameter, 25mm length"
         }
-    ];
 
-    const buttonPositions = [
-        { top: '30%', left: '25%' },  // Position for button 1
-        { top: '40%', left: '50%' },  // Position for button 2
-        { top: '20%', left: '60%' },  // Position for button 3
-        { top: '50%', left: '70%' }   // Position for button 4
     ];
 
     const formatOption = (option) => {
@@ -1093,7 +1087,7 @@ const ProductsPage = () => {
                                 overflow: 'hidden'
                             }}>
                                 <img
-                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
+                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
                                     alt={model.country}
                                     style={{
                                         width: '100%',
@@ -1239,7 +1233,7 @@ const ProductsPage = () => {
                                 overflow: 'hidden'
                             }}>
                                 <img
-                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
+                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
                                     alt={model.country}
                                     style={{
                                         width: '100%',
@@ -1384,7 +1378,7 @@ const ProductsPage = () => {
                                 overflow: 'hidden'
                             }}>
                                 <img
-                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
+                                    src={`/flags/${model.countryCode}.png`} // Assuming you add countryCode to your model data
                                     alt={model.country}
                                     style={{
                                         width: '100%',
@@ -1500,173 +1494,323 @@ const ProductsPage = () => {
         </>
     );
 
-const renderViewDiagramStep = () => (
-    <>
-        <Typography variant="h4" component="h2" sx={{
-            mb: 3,
-            fontWeight: 'bold',
-            textAlign: 'center',
-            fontSize: '1.8rem',
-            color: '#333'
-        }}>
-            HEADLIGHT
-        </Typography>
+    // Move this array outside of the JSX to avoid syntax errors
+    const buttonAndPopupPositions = [
+        { // Button 1
+            button: { top: '33.5%', left: '68%' },
+            popup: { top: 'calc(33.5% - 60px)', left: 'calc(68% + 120px)' }
+        },
+        { // Button 2 - first instance
+            button: { top: '77%', left: '49.5%' },
+            popup: { top: 'calc(77% - 60px)', left: 'calc(49.5% + 120px)' }
+        },
+        { // Button 2 - second instance
+            button: { top: '60%', left: '45%' },
+            popup: { top: 'calc(60% - 60px)', left: 'calc(40% + 120px)' }
+        },
+        { // Button 2 - third instance
+            button: { top: '45%', left: '35%' },
+            popup: { top: 'calc(45% - 60px)', left: 'calc(35% + 120px)' }
+        },
+        { // Button 3 - first instance
+            button: { top: '14.5%', left: '63%' },
+            popup: { top: 'calc(14.5% - 60px)', left: 'calc(63% + 120px)' }
+        },
+        { // Button 3 - second instance
+            button: { top: '20%', left: '60%' },
+            popup: { top: 'calc(20% - 60px)', left: 'calc(60% + 120px)' }
+        },
+        { // Button 3 - third instance
+            button: { top: '25%', left: '65%' },
+            popup: { top: 'calc(25% - 60px)', left: 'calc(65% + 120px)' }
+        },
+        { // Button 4 - first instance
+            button: { top: '70%', left: '77.5%' },
+            popup: { top: 'calc(70% - 60px)', left: 'calc(77.5% + 120px)' }
+        },
+        { // Button 4 - second instance
+            button: { top: '65%', left: '80%' },
+            popup: { top: 'calc(65% - 60px)', left: 'calc(80% + 120px)' }
+        },
+        { // Button 4 - third instance
+            button: { top: '60%', left: '75%' },
+            popup: { top: 'calc(60% - 60px)', left: 'calc(75% + 120px)' }
+        }
+    ];
 
-        <Box sx={{
-            position: 'relative',
-            width: '100%',
-            maxWidth: '800px',
-            margin: '0 auto',
-            mb: 4
-        }}>
-            {/* Diagram image */}
-            <img
-                src="/parts/frame/Headlight.png"
-                alt="Headlight Diagram"
-                style={{
-                    width: '100%',
-                    height: 'auto',
-                    border: '1px solid #a9a9a9',
-                    borderRadius: '8px'
-                }}
-            />
+    const renderViewDiagramStep = () => {
+        // Define all button and popup positions in one array
+        const partPositions = [
+            // Part 1 (only one instance)
+            {
+                partId: 1,
+                button: { top: '33.5%', left: '68%' },
+                popup: { top: 'calc(33.5% - 60px)', left: 'calc(68% + 120px)' }
+            },
+            // Part 2 (three instances)
+            {
+                partId: 2,
+                button: { top: '77%', left: '49.5%' },
+                popup: { top: 'calc(77% - 60px)', left: 'calc(49.5% + 120px)' }
+            },
+            {
+                partId: 2,
+                button: { top: '91.5%', left: '61%' },
+                popup: { top: 'calc(91.5% - 60px)', left: 'calc(61% + 120px)' }
+            },
+            {
+                partId: 2,
+                button: { top: '11%', left: '69%' },
+                popup: { top: 'calc(11% - 60px)', left: 'calc(69% + 120px)' }
+            },
+            // Part 3 (three instances)
+            {
+                partId: 3,
+                button: { top: '14.5%', left: '64%' },
+                popup: { top: 'calc(14.5% - 60px)', left: 'calc(63% + 120px)' }
+            },
+            {
+                partId: 3,
+                button: { top: '81%', left: '55%' },
+                popup: { top: 'calc(81% - 60px)', left: 'calc(55% + 120px)' }
+            },
+            {
+                partId: 3,
+                button: { top: '87.5%', left: '44%' },
+                popup: { top: 'calc(87.5% - 60px)', left: 'calc(44% + 120px)' }
+            },
+            // Part 4 (three instances)
+            {
+                partId: 4,
+                button: { top: '70%', left: '77.3%' },
+                popup: { top: 'calc(70% - 60px)', left: 'calc(77.3% + 120px)' }
+            },
+            {
+                partId: 4,
+                button: { top: '34.5%', left: '20.8%' },
+                popup: { top: 'calc(34.5% - 60px)', left: 'calc(20.8% + 120px)' }
+            },
+            {
+                partId: 4,
+                button: { top: '47%', left: '15.3%' },
+                popup: { top: 'calc(47% - 60px)', left: 'calc(15.3% + 120px)' }
+            }
+        ];
 
-            {/* Number buttons overlaid on the image */}
-            {partsData.map((part, index) => (
-                <NumberButton
-                    key={part.id}
-                    style={{
-                        top: buttonPositions[index].top,
-                        left: buttonPositions[index].left,
-                        transform: 'translate(-50%, -50%)'
-                    }}
-                    onClick={() => setSelectedPart(part)}
-                >
-                    {part.id}
-                </NumberButton>
-            ))}
-
-            {/* Connector lines - you'll need to style these properly */}
-            {selectedPart && (
-                <Box sx={{
-                    position: 'absolute',
-                    top: buttonPositions[selectedPart.id - 1].top,
-                    left: buttonPositions[selectedPart.id - 1].left,
-                    width: '200px',
-                    height: '2px',
-                    backgroundColor: '#E21E27',
-                    transform: 'translate(16px, -1px)',
-                    zIndex: 1
-                }} />
-            )}
-        </Box>
-
-        <Box sx={{
-            width: '100%',
-            maxWidth: '800px',
-            margin: '0 auto',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '16px'
-        }}>
-            {selectedPart && (
-                <Box sx={{
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '8px',
-                    padding: '16px',
-                    backgroundColor: '#f9f9f9',
-                    position: 'relative',
-                    '&::before': {
-                        content: '""',
-                        position: 'absolute',
-                        top: '50%',
-                        left: '-10px',
-                        width: '0',
-                        height: '0',
-                        borderTop: '10px solid transparent',
-                        borderBottom: '10px solid transparent',
-                        borderRight: '10px solid #e0e0e0',
-                        transform: 'translateY(-50%)'
-                    },
-                    '&::after': {
-                        content: '""',
-                        position: 'absolute',
-                        top: '50%',
-                        left: '-9px',
-                        width: '0',
-                        height: '0',
-                        borderTop: '10px solid transparent',
-                        borderBottom: '10px solid transparent',
-                        borderRight: '10px solid #f9f9f9',
-                        transform: 'translateY(-50%)'
-                    }
+        return (
+            <>
+                <Typography variant="h4" component="h2" sx={{
+                    mb: 3,
+                    fontWeight: 'bold',
+                    textAlign: 'center',
+                    fontSize: '1.8rem',
+                    color: '#333'
                 }}>
-                    <Typography variant="h6" sx={{
-                        fontWeight: 'bold',
-                        mb: 1,
-                        fontSize: '1rem'
-                    }}>
-                        {selectedPart.name}
-                    </Typography>
-                    <Typography variant="body2" sx={{
-                        mb: 1,
-                        fontSize: '0.9rem',
-                        color: '#555'
-                    }}>
-                        {selectedPart.code}
-                    </Typography>
-                    <Typography variant="h6" sx={{
-                        fontWeight: 'bold',
-                        mb: 1,
-                        fontSize: '1.1rem',
-                        color: '#E21E27'
-                    }}>
-                        ${selectedPart.price.toFixed(2)}
-                    </Typography>
-                    <Typography variant="body2" sx={{
-                        color: '#666',
-                        mb: 2,
-                        fontSize: '0.8rem'
-                    }}>
-                        Unit Price Ind. Tax
-                    </Typography>
-                    <Box sx={{ 
-                        display: 'flex', 
-                        alignItems: 'center',
-                        justifyContent: 'space-between',
-                        width: '100px'
-                    }}>
-                        <Button variant="outlined" sx={{
-                            minWidth: '32px',
-                            padding: '4px',
-                            borderColor: '#E21E27',
-                            color: '#E21E27',
-                            '&:hover': {
-                                backgroundColor: '#FFEBEE'
-                            }
-                        }}>
-                            -
-                        </Button>
-                        <Typography variant="body1" sx={{ mx: 1 }}>
-                            1
-                        </Typography>
-                        <Button variant="outlined" sx={{
-                            minWidth: '32px',
-                            padding: '4px',
-                            borderColor: '#E21E27',
-                            color: '#E21E27',
-                            '&:hover': {
-                                backgroundColor: '#FFEBEE'
-                            }
-                        }}>
-                            +
-                        </Button>
-                    </Box>
+                    HEADLIGHT
+                </Typography>
+
+                <Box sx={{
+                    position: 'relative',
+                    width: '100%',
+                    maxWidth: '800px',
+                    margin: '0 auto',
+                    mb: 4
+                }}>
+                    {/* Diagram image */}
+                    <img
+                        src="/parts/frame/Headlight.png"
+                        alt="Headlight Diagram"
+                        style={{
+                            width: '100%',
+                            height: 'auto',
+                            border: '1px solid #a9a9a9',
+                            borderRadius: '8px'
+                        }}
+                    />
+
+                    {/* Render buttons for each part position */}
+                    {partPositions.map((position, index) => {
+                        const part = partsData.find(p => p.id === position.partId);
+                        return (
+                            <NumberButton
+                                key={`${position.partId}-${index}`}
+                                style={{
+                                    top: position.button.top,
+                                    left: position.button.left,
+                                    transform: 'translate(-50%, -50%)'
+                                }}
+                                onClick={() => setSelectedPart({
+                                    ...part,
+                                    positionIndex: index,
+                                    buttonPosition: position.button,
+                                    popupPosition: position.popup
+                                })}
+                            >
+                                {position.partId}
+                            </NumberButton>
+                        );
+                    })}
+
+                    {/* Render popup for selected part */}
+                    {selectedPart && (
+                        <>
+                            {/* Connecting line */}
+                            <Box sx={{
+                                position: 'absolute',
+                                top: selectedPart.buttonPosition.top,
+                                left: selectedPart.buttonPosition.left,
+                                width: '120px',
+                                height: '2px',
+                                backgroundColor: '#E21E27',
+                                transform: 'translate(16px, -1px)',
+                                zIndex: 1
+                            }} />
+
+                            {/* Popup */}
+                            <Box sx={{
+                                position: 'absolute',
+                                top: selectedPart.popupPosition.top,
+                                left: selectedPart.popupPosition.left,
+                                width: '280px',
+                                border: '1px solid #e0e0e0',
+                                borderRadius: '8px',
+                                padding: '16px',
+                                backgroundColor: '#f9f9f9',
+                                zIndex: 2,
+                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                '&::before': {
+                                    content: '""',
+                                    position: 'absolute',
+                                    top: '50%',
+                                    left: '-10px',
+                                    width: '0',
+                                    height: '0',
+                                    borderTop: '10px solid transparent',
+                                    borderBottom: '10px solid transparent',
+                                    borderRight: '10px solid #e0e0e0',
+                                    transform: 'translateY(-50%)'
+                                },
+                                '&::after': {
+                                    content: '""',
+                                    position: 'absolute',
+                                    top: '50%',
+                                    left: '-9px',
+                                    width: '0',
+                                    height: '0',
+                                    borderTop: '10px solid transparent',
+                                    borderBottom: '10px solid transparent',
+                                    borderRight: '10px solid #f9f9f9',
+                                    transform: 'translateY(-50%)'
+                                }
+                            }}>
+                                <Typography variant="h6" sx={{
+                                    fontWeight: 'bold',
+                                    mb: 1,
+                                    fontSize: '1rem'
+                                }}>
+                                    {selectedPart.name}
+                                </Typography>
+                                <Typography variant="body2" sx={{
+                                    mb: 1,
+                                    fontSize: '0.9rem',
+                                    color: '#555'
+                                }}>
+                                    {selectedPart.code}
+                                </Typography>
+                                <Typography variant="h6" sx={{
+                                    fontWeight: 'bold',
+                                    mb: 1,
+                                    fontSize: '1.1rem',
+                                    color: '#E21E27'
+                                }}>
+                                    ${selectedPart.price.toFixed(2)}
+                                </Typography>
+                                <Typography variant="body2" sx={{
+                                    color: '#666',
+                                    mb: 2,
+                                    fontSize: '0.8rem'
+                                }}>
+                                    Unit Price Ind. Tax
+                                </Typography>
+                                <Box sx={{
+                                    display: 'flex',
+                                    alignItems: 'center',
+                                    gap: '16px'
+                                }}>
+                                    <Box sx={{
+                                        display: 'flex',
+                                        alignItems: 'center',
+                                        backgroundColor: 'white',
+                                        borderRadius: '20px',
+                                        padding: '4px 8px',
+                                        border: '1px solid #e0e0e0'
+                                    }}>
+                                        <Button
+                                            variant="text"
+                                            onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
+                                            sx={{
+                                                minWidth: '32px',
+                                                padding: '4px',
+                                                color: '#E21E27',
+                                                '&:hover': {
+                                                    backgroundColor: 'rgba(226, 30, 39, 0.1)'
+                                                }
+                                            }}
+                                        >
+                                            -
+                                        </Button>
+                                        <input
+                                            type="number"
+                                            value={quantity}
+                                            onChange={(e) => {
+                                                const value = parseInt(e.target.value);
+                                                if (!isNaN(value) && value >= 1) {
+                                                    setQuantity(value);
+                                                }
+                                            }}
+                                            min="1"
+                                            style={{
+                                                width: '40px',
+                                                textAlign: 'center',
+                                                border: 'none',
+                                                outline: 'none',
+                                                fontSize: '1rem',
+                                                padding: '4px'
+                                            }}
+                                        />
+                                        <Button
+                                            variant="text"
+                                            onClick={() => setQuantity(prev => prev + 1)}
+                                            sx={{
+                                                minWidth: '32px',
+                                                padding: '4px',
+                                                color: '#E21E27',
+                                                '&:hover': {
+                                                    backgroundColor: 'rgba(226, 30, 39, 0.1)'
+                                                }
+                                            }}
+                                        >
+                                            +
+                                        </Button>
+                                    </Box>
+                                    <Box sx={{ marginLeft: '8px' }}>
+                                        <img
+                                            src="/Add_To_Cart.png"
+                                            alt="Add to Cart"
+                                            style={{
+                                                height: '40px',
+                                                cursor: 'pointer'
+                                            }}
+                                        />
+                                    </Box>
+                                </Box>
+                            </Box>
+                        </>
+                    )}
                 </Box>
-            )}
-        </Box>
-    </>
-);
+            </>
+        );
+    };
 
     const renderCurrentStep = () => {
         switch (activeStep) {
@@ -1689,13 +1833,11 @@ const renderViewDiagramStep = () => (
 
     return (
         <Container maxWidth="lg" sx={{ pl: 0 }}>
-            <Breadcrumb
-                paths={[
-                { label: 'Home', to: '/' },
-                { label: 'Our Products', to: '/ourproducts' },
-                { label: 'Honda'}
-                ]}
-            />
+            <div className="breadcrumb" style={{ marginBottom: '55px', marginLeft: '-90px' }}>
+                <a href="/">Home</a> &nbsp;&gt;&nbsp;
+                <a href="/ourproducts">Our Products</a> &nbsp;&gt;&nbsp;
+                <span>Honda</span>
+            </div>
 
             {renderSteps()}
 
