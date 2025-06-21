@@ -100,7 +100,7 @@ const Navbar = () => {
           >
             <Box
               component="img"
-              src="/AMS/client/public/AMS_Logo.jpeg"
+              src="Logo.png"
               alt="Logo"
               sx={{
                 height: 70,
