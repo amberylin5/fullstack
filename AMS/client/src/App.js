@@ -45,13 +45,13 @@ function App() {
 
 function MainLayout() {
   const location = useLocation();
-  const isAdmin = location.pathname.startsWith('/admin');
-  const isAccountPage = location.pathname.startsWith('/account');
+  const isLoginPage = location.pathname === '/admin/login';
+  const isAdmin = location.pathname.startsWith('/admin') && !isLoginPage;
 
   return (
     <>
-      {/* Conditional Navbars */}
-      {!isAccountPage && (isAdmin ? <AdminNavbar /> : <Navbar />)}
+      {/* Show Navbar only if not on login */}
+      {!isLoginPage && (isAdmin ? <AdminNavbar /> : <Navbar />)}
 
       <div className="p-6">
         <Routes>
@@ -74,18 +74,18 @@ function MainLayout() {
 
           {/* Admin Routes */}
           <Route path="/admin/home" element={<AdminHome />} />
-          {/*<Route path="/admin/about" element={<AdminAbout />} />
-          <Route path="/admin/ourproducts" element={<AdminOurProducts />} />
-          <Route path="/admin/ourpartners" element={<AdminOurPartners />} />
-          <Route path="/admin/contact" element={<AdminContactUs />} />
-          <Route path="/admin/reviews" element={<AdminReviews />} />*/}
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/products/add" element={<AddProduct />} />
         </Routes>
       </div>
 
+<<<<<<< Updated upstream
       {/* Only show Footer for customer side */}
       {!isAdmin && !isAccountPage && <Footer />}
+=======
+      {/* Show Footer only if not on login and not admin */}
+      {!isLoginPage && !isAdmin && <Footer />}
+>>>>>>> Stashed changes
     </>
   );
 }
