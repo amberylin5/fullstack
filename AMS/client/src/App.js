@@ -4,8 +4,10 @@ import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AdminNavbar from './components/AdminNavbar';
 
+// Accounts
+import Login from './pages/account/Login';
+
 // Admin Components
-import Login from './pages/admin/Login';
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminHome from './pages/admin/AdminHome';
 import AddProduct from './pages/admin/Add_Product';
@@ -44,11 +46,12 @@ function App() {
 function MainLayout() {
   const location = useLocation();
   const isAdmin = location.pathname.startsWith('/admin');
+  const isAccountPage = location.pathname.startsWith('/account');
 
   return (
     <>
       {/* Conditional Navbars */}
-      {isAdmin ? <AdminNavbar /> : <Navbar />}
+      {!isAccountPage && (isAdmin ? <AdminNavbar /> : <Navbar />)}
 
       <div className="p-6">
         <Routes>
@@ -67,8 +70,9 @@ function MainLayout() {
           <Route path="/hondaproducts" element={<HondaProducts />} />
           <Route path="/boschproducts" element={<BoschProducts />} />
 
+          <Route path="/account/login" element={<Login />} />
+
           {/* Admin Routes */}
-          <Route path="/admin/login" element={<Login />} />
           <Route path="/admin/home" element={<AdminHome />} />
           {/*<Route path="/admin/about" element={<AdminAbout />} />
           <Route path="/admin/ourproducts" element={<AdminOurProducts />} />
@@ -81,7 +85,7 @@ function MainLayout() {
       </div>
 
       {/* Only show Footer for customer side */}
-      {!isAdmin && <Footer />}
+      {!isAdmin && !isAccountPage && <Footer />}
     </>
   );
 }

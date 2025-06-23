@@ -31,6 +31,16 @@ const Profile = () => {
       >
         Go to Admin Page
       </Button>
+      <Button 
+        variant="contained" 
+        color="primary"
+        component="a"
+        href="/account/login"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Login (New Tab)
+      </Button>
     </Box>
   );
 };
