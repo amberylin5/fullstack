@@ -5,6 +5,7 @@ import Footer from './components/Footer';
 import AdminNavbar from './components/AdminNavbar';
 
 // Admin Components
+import Login from './pages/admin/Login';
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminHome from './pages/admin/AdminHome';
 //import AdminAbout from './pages/admin/AdminAbout';
@@ -65,6 +66,7 @@ function MainLayout() {
           <Route path="/boschproducts" element={<BoschProducts />} />
 
           {/* Admin Routes */}
+          <Route path="/admin/login" element={<Login />} />
           <Route path="/admin/home" element={<AdminHome />} />
           {/*<Route path="/admin/about" element={<AdminAbout />} />
           <Route path="/admin/ourproducts" element={<AdminOurProducts />} />
