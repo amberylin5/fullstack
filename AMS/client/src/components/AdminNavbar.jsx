@@ -1,12 +1,41 @@
 import React, { useState } from 'react';
 import { styled } from '@mui/material/styles';
-import {Search as SearchIcon, ShoppingCartOutlined as ShoppingCartIcon, PersonOutline as PersonIcon,Menu as MenuIcon,Home as HomeIcon,People as UsersIcon,ViewList as ViewOrdersIcon,FileUpload as PdfUploadIcon} from '@mui/icons-material';
-import {AppBar, Toolbar, InputBase, IconButton, Box, Button,Menu,MenuItem,ListItemIcon,ListItemText} from '@mui/material';
+import {
+  Search as SearchIcon, 
+  ShoppingCartOutlined as ShoppingCartIcon, 
+  PersonOutline as PersonIcon,
+  Menu as MenuIcon,
+  Home as HomeIcon,
+  People as UsersIcon,
+  RateReview as ReviewsIcon,
+  ViewList as ViewOrdersIcon,
+  FileUpload as PdfUploadIcon,
+  Add as AddIcon,
+  Edit as EditIcon,
+  Delete as DeleteIcon,
+  ExpandMore as ExpandMoreIcon,
+  ExpandLess as ExpandLessIcon
+} from '@mui/icons-material';
+import {
+  AppBar, 
+  Toolbar, 
+  InputBase, 
+  IconButton, 
+  Box, 
+  Button,
+  Menu,
+  MenuItem,
+  ListItemIcon,
+  ListItemText,
+  Divider,
+  Collapse
+} from '@mui/material';
 import { Link } from 'react-router-dom';
 
 const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState('');
   const [anchorEl, setAnchorEl] = useState(null);
+  const [productsMenuOpen, setProductsMenuOpen] = useState(false);
   const open = Boolean(anchorEl);
 
   const handleSearch = (e) => {
@@ -20,6 +49,14 @@ const Navbar = () => {
 
   const handleMenuClose = () => {
     setAnchorEl(null);
+  };
+
+  const handleProductsMenuOpen = () => {
+    setProductsMenuOpen(true);
+  };
+
+  const handleProductsMenuClose = () => {
+    setProductsMenuOpen(false);
   };
 
   const SearchContainer = styled('div')({
@@ -91,10 +128,17 @@ const Navbar = () => {
   ];
 
   const adminMenuItems = [
-    { name: 'Dashboard', path: '/admin/dashboard', icon: <HomeIcon /> },
+    { name: 'Home', path: '/admin/dashboard', icon: <HomeIcon /> },
     { name: 'Users', path: '/admin/users', icon: <UsersIcon /> },
+    { name: 'Reviews', path: '/admin/reviews-manage', icon: <ReviewsIcon /> },
     { name: 'View Orders', path: '/admin/orders', icon: <ViewOrdersIcon /> },
     { name: 'PDF Upload', path: '/admin/pdf-upload', icon: <PdfUploadIcon /> },
+  ];
+
+  const productMenuItems = [
+    { name: 'Add Products', path: '/admin/products/add', icon: <AddIcon /> },
+    { name: 'Edit Products', path: '/admin/products/edit', icon: <EditIcon /> },
+    { name: 'Delete Products', path: '/admin/products/delete', icon: <DeleteIcon /> },
   ];
 
   return (
@@ -261,7 +305,7 @@ const Navbar = () => {
               horizontal: 'left',
             }}
           >
-            {adminMenuItems.map((item, index) => (
+            {adminMenuItems.map((item) => (
               <MenuItem
                 key={item.name}
                 component={Link}
@@ -278,6 +322,53 @@ const Navbar = () => {
                 <ListItemText primary={item.name} />
               </MenuItem>
             ))}
+            
+            {/* Products Menu Item with Dropdown */}
+            <MenuItem 
+              onMouseEnter={handleProductsMenuOpen}
+              onMouseLeave={handleProductsMenuClose}
+              sx={{
+                textDecoration: 'none',
+                color: 'inherit'
+              }}
+            >
+              <ListItemIcon>
+                <ViewOrdersIcon />
+              </ListItemIcon>
+              <ListItemText primary="Products" />
+              {productsMenuOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+            </MenuItem>
+            
+            <Collapse 
+              in={productsMenuOpen} 
+              timeout="auto" 
+              unmountOnExit
+              onMouseEnter={handleProductsMenuOpen}
+              onMouseLeave={handleProductsMenuClose}
+            >
+              {productMenuItems.map((item) => (
+                <MenuItem
+                  key={item.name}
+                  component={Link}
+                  to={item.path}
+                  onClick={handleMenuClose}
+                  sx={{
+                    pl: 6,
+                    textDecoration: 'none',
+                    color: 'inherit',
+                    backgroundColor: '#1a4080',
+                    '&:hover': {
+                      backgroundColor: '#153570',
+                    }
+                  }}
+                >
+                  <ListItemIcon>
+                    {item.icon}
+                  </ListItemIcon>
+                  <ListItemText primary={item.name} />
+                </MenuItem>
+              ))}
+            </Collapse>
           </StyledMenu>
 
           {/* Navigation Items */}
