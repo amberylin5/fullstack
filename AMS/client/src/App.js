@@ -7,11 +7,13 @@ import AdminNavbar from './components/AdminNavbar';
 // Admin Components
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminHome from './pages/admin/AdminHome';
+import AddProduct from './pages/admin/Add_Product';
 //import AdminAbout from './pages/admin/AdminAbout';
 //import AdminOurProducts from './pages/admin/AdminOurProducts';
 //import AdminOurPartners from './pages/admin/AdminOurPartners';
 //import AdminContactUs from './pages/admin/AdminContactUs';
 //import AdminReviews from './pages/admin/AdminReviews';
+
 // Customer Components
 import Home from './pages/customer/Home';
 import About from './pages/customer/About';
@@ -72,6 +74,7 @@ function MainLayout() {
           <Route path="/admin/contact" element={<AdminContactUs />} />
           <Route path="/admin/reviews" element={<AdminReviews />} />*/}
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/products/add" element={<AddProduct />} />
         </Routes>
       </div>
 
