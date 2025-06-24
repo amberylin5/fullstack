@@ -7,6 +7,8 @@ import AdminNavbar from './components/AdminNavbar';
 // Accounts
 import Login from './pages/account/Login';
 
+import Chatbot from './components/Chatbot';
+
 // Admin Components
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminHome from './pages/admin/AdminHome';
@@ -45,13 +47,12 @@ function App() {
 
 function MainLayout() {
   const location = useLocation();
-  const isLoginPage = location.pathname === '/admin/login';
-  const isAdmin = location.pathname.startsWith('/admin') && !isLoginPage;
-
+  const isAdmin = location.pathname.startsWith('/admin');
+  const isAccountPage = location.pathname.startsWith('/account');
   return (
     <>
       {/* Show Navbar only if not on login */}
-      {!isLoginPage && (isAdmin ? <AdminNavbar /> : <Navbar />)}
+      {!isAccountPage && (isAdmin ? <AdminNavbar /> : <Navbar />)}
 
       <div className="p-6">
         <Routes>
@@ -74,13 +75,20 @@ function MainLayout() {
 
           {/* Admin Routes */}
           <Route path="/admin/home" element={<AdminHome />} />
+          {/*<Route path="/admin/about" element={<AdminAbout />} />
+          <Route path="/admin/ourproducts" element={<AdminOurProducts />} />
+          <Route path="/admin/ourpartners" element={<AdminOurPartners />} />
+          <Route path="/admin/contact" element={<AdminContactUs />} />
+          <Route path="/admin/reviews" element={<AdminReviews />} />*/}
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/products/add" element={<AddProduct />} />
         </Routes>
       </div>
 
-      {/* Show Footer only if not on login and not admin */}
-      {!isLoginPage && !isAdmin && <Footer />}
+      {/* Only show Footer for customer side */}
+      {!isAccountPage && !isAdmin && <Footer />}
+      {!isAccountPage && !isAdmin && <Chatbot />}
+
     </>
   );
 }

@@ -17,8 +17,7 @@ const MainLayout = ({ children }) => {
           <Route path="/account/login" element={<Login />} />
         </Routes>
       </div>
-
-      {isAdmin ? <AdminNavbar /> : <Navbar />}
+      
       <div className="p-6 min-h-[calc(100vh-120px)]">  {/* Adjust height as needed */}
         {children}
       </div>
