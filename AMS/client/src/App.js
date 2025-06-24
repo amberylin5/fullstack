@@ -7,6 +7,8 @@ import AdminNavbar from './components/AdminNavbar';
 // Accounts
 import Login from './pages/account/Login';
 
+import Chatbot from './components/Chatbot';
+
 // Admin Components
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminHome from './pages/admin/AdminHome';
@@ -85,6 +87,8 @@ function MainLayout() {
 
       {/* Only show Footer for customer side */}
       {!isAccountPage && !isAdmin && <Footer />}
+      {!isAccountPage && !isAdmin && <Chatbot />}
+
     </>
   );
 }
