@@ -373,6 +373,17 @@ const AddProduct = () => {
     };
 
     const handleSubmit = async () => {
+        const response = await fetch('http://localhost:3001/api/data', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                title,
+                description,
+                // add other fields as needed
+            }),
+        });
         try {
             const formData = new FormData();
             formData.append('title', title);
