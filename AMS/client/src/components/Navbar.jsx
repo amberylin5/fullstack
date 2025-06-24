@@ -1,8 +1,45 @@
 import React, { useState } from 'react';
 import { styled } from '@mui/material/styles';
-import {Search as SearchIcon, ShoppingCartOutlined as ShoppingCartIcon, PersonOutline as PersonIcon} from '@mui/icons-material';
-import {AppBar, Toolbar, InputBase, IconButton, Box, Button} from '@mui/material';
+import { Search as SearchIcon, ShoppingCartOutlined as ShoppingCartIcon, PersonOutline as PersonIcon } from '@mui/icons-material';
+import { AppBar, Toolbar, InputBase, IconButton, Box, Button } from '@mui/material';
 import { Link } from 'react-router-dom';
+
+// Move styled components outside of Navbar function
+const SearchContainer = styled('div')({
+  position: 'relative',
+  width: '100%',
+  maxWidth: '600px',
+  margin: '0 auto',
+});
+
+const SearchInput = styled(InputBase)({
+  backgroundColor: '#ebebeb',
+  borderRadius: '20px',
+  width: '100%',
+  padding: '10px 50px 10px 15px',
+  fontSize: '1rem',
+  border: '1.5px solid #bdbdbd',
+  '&:hover': {
+    backgroundColor: '#e0e0e0',
+  },
+  '&:focus-within': {
+    borderColor: '#e0e0e0',
+    boxShadow: '0 0 0 1px #bdbdbd',
+  },
+});
+
+const SearchButton = styled(IconButton)({
+  position: 'absolute',
+  right: '8px',
+  top: '50%',
+  transform: 'translateY(-50%)',
+  color: '#666',
+  padding: '5px',
+  '&:hover': {
+    color: '#e21e27',
+    backgroundColor: 'transparent',
+  },
+});
 
 const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState('');
@@ -12,56 +49,7 @@ const Navbar = () => {
     console.log('Searching for:', searchQuery);
   };
 
-  const SearchContainer = styled('div')
-  ({
-      position: 'relative',
-      width: '100%',
-      maxWidth: '600px',
-      margin: '0 auto',
-  });
-
-  const SearchInput = styled(InputBase)(({ theme }) => 
-  ({
-    backgroundColor: '#ebebeb',
-    borderRadius: '20px',
-    width: '100%',
-    padding: '10px 50px 10px 15px',
-    fontSize: '1rem',
-    border: '1.5px solid #bdbdbd',
-    '& .MuiInputBase-input': 
-    {
-      padding: 0,
-    },
-
-    '&:hover': 
-    {
-      backgroundColor: '#e0e0e0',
-    },
-
-    '&:focus-within': 
-    {
-      borderColor: '#e0e0e0',
-      boxShadow: '0 0 0 1px #bdbdbd',
-    },
-  }));
-
-  const SearchButton = styled(IconButton)(({ theme }) => 
-  ({
-    position: 'absolute',
-    right: '8px',
-    top: '50%',
-    transform: 'translateY(-50%)',
-    color: '#666',
-    padding: '5px',
-    '&:hover': 
-    {
-      color: '#e21e27',
-      backgroundColor: 'transparent',
-    },
-  }));
-
-  const navItems = 
-  [
+  const navItems = [
     { name: 'Home', path: '/' },
     { name: 'About Us', path: '/about' },
     { name: 'Our Products', path: '/ourproducts' },
@@ -115,21 +103,19 @@ const Navbar = () => {
             margin: '0 auto',
             padding: '0 120px'
           }}>
-            <SearchContainer>
-              <SearchInput
-                placeholder="Search by part number, model"
-                inputProps={{ 'aria-label': 'search' }}
-                value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch(e)}
-              />
-              <SearchButton
-                onClick={handleSearch}
-                aria-label="search"
-              >
-                <SearchIcon />
-              </SearchButton>
-            </SearchContainer>
+            <form onSubmit={handleSearch}>
+              <SearchContainer>
+                <SearchInput
+                  placeholder="Search by part number, model"
+                  inputProps={{ 'aria-label': 'search' }}
+                  value={searchQuery}
+                  onChange={(e) => setSearchQuery(e.target.value)}
+                />
+                <SearchButton type="submit" aria-label="search">
+                  <SearchIcon />
+                </SearchButton>
+              </SearchContainer>
+            </form>
           </Box>
 
           <Box sx={{
@@ -138,52 +124,12 @@ const Navbar = () => {
             right: '24px',
             gap: '8px'
           }}>
-            <IconButton
-              component={Link}
-              to="/cart"
-              color="inherit"
-              sx={{
-                p: '18px',
-                '&:hover': {
-                  backgroundColor: 'transparent',
-                  '& .MuiSvgIcon-root': {
-                    color: '#e21e27',
-                    stroke: '#e21e27',
-                  }
-                }
-              }}
-            >
-              <ShoppingCartIcon sx={{
-                fontSize: 30,
-                color: 'rgba(0, 0, 0, 0.54)',
-                stroke: 'currentColor',
-                strokeWidth: 0.1,
-                transition: 'color 0.3s, stroke 0.3s'
-              }} />
+            <IconButton component={Link} to="/cart" color="inherit">
+              <ShoppingCartIcon sx={{ fontSize: 30, color: 'rgba(0, 0, 0, 0.54)' }} />
             </IconButton>
 
-            <IconButton
-              component={Link}
-              to="/profile"
-              color="inherit"
-              sx={{
-                p: '18px',
-                '&:hover': {
-                  backgroundColor: 'transparent',
-                  '& .MuiSvgIcon-root': {
-                    color: '#e21e27',
-                    stroke: '#e21e27',
-                  }
-                }
-              }}
-            >
-              <PersonIcon sx={{
-                fontSize: 30,
-                color: 'rgba(0, 0, 0, 0.54)',
-                stroke: 'currentColor',
-                strokeWidth: 0.1,
-                transition: 'color 0.3s, stroke 0.3s'
-              }} />
+            <IconButton component={Link} to="/profile" color="inherit">
+              <PersonIcon sx={{ fontSize: 30, color: 'rgba(0, 0, 0, 0.54)' }} />
             </IconButton>
           </Box>
         </Toolbar>
@@ -218,9 +164,7 @@ const Navbar = () => {
                 fontWeight: 'medium',
                 textTransform: 'none',
                 borderRadius: 0,
-                '&:hover': {
-                  backgroundColor: '#e21e27',
-                }
+                '&:hover': { backgroundColor: '#e21e27' }
               }}
             >
               {item.name}
