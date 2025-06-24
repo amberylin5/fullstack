@@ -10,7 +10,7 @@ import Login from './pages/account/Login';
 // Admin Components
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminHome from './pages/admin/AdminHome';
-import AddProduct from './pages/admin/Add_Product';
+import AddProduct from './pages/admin/AddProduct';
 //import AdminAbout from './pages/admin/AdminAbout';
 //import AdminOurProducts from './pages/admin/AdminOurProducts';
 //import AdminOurPartners from './pages/admin/AdminOurPartners';
@@ -79,13 +79,8 @@ function MainLayout() {
         </Routes>
       </div>
 
-<<<<<<< Updated upstream
-      {/* Only show Footer for customer side */}
-      {!isAdmin && !isAccountPage && <Footer />}
-=======
       {/* Show Footer only if not on login and not admin */}
       {!isLoginPage && !isAdmin && <Footer />}
->>>>>>> Stashed changes
     </>
   );
 }
