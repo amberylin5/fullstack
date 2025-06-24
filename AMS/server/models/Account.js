@@ -1,0 +1,23 @@
+// models/Account.js
+module.exports = (sequelize, DataTypes) => {
+    const Account = sequelize.define('Account', {
+        id: {
+            type: DataTypes.INTEGER,
+            autoIncrement: true,
+            primaryKey: true
+        },
+        email: {
+            type: DataTypes.STRING(100),
+            allowNull: false,
+            unique: true
+        },
+        password: {
+            type: DataTypes.STRING,
+            allowNull: false
+        }
+    }, {
+        tableName: 'accounts'  // maps this model to the "accounts" table
+    });
+
+    return Account;
+};
