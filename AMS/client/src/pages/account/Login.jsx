@@ -1,10 +1,13 @@
 import React, { useState } from 'react';
 import { Box, TextField, Button, Typography, Tabs, Tab, Alert } from '@mui/material';
+import { useNavigate } from 'react-router-dom';
+
 
 const Login = () => {
   const [tab, setTab] = useState(0); // 0 = Sign In, 1 = Create Account
   const [form, setForm] = useState({ email: '', password: '' });
   const [alert, setAlert] = useState(null); // success/error message
+  const navigate = useNavigate(); // For navigation after login depending on role
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
@@ -31,8 +34,16 @@ const Login = () => {
     setAlert({ type: res.ok ? 'success' : 'error', message: data.message });
 
     if (res.ok && tab === 0) {
-      console.log('Logged in successfully');
-    }
+  const userRole = data.role;
+  console.log("Logged in as:", userRole);
+
+  if (userRole === 'admin') {
+    navigate('/admin/home');
+  } else {
+    navigate('/');
+  }
+}
+
 
   } catch (error) {
     console.error("❌ Caught error in catch block:", error);

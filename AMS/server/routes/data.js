@@ -111,8 +111,8 @@ router.post('/login', async (req, res) => {
     const match = await bcrypt.compare(password, user.password);
     if (!match)
       return res.status(401).json({ message: 'Incorrect password' });
-
-    res.json({ message: 'Login successful' });
+    // Successful login
+    res.json({ message: 'Login successful', role: user.role });
   } catch (err) {
     console.error('Login error:', err);
     res.status(500).json({ message: 'Server error', error: err.message });

@@ -14,7 +14,13 @@ module.exports = (sequelize, DataTypes) => {
         password: {
             type: DataTypes.STRING,
             allowNull: false
+        },
+        role: {
+            type: DataTypes.ENUM('admin', 'customer'),
+            allowNull: false,
+            defaultValue: 'customer'
         }
+
     }, {
         tableName: 'accounts'  // maps this model to the "accounts" table
     });
