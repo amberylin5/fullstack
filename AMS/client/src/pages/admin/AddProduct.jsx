@@ -39,6 +39,7 @@ const AddProduct = () => {
     const [snackbarOpen, setSnackbarOpen] = useState(false);
     const [snackbarMessage, setSnackbarMessage] = useState('');
     const [snackbarSeverity, setSnackbarSeverity] = useState('success');
+    const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
 
     // Editor states
     const [hotspots, setHotspots] = useState([]);
@@ -66,7 +67,7 @@ const AddProduct = () => {
         price: '',
         quantity: 1
     });
-    const [zoomLevel, setZoomLevel] = useState(80); // Changed from 100 to 80 for smaller initial size
+    const [zoomLevel, setZoomLevel] = useState(80);
     const [imageSize, setImageSize] = useState({ width: 0, height: 0 });
     const [containerSize, setContainerSize] = useState({ width: 0, height: 0 });
     const [draggingHotspot, setDraggingHotspot] = useState(null);
@@ -152,7 +153,7 @@ const AddProduct = () => {
     };
 
     const handleImageClick = (e) => {
-        if (!image) return;
+        if (!image || productDestination !== 'Parts Category') return;
 
         const { x, y } = getPosition(e);
 
@@ -246,7 +247,6 @@ const AddProduct = () => {
         }
 
         if (draggingLine) {
-            // Calculate the delta movement
             const deltaX = x - draggingLine.mouseX;
             const deltaY = y - draggingLine.mouseY;
 
@@ -263,7 +263,6 @@ const AddProduct = () => {
                 return l;
             }));
 
-            // Update the mouse position for next move
             setDraggingLine({
                 ...draggingLine,
                 mouseX: x,
@@ -372,18 +371,40 @@ const AddProduct = () => {
         setTextBoxes(textBoxes.filter(t => t.id !== id));
     };
 
+    const checkForDuplicateTitle = async () => {
+        try {
+            const response = await fetch(`http://localhost:3001/api/products/check-title?title=${encodeURIComponent(title)}`);
+            if (!response.ok) throw new Error('Network response was not ok');
+            const data = await response.json();
+            return data.exists;
+        } catch (error) {
+            console.error('Error checking duplicate title:', error);
+            return false;
+        }
+    };
+
     const handleSubmit = async () => {
-        const response = await fetch('http://localhost:3001/api/data', {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json'
-            },
-            body: JSON.stringify({
-                title,
-                description,
-                // add other fields as needed
-            }),
-        });
+        try {
+            // Check for duplicate title
+            const isDuplicate = await checkForDuplicateTitle();
+            if (isDuplicate) {
+                setSnackbarMessage('A product with this title already exists!');
+                setSnackbarSeverity('error');
+                setSnackbarOpen(true);
+                return;
+            }
+
+            setConfirmDialogOpen(true);
+        } catch (error) {
+            console.error('Error:', error);
+            setSnackbarMessage('Error checking for duplicate title');
+            setSnackbarSeverity('error');
+            setSnackbarOpen(true);
+        }
+    };
+
+    const confirmSubmit = async () => {
+        setConfirmDialogOpen(false);
         try {
             const formData = new FormData();
             formData.append('title', title);
@@ -398,12 +419,15 @@ const AddProduct = () => {
                 formData.append('image', fileInput.files[0]);
             }
 
-            const response = await fetch('http://localhost:5000/api/products', {
+            const response = await fetch('http://localhost:3001/api/products', {
                 method: 'POST',
                 body: formData,
             });
 
-            if (!response.ok) throw new Error('Network response was not ok');
+            if (!response.ok) {
+                const errorData = await response.json();
+                throw new Error(errorData.message || 'Network response was not ok');
+            }
 
             const data = await response.json();
             console.log('Success:', data);
@@ -422,7 +446,7 @@ const AddProduct = () => {
             setTextBoxes([]);
         } catch (error) {
             console.error('Error:', error);
-            setSnackbarMessage('Error adding product');
+            setSnackbarMessage(error.message || 'Error adding product');
             setSnackbarSeverity('error');
             setSnackbarOpen(true);
         }
@@ -440,7 +464,7 @@ const AddProduct = () => {
     const offsetY = (containerSize.height - scaledHeight) / 2;
 
     return (
-        <Box sx={{ maxWidth: 800, margin: 'auto', padding: 3 }}>
+        <Box sx={{ maxWidth: 800, margin: 'auto', padding: 5 }}>
             <Typography variant="h3" component="h1" gutterBottom sx={{ textAlign: 'center', fontWeight: 'bold', fontSize: '1.8rem', mb: 3 }}>
                 Add Product
             </Typography>
@@ -474,7 +498,6 @@ const AddProduct = () => {
                     <MenuItem value="Parts Category">Parts Category</MenuItem>
                     <MenuItem value="Year">Year</MenuItem>
                     <MenuItem value="Model">Model</MenuItem>
-                    <MenuItem value="View Diagram">View Diagram</MenuItem>
                 </Select>
             </FormControl>
 
@@ -573,60 +596,62 @@ const AddProduct = () => {
 
             {image && (
                 <>
-                    {/* Editor Controls */}
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
-                        <Box>
-                            <Button
-                                variant={isAddingHotspot ? 'contained' : 'outlined'}
-                                onClick={() => {
-                                    setIsAddingHotspot(!isAddingHotspot);
-                                    setIsAddingLine(false);
-                                    setIsAddingTextBox(false);
-                                    setCurrentLine(null);
-                                }}
-                                sx={{ mr: 1 }}
-                                startIcon={<FiberManualRecordIcon />}
-                            >
-                                {isAddingHotspot ? 'Click to Place Hotspot' : 'Add Hotspot'}
-                            </Button>
-                            <Button
-                                variant={isAddingLine ? 'contained' : 'outlined'}
-                                onClick={() => {
-                                    setIsAddingLine(!isAddingLine);
-                                    setIsAddingHotspot(false);
-                                    setIsAddingTextBox(false);
-                                }}
-                                startIcon={<ArrowRightAltIcon />}
-                                sx={{ mr: 1 }}
-                            >
-                                {isAddingLine ? 'Click to Draw Line' : 'Add Line'}
-                            </Button>
-                            <Button
-                                variant={isAddingTextBox ? 'contained' : 'outlined'}
-                                onClick={() => {
-                                    setIsAddingTextBox(!isAddingTextBox);
-                                    setIsAddingHotspot(false);
-                                    setIsAddingLine(false);
-                                    setCurrentLine(null);
-                                }}
-                                startIcon={<TextFieldsIcon />}
-                            >
-                                {isAddingTextBox ? 'Click to Place Text Box' : 'Add Text Box'}
-                            </Button>
+                    {/* Editor Controls - Only show when Parts Category is selected */}
+                    {productDestination === 'Parts Category' && (
+                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+                            <Box>
+                                <Button
+                                    variant={isAddingHotspot ? 'contained' : 'outlined'}
+                                    onClick={() => {
+                                        setIsAddingHotspot(!isAddingHotspot);
+                                        setIsAddingLine(false);
+                                        setIsAddingTextBox(false);
+                                        setCurrentLine(null);
+                                    }}
+                                    sx={{ mr: 1 }}
+                                    startIcon={<FiberManualRecordIcon />}
+                                >
+                                    {isAddingHotspot ? 'Click to Place Hotspot' : 'Add Hotspot'}
+                                </Button>
+                                <Button
+                                    variant={isAddingLine ? 'contained' : 'outlined'}
+                                    onClick={() => {
+                                        setIsAddingLine(!isAddingLine);
+                                        setIsAddingHotspot(false);
+                                        setIsAddingTextBox(false);
+                                    }}
+                                    startIcon={<ArrowRightAltIcon />}
+                                    sx={{ mr: 1 }}
+                                >
+                                    {isAddingLine ? 'Click to Draw Line' : 'Add Line'}
+                                </Button>
+                                <Button
+                                    variant={isAddingTextBox ? 'contained' : 'outlined'}
+                                    onClick={() => {
+                                        setIsAddingTextBox(!isAddingTextBox);
+                                        setIsAddingHotspot(false);
+                                        setIsAddingLine(false);
+                                        setCurrentLine(null);
+                                    }}
+                                    startIcon={<TextFieldsIcon />}
+                                >
+                                    {isAddingTextBox ? 'Click to Place Text Box' : 'Add Text Box'}
+                                </Button>
+                            </Box>
+                            <Box sx={{ width: 150 }}>
+                                <Typography variant="body2" gutterBottom>
+                                    Zoom: {zoomLevel}%
+                                </Typography>
+                                <Slider
+                                    value={zoomLevel}
+                                    onChange={(e, newValue) => setZoomLevel(newValue)}
+                                    min={25}
+                                    max={200}
+                                    step={25}
+                                />
+                            </Box>
                         </Box>
-                        <Box sx={{ width: 150 }}>
-                            <Typography variant="body2" gutterBottom>
-                                Zoom: {zoomLevel}%
-                            </Typography>
-                            <Slider
-                                value={zoomLevel}
-                                onChange={(e, newValue) => setZoomLevel(newValue)}
-                                min={25}
-                                max={200}
-                                step={25}
-                            />
-                        </Box>
-                    </Box>
+                    )}
 
                     {/* Image Editor */}
                     <Box
@@ -636,15 +661,15 @@ const AddProduct = () => {
                             border: '1px solid #ccc',
                             overflow: 'auto',
                             height: 500,
-                            backgroundColor: '#f5f5f5',
+                            backgroundColor: 'white',
                             display: 'flex',
                             justifyContent: 'center',
                             alignItems: 'center'
                         }}
                         onClick={handleImageClick}
-                        onMouseMove={handleImageMouseMove}
-                        onMouseUp={handleMouseUp}
-                        onMouseLeave={handleMouseUp}
+                        onMouseMove={productDestination === 'Parts Category' ? handleImageMouseMove : undefined}
+                        onMouseUp={productDestination === 'Parts Category' ? handleMouseUp : undefined}
+                        onMouseLeave={productDestination === 'Parts Category' ? handleMouseUp : undefined}
                     >
                         <div style={{
                             position: 'relative',
@@ -663,7 +688,7 @@ const AddProduct = () => {
                             />
 
                             {/* Render hotspots */}
-                            {hotspots.map((hotspot) => (
+                            {productDestination === 'Parts Category' && hotspots.map((hotspot) => (
                                 <Box
                                     key={hotspot.id}
                                     sx={{
@@ -696,7 +721,7 @@ const AddProduct = () => {
                             ))}
 
                             {/* Render lines */}
-                            {lines.map((line) => (
+                            {productDestination === 'Parts Category' && lines.map((line) => (
                                 <svg
                                     key={line.id}
                                     style={{
@@ -750,7 +775,7 @@ const AddProduct = () => {
                             ))}
 
                             {/* Render text boxes */}
-                            {textBoxes.map((textBox) => (
+                            {productDestination === 'Parts Category' && textBoxes.map((textBox) => (
                                 <Box
                                     key={textBox.id}
                                     sx={{
@@ -803,7 +828,7 @@ const AddProduct = () => {
                                         fontWeight: 'bold',
                                         mb: 1,
                                         fontSize: '1rem',
-                                        color: '#000000' // Changed to black as requested
+                                        color: '#000000'
                                     }}>
                                         {textBox.partName}
                                     </Typography>
@@ -814,21 +839,25 @@ const AddProduct = () => {
                                     }}>
                                         {textBox.partNumber}
                                     </Typography>
-                                    <Typography variant="h6" sx={{
-                                        fontWeight: 'bold',
-                                        mb: 1,
-                                        fontSize: '1.1rem',
-                                        color: '#E21E27'
-                                    }}>
-                                        ${textBox.price}
-                                    </Typography>
-                                    <Typography variant="body2" sx={{
-                                        color: '#666',
-                                        mb: 2,
-                                        fontSize: '0.8rem'
-                                    }}>
-                                        Unit Price Ind. Tax
-                                    </Typography>
+                                    {textBox.price && (
+                                        <>
+                                            <Typography variant="h6" sx={{
+                                                fontWeight: 'bold',
+                                                mb: 1,
+                                                fontSize: '1.1rem',
+                                                color: '#E21E27'
+                                            }}>
+                                                ${textBox.price}
+                                            </Typography>
+                                            <Typography variant="body2" sx={{
+                                                color: '#666',
+                                                mb: 2,
+                                                fontSize: '0.8rem'
+                                            }}>
+                                                Unit Price Ind. Tax
+                                            </Typography>
+                                        </>
+                                    )}
                                     <Box sx={{
                                         display: 'flex',
                                         alignItems: 'center',
@@ -909,12 +938,23 @@ const AddProduct = () => {
                                                 +
                                             </Button>
                                         </Box>
+                                        <Box sx={{
+                                            backgroundImage: 'url("/Add_To_Cart.png")',
+                                            backgroundSize: 'contain',
+                                            backgroundRepeat: 'no-repeat',
+                                            width: '40px',
+                                            height: '40px',
+                                            cursor: 'pointer',
+                                            '&:hover': {
+                                                opacity: 0.8
+                                            }
+                                        }} />
                                     </Box>
                                 </Box>
                             ))}
 
                             {/* Render current line being drawn */}
-                            {currentLine && (
+                            {productDestination === 'Parts Category' && currentLine && (
                                 <svg
                                     style={{
                                         position: 'absolute',
@@ -940,7 +980,7 @@ const AddProduct = () => {
                     </Box>
 
                     {/* Hotspot list */}
-                    {(hotspots.length > 0 || textBoxes.length > 0) && (
+                    {productDestination === 'Parts Category' && (hotspots.length > 0 || textBoxes.length > 0) && (
                         <Box sx={{ mt: 2 }}>
                             <Typography variant="h6" gutterBottom>
                                 Hotspots ({hotspots.length}) & Text Boxes ({textBoxes.length})
@@ -1062,6 +1102,25 @@ const AddProduct = () => {
                 </Button>
             </Box>
 
+            {/* Confirmation Dialog */}
+            <Dialog
+                open={confirmDialogOpen}
+                onClose={() => setConfirmDialogOpen(false)}
+                maxWidth="sm"
+                fullWidth
+            >
+                <DialogTitle>Confirm Submission</DialogTitle>
+                <DialogContent>
+                    <Typography>Are you sure you want to submit this product?</Typography>
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setConfirmDialogOpen(false)}>Cancel</Button>
+                    <Button onClick={confirmSubmit} variant="contained" color="primary">
+                        Confirm
+                    </Button>
+                </DialogActions>
+            </Dialog>
+
             {/* Hotspot edit dialog */}
             <Dialog
                 open={hotspotDialogOpen}
@@ -1113,38 +1172,25 @@ const AddProduct = () => {
                         label="Price"
                         fullWidth
                         variant="outlined"
-                        type="number"
                         value={hotspotData.price}
                         onChange={(e) => setHotspotData({ ...hotspotData, price: e.target.value })}
                         sx={{ mb: 2 }}
-                        InputProps={{
-                            startAdornment: '$',
-                        }}
                     />
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                        <Typography variant="body1" sx={{ mr: 2 }}>
-                            Quantity:
-                        </Typography>
-                        <IconButton
-                            size="small"
-                            onClick={() => setHotspotData({ ...hotspotData, quantity: Math.max(1, hotspotData.quantity - 1) })}
-                        >
-                            <RemoveIcon />
-                        </IconButton>
-                        <Typography sx={{ mx: 2 }}>
-                            {hotspotData.quantity}
-                        </Typography>
-                        <IconButton
-                            size="small"
-                            onClick={() => setHotspotData({ ...hotspotData, quantity: hotspotData.quantity + 1 })}
-                        >
-                            <AddIcon />
-                        </IconButton>
-                    </Box>
+                    <TextField
+                        label="Quantity"
+                        type="number"
+                        fullWidth
+                        variant="outlined"
+                        value={hotspotData.quantity}
+                        onChange={(e) => setHotspotData({ ...hotspotData, quantity: parseInt(e.target.value) || 1 })}
+                        inputProps={{ min: 1 }}
+                    />
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => setHotspotDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleHotspotSave} variant="contained">Save</Button>
+                    <Button onClick={handleHotspotSave} variant="contained" color="primary">
+                        Save
+                    </Button>
                 </DialogActions>
             </Dialog>
 
@@ -1169,7 +1215,7 @@ const AddProduct = () => {
                     >
                         <CloseIcon />
                     </IconButton>
-                </DialogTitle >
+                </DialogTitle>
                 <DialogContent sx={{ pt: 2 }}>
                     <TextField
                         label="Hotspot Number"
@@ -1199,38 +1245,25 @@ const AddProduct = () => {
                         label="Price"
                         fullWidth
                         variant="outlined"
-                        type="number"
                         value={textBoxData.price}
                         onChange={(e) => setTextBoxData({ ...textBoxData, price: e.target.value })}
                         sx={{ mb: 2 }}
-                        InputProps={{
-                            startAdornment: '$',
-                        }}
                     />
-                    <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
-                        <Typography variant="body1" sx={{ mr: 2 }}>
-                            Quantity:
-                        </Typography>
-                        <IconButton
-                            size="small"
-                            onClick={() => setTextBoxData({ ...textBoxData, quantity: Math.max(1, textBoxData.quantity - 1) })}
-                        >
-                            <RemoveIcon />
-                        </IconButton>
-                        <Typography sx={{ mx: 2 }}>
-                            {textBoxData.quantity}
-                        </Typography>
-                        <IconButton
-                            size="small"
-                            onClick={() => setTextBoxData({ ...textBoxData, quantity: textBoxData.quantity + 1 })}
-                        >
-                            <AddIcon />
-                        </IconButton>
-                    </Box>
+                    <TextField
+                        label="Quantity"
+                        type="number"
+                        fullWidth
+                        variant="outlined"
+                        value={textBoxData.quantity}
+                        onChange={(e) => setTextBoxData({ ...textBoxData, quantity: parseInt(e.target.value) || 1 })}
+                        inputProps={{ min: 1 }}
+                    />
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => setTextBoxDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleTextBoxSave} variant="contained">Save</Button>
+                    <Button onClick={handleTextBoxSave} variant="contained" color="primary">
+                        Save
+                    </Button>
                 </DialogActions>
             </Dialog>
 
