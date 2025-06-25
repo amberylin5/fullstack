@@ -14,7 +14,7 @@ const Login = () => {
   };
 
   const handleSubmit = async () => {
-  const endpoint = tab === 0 ? '/api/data/login' : '/api/data/register';
+  const endpoint = tab === 0 ? '/api/login' : '/api/register';
   const url = `http://localhost:3001${endpoint}`;
   console.log("📤 Sending request to:", url);
   console.log("Payload:", form);
@@ -34,15 +34,15 @@ const Login = () => {
     setAlert({ type: res.ok ? 'success' : 'error', message: data.message });
 
     if (res.ok && tab === 0) {
-  const userRole = data.role;
-  console.log("Logged in as:", userRole);
-
-  if (userRole === 'admin') {
-    navigate('/admin/home');
-  } else {
-    navigate('/');
-  }
-}
+      // Save user info to localStorage
+      localStorage.setItem('userEmail', data.email);
+      localStorage.setItem('userRole', data.role);
+      if (data.role === 'admin') {
+        navigate('/admin/home');
+      } else {
+        navigate('/');
+      }
+    }
 
 
   } catch (error) {

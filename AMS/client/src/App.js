@@ -75,6 +75,7 @@ function MainLayout() {
 
           {/* Admin Routes */}
           <Route path="/admin/home" element={<AdminHome />} />
+          <Route path="/admin/reviews" element={<Reviews />} />
           {/*<Route path="/admin/about" element={<AdminAbout />} />
           <Route path="/admin/ourproducts" element={<AdminOurProducts />} />
           <Route path="/admin/ourpartners" element={<AdminOurPartners />} />

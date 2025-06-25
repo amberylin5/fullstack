@@ -16,8 +16,11 @@ app.use((req, res, next) => {
 });
 
 // Mount routes
-const dataRouter = require('./routes/data'); // contains /api/data, /register, /login
-app.use('/api/data', dataRouter);
+const dataRouter = require('./routes/data'); // contains /api/products, /api/data, /register, /login
+app.use('/api', dataRouter);
+
+const reviewsSecureRouter = require('./routes/reviews-secure')(db.sequelize);
+app.use('/api/reviews', reviewsSecureRouter);
 
 // Root
 app.get('/', (req, res) => {

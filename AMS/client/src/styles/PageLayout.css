@@ -50,3 +50,11 @@
 .body {
     text-align: center;
 }
+
+.review-card {
+  width: 1500px;
+  min-width: 1500px;
+  max-width: 1500px;
+  margin: 0 auto 24px auto;
+  box-sizing: border-box;
+}

@@ -33,11 +33,11 @@ fs
         console.log('Registered model:', model.name);
     });
     
-Object.keys(db).forEach(modelName => {
-    if (db[modelName].associate) {
-        db[modelName].associate(db);
-    }
-});
+// After all models are loaded
+if (db.Review && db.Account) {
+  if (db.Review.associate) db.Review.associate(db);
+  if (db.Account.associate) db.Account.associate(db);
+}
 
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
@@ -46,4 +46,8 @@ sequelize.authenticate()
     .then(() => console.log('Database connection established.'))
     .catch(err => console.error('Unable to connect to the database:', err));
 
-module.exports = db;
+module.exports = {
+  ...db,
+  sequelize,
+  Sequelize,
+};

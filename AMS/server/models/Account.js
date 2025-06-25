@@ -20,10 +20,8 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false,
             defaultValue: 'customer'
         }
-
     }, {
         tableName: 'accounts'  // maps this model to the "accounts" table
     });
-
     return Account;
 };

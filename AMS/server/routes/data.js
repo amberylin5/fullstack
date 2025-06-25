@@ -1,100 +1,121 @@
 const express = require('express');
 const router = express.Router();
-const { Data, Account } = require('../models'); // include Account model
+const { Product, Account, Review } = require('../models');
 const bcrypt = require('bcrypt');
 const yup = require('yup');
 const { Op } = require('sequelize');
+const multer = require('multer');
+const path = require('path');
 
-
-router.post("/", async (req, res) => {
-    console.log("Received body:", req.body);
-    // ...existing code...
-    try {
-        // ...existing code...
-        let result = await Data.create(dataItem);
-        console.log("Created:", result);
-        res.json(result);
+// Set up multer for file uploads
+const storage = multer.diskStorage({
+    destination: function (req, file, cb) {
+        cb(null, path.join(__dirname, '../../uploads'));
+    },
+    filename: function (req, file, cb) {
+        cb(null, Date.now() + '-' + file.originalname);
     }
-    catch (err) {
-        console.error("Error in POST /api/data:", err);
+});
+const upload = multer({ storage: storage });
+
+// Add a new product with image upload
+router.post('/products', upload.single('image'), async (req, res) => {
+    const { title, description, destination, hotspots, lines, textBoxes } = req.body;
+    if (!title || !description) {
+        return res.status(400).json({ errors: 'Title and description are required.' });
+    }
+    let imagePath = req.file ? `/uploads/${req.file.filename}` : null;
+    // Parse JSON fields if they are strings
+    let hotspotsParsed = hotspots ? JSON.parse(hotspots) : [];
+    let linesParsed = lines ? JSON.parse(lines) : [];
+    let textBoxesParsed = textBoxes ? JSON.parse(textBoxes) : [];
+    try {
+        let result = await Product.create({
+            title,
+            description,
+            destination,
+            hotspots: hotspotsParsed,
+            lines: linesParsed,
+            textBoxes: textBoxesParsed,
+            image: imagePath
+        });
+        res.json({ message: 'Product added', product: result });
+    } catch (err) {
         res.status(400).json({ errors: err.errors || err.message });
     }
 });
 
-router.get("/:id", async (req, res) => {
-    let id = req.params.id;
-
-    if(isNAN (id)) {
-        return res.status(400).json({Message: "Invalid ID format." });
-    }
-    
-    console.log("Requested ID:", id); // Add this line
-
+// Check if product title exists
+router.get('/products/check-title', async (req, res) => {
+    const { title } = req.query;
     try {
-        const dataItem = await Data.findByPk(id);
-
-        if (!dataItem) {
-            return res.status(404).json({ message: `Data with id ${id} not found.` });
-        }
-        res.json(dataItem);
+        const existing = await Product.findOne({ where: { title } });
+        res.json({ exists: !!existing });
     } catch (err) {
-        res.status(500).json({ message: "Server error", error: err.message });
+        res.status(500).json({ error: err.message });
     }
 });
 
-router.put("/:id", async (req, res) => {
-        let id = req.params.id;
-        let data = req.body;
-        let num = await Data.update(data, {
-            where: { id: id }
-        });
-        if (num == 1) {
-            res.json({
-                message: "Data updated successfully."
-            });
+// Get product by id
+router.get('/products/:id', async (req, res) => {
+    let id = req.params.id;
+    try {
+        const product = await Product.findByPk(id);
+        if (!product) {
+            return res.status(404).json({ message: `Product with id ${id} not found.` });
         }
-        else {
-            res.status(400).json({
-                message: `Cannot update data with id ${id}.`
-            });
-        }
-    });
+        res.json(product);
+    } catch (err) {
+        res.status(500).json({ message: 'Server error', error: err.message });
+    }
+});
 
-    router.delete("/:id", async (req, res) => {
-        let id = req.params.id;
-        let num = await Data.destroy({
-            where: { id: id }
-        })
-        if (num == 1) {
-            res.json({
-                message: "Data was deleted successfully."
-            });
+// Update product by id
+router.put('/products/:id', async (req, res) => {
+    let id = req.params.id;
+    let data = req.body;
+    try {
+        let num = await Product.update(data, { where: { id: id } });
+        if (num[0] === 1) {
+            res.json({ message: 'Product updated successfully.' });
+        } else {
+            res.status(400).json({ message: `Cannot update product with id ${id}.` });
         }
-        else {
-            res.status(400).json({
-                message: `Cannot delete data with id ${id}.`
-            });
-        }
-    });
+    } catch (err) {
+        res.status(500).json({ message: 'Server error', error: err.message });
+    }
+});
 
-    // Register route
+// Delete product by id
+router.delete('/products/:id', async (req, res) => {
+    let id = req.params.id;
+    try {
+        let num = await Product.destroy({ where: { id: id } });
+        if (num === 1) {
+            res.json({ message: 'Product was deleted successfully.' });
+        } else {
+            res.status(400).json({ message: `Cannot delete product with id ${id}.` });
+        }
+    } catch (err) {
+        res.status(500).json({ message: 'Server error', error: err.message });
+    }
+});
+
+// Register route
 router.post('/register', async (req, res) => {
   try {
     const { email, password } = req.body;
-
     if (!email || !password)
       return res.status(400).json({ message: 'Email and password required' });
-
     const existing = await Account.findOne({ where: { email } });
     if (existing)
       return res.status(409).json({ message: 'Email already exists' });
-
     const hashed = await bcrypt.hash(password, 10);
-    await Account.create({ email, password: hashed });
-
+    // Determine role based on email
+    let role = email.endsWith('@ams.com') ? 'admin' : 'customer';
+    await Account.create({ email, password: hashed, role });
     res.json({ message: 'Account created successfully' });
   } catch (err) {
-    console.error('Register error:', err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 });
@@ -103,21 +124,16 @@ router.post('/register', async (req, res) => {
 router.post('/login', async (req, res) => {
   try {
     const { email, password } = req.body;
-
     const user = await Account.findOne({ where: { email } });
     if (!user)
       return res.status(401).json({ message: 'Invalid credentials' });
-
     const match = await bcrypt.compare(password, user.password);
     if (!match)
       return res.status(401).json({ message: 'Incorrect password' });
-    // Successful login
-    res.json({ message: 'Login successful', role: user.role });
+    res.json({ message: 'Login successful', role: user.role, email: user.email });
   } catch (err) {
-    console.error('Login error:', err);
     res.status(500).json({ message: 'Server error', error: err.message });
   }
 });
 
-
-    module.exports = router;
+module.exports = router;
