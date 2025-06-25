@@ -6,32 +6,36 @@ const { Op } = require('sequelize');
 
 
 router.post("/", async (req, res) => {
-    let dataItem = req.body;
-    //validate request body
-    let validationSchema = yup.object({
-        title: yup.string().trim().min(3).max(100).required(),
-        description: yup.string().trim().min(3).max(500).required()
-    });
+    console.log("Received body:", req.body);
+    // ...existing code...
     try {
-        dataItem = await validationSchema.validate(dataItem, { abortEarly: false });
-        //Process valid data
+        // ...existing code...
         let result = await Data.create(dataItem);
+        console.log("Created:", result);
         res.json(result);
     }
     catch (err) {
-        res.status(400).json({ errors: err.errors });
+        console.error("Error in POST /api/data:", err);
+        res.status(400).json({ errors: err.errors || err.message });
     }
-
 });
 
 router.get("/:id", async (req, res) => {
-    const id = req.params.id;
+    let id = req.params.id;
+
+    if(isNAN (id)) {
+        return res.status(400).json({Message: "Invalid ID format." });
+    }
+    
+    console.log("Requested ID:", id); // Add this line
+
     try {
-        const item = await Data.findByPk(id);
-        if (!item) {
+        const dataItem = await Data.findByPk(id);
+
+        if (!dataItem) {
             return res.status(404).json({ message: `Data with id ${id} not found.` });
         }
-        res.json(item);
+        res.json(dataItem);
     } catch (err) {
         res.status(500).json({ message: "Server error", error: err.message });
     }

@@ -128,7 +128,7 @@ const Navbar = () => {
   ];
 
   const adminMenuItems = [
-    { name: 'Home', path: '/admin/dashboard', icon: <HomeIcon /> },
+    { name: 'Dashboard', path: '/admin/dashboard', icon: <HomeIcon /> },
     { name: 'Users', path: '/admin/users', icon: <UsersIcon /> },
     { name: 'Reviews', path: '/admin/reviews-manage', icon: <ReviewsIcon /> },
     { name: 'View Orders', path: '/admin/orders', icon: <ViewOrdersIcon /> },
