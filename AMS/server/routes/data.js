@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
-const { Data } = require('../models');
+const { Data, Account } = require('../models'); // include Account model
+const bcrypt = require('bcrypt');
 const yup = require('yup');
 const { Op } = require('sequelize');
 
@@ -75,5 +76,48 @@ router.put("/:id", async (req, res) => {
             });
         }
     });
+
+    // Register route
+router.post('/register', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    if (!email || !password)
+      return res.status(400).json({ message: 'Email and password required' });
+
+    const existing = await Account.findOne({ where: { email } });
+    if (existing)
+      return res.status(409).json({ message: 'Email already exists' });
+
+    const hashed = await bcrypt.hash(password, 10);
+    await Account.create({ email, password: hashed });
+
+    res.json({ message: 'Account created successfully' });
+  } catch (err) {
+    console.error('Register error:', err);
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// Login route
+router.post('/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await Account.findOne({ where: { email } });
+    if (!user)
+      return res.status(401).json({ message: 'Invalid credentials' });
+
+    const match = await bcrypt.compare(password, user.password);
+    if (!match)
+      return res.status(401).json({ message: 'Incorrect password' });
+
+    res.json({ message: 'Login successful' });
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
 
     module.exports = router;

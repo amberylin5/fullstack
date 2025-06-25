@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const db = require('./models'); // Import Sequelize models
+const db = require('../models'); // Import Sequelize models
 const bcrypt = require('bcrypt');
 
 // POST /api/data
