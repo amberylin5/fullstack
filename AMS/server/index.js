@@ -3,7 +3,7 @@ const cors = require('cors');
 const path = require('path');
 const app = express();
 const db = require('./models'); // Import database models
-require('dotenv').config({ path: require('path').resolve(__dirname, '../.env') });
+require('dotenv').config();
 
 // Middleware
 app.use(cors());
@@ -25,7 +25,7 @@ const storage = multer.diskStorage({
 const upload = multer({ storage });
 
 // API routes
-const dataRouter = require('./data');
+const dataRouter = require('./routes/data');
 app.use('/api/data', dataRouter);
 
 // Handle React routing, return all requests to React app
