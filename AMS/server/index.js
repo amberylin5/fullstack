@@ -1,49 +1,43 @@
 const express = require('express');
 const cors = require('cors');
-const path = require('path');
-const app = express();
-const db = require('./models'); // Import database models
+const db = require('./models'); // loads from models/index.js
 require('dotenv').config();
+
+const app = express();
 
 // Middleware
 app.use(cors());
 app.use(express.json());
 
-// Serve static files from React app
-app.use(express.static(path.join(__dirname, '../client/build')));
-
-// Configure multer for file uploads
-const multer = require('multer');
-const storage = multer.diskStorage({
-    destination: (req, file, cb) => {
-        cb(null, 'uploads/');
-    },
-    filename: (req, file, cb) => {
-        cb(null, Date.now() + path.extname(file.originalname));
-    }
+// Logger
+app.use((req, res, next) => {
+    console.log(`${req.method} ${req.url}`);
+    next();
 });
-const upload = multer({ storage });
 
-// API routes
-const dataRouter = require('./routes/data');
+// Mount routes
+const dataRouter = require('./routes/data'); // contains /api/data, /register, /login
 app.use('/api/data', dataRouter);
 
-// Handle React routing, return all requests to React app
-// app.get('*', (req, res) => {
-//     res.sendFile(path.join(__dirname, '../client/build', 'index.html'));
-// });
+// Root
+app.get('/', (req, res) => {
+    res.json({ message: 'Welcome to the learning space (with DB)' });
+});
 
-// Initialize database connection and start server
-// Only one app.listen
+// 404
+app.use((req, res) => {
+    res.status(404).json({ error: 'Route not found' });
+});
 
+// Start server after DB is ready
+const port = process.env.APP_PORT || 3001;
 db.sequelize.sync({ alter: true })
-    .then(() => {
-        console.log('Database synced!');
-        let port = process.env.APP_PORT;
-        app.listen(port, () => {
-            console.log(`Server running on port ${port}`);
-        });
-    })
-    .catch(err => {
-        console.error(err);
-    });
+  .then(() => {
+      console.log('Database synced!');
+      app.listen(port, () => {
+          console.log(`Server running on http://localhost:${port}`);
+      });
+  })
+  .catch(err => {
+      console.error('Failed to connect to DB:', err);
+  });

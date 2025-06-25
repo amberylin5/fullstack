@@ -25,29 +25,52 @@ router.get("/", async (req, res) => {
 
 // Register route
 router.post('/register', async (req, res) => {
-  const { email, password } = req.body;
-  const hashed = await bcrypt.hash(password, 10);
+  try {
+    const { email, password } = req.body;
 
-  const sql = 'INSERT INTO accounts (email, password) VALUES (?, ?)';
-  db.query(sql, [email, hashed], (err) => {
-    if (err) return res.status(500).json({ message: 'Email may already exist' });
+    // Check for required fields
+    if (!email || !password) {
+      return res.status(400).json({ message: 'Email and password are required.' });
+    }
+
+    // Check if user already exists
+    const existing = await db.Account.findOne({ where: { email } });
+    if (existing) {
+      return res.status(409).json({ message: 'Email already exists' });
+    }
+
+    // Hash and store password
+    const hashed = await bcrypt.hash(password, 10);
+    await db.Account.create({ email, password: hashed });
+
     res.json({ message: 'Account created successfully' });
-  });
+
+  } catch (err) {
+    console.error('Registration error:', err);
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
 });
 
-// Login route
-router.post('/login', (req, res) => {
-  const { email, password } = req.body;
-  const sql = 'SELECT * FROM accounts WHERE email = ?';
-  db.query(sql, [email], async (err, results) => {
-    if (err || results.length === 0) return res.status(401).json({ message: 'Invalid credentials' });
 
-    const match = await bcrypt.compare(password, results[0].password);
+// Login route
+router.post('/login', async (req, res) => {
+  try {
+    const { email, password } = req.body;
+
+    const user = await db.Account.findOne({ where: { email } });
+    if (!user) return res.status(401).json({ message: 'Invalid credentials' });
+
+    const match = await bcrypt.compare(password, user.password);
     if (!match) return res.status(401).json({ message: 'Incorrect password' });
 
     res.json({ message: 'Login successful' });
-  });
+
+  } catch (err) {
+    console.error('Login error:', err);
+    res.status(500).json({ message: 'Server error', error: err.message });
+  }
 });
+
 
 
 module.exports = router;
