@@ -11,28 +11,35 @@ const Login = () => {
   };
 
   const handleSubmit = async () => {
-    const endpoint = tab === 0 ? '/api/login' : '/api/register';
+  const endpoint = tab === 0 ? '/api/data/login' : '/api/data/register';
+  const url = `http://localhost:3001${endpoint}`;
+  console.log("📤 Sending request to:", url);
+  console.log("Payload:", form);
 
-    try {
-      const res = await fetch(`http://localhost:3001${endpoint}`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
-      });
+  try {
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(form),
+    });
 
-      const data = await res.json();
-      setAlert({ type: res.ok ? 'success' : 'error', message: data.message });
+    console.log("🟡 Raw response:", res);
 
-      if (res.ok && tab === 0) {
-        // TODO: Save login state or redirect
-        console.log('Logged in successfully');
-      }
+    const data = await res.json();
+    console.log("✅ Parsed response:", data);
 
-    } catch (error) {
-      console.error(error);
-      setAlert({ type: 'error', message: 'Server error. Try again.' });
+    setAlert({ type: res.ok ? 'success' : 'error', message: data.message });
+
+    if (res.ok && tab === 0) {
+      console.log('Logged in successfully');
     }
-  };
+
+  } catch (error) {
+    console.error("❌ Caught error in catch block:", error);
+    setAlert({ type: 'error', message: 'Server error. Try again.' });
+  }
+};
+
 
   return (
     <Box sx={{ display: 'flex', height: '100vh' }}>
