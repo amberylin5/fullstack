@@ -1,0 +1,88 @@
+import React, { useEffect, useState } from 'react';
+import {
+  Box,
+  Typography,
+  IconButton,
+  Paper,
+  Button,
+  Stack
+} from '@mui/material';
+import { Edit, Delete } from '@mui/icons-material';
+import { useNavigate } from 'react-router-dom';
+import '../styles/PageLayout.css'; // 👈 Import your page styles
+
+const AccountsList = () => {
+  const [accounts, setAccounts] = useState([]);
+  const navigate = useNavigate();
+
+  const fetchAccounts = async () => {
+    const res = await fetch('http://localhost:3002/api/accounts');
+    const data = await res.json();
+    setAccounts(data);
+  };
+
+  useEffect(() => {
+    fetchAccounts();
+  }, []);
+
+  return (
+    <div className="body">
+      <h2 className="page-title">User Accounts</h2>
+
+      <Box
+        component={Paper}
+        elevation={3}
+        sx={{
+          p: 4,
+          maxWidth: 1000,
+          mx: 'auto',
+          borderRadius: 4,
+          backgroundColor: '#fff',
+        }}
+      >
+        <Stack spacing={2}>
+          {accounts.map((account) => (
+            <Box
+              key={account.id}
+              display="flex"
+              alignItems="center"
+              justifyContent="space-between"
+              sx={{
+                border: '1px solid #ccc',
+                borderRadius: '999px',
+                px: 3,
+                py: 1.5,
+                backgroundColor: '#f9f9f9',
+              }}
+            >
+              <Typography>{account.email}</Typography>
+
+              <Box>
+                <IconButton onClick={() => navigate(`/admin/accounts/edit/${account.id}`)}>
+                  <Edit />
+                </IconButton>
+                <IconButton
+                  onClick={() => navigate(`/admin/accounts/delete/${account.id}`)}
+                  color="error"
+                >
+                  <Delete />
+                </IconButton>
+              </Box>
+            </Box>
+          ))}
+        </Stack>
+
+        <Button
+          variant="contained"
+          color="primary"
+          sx={{ mt: 4, borderRadius: '999px' }}
+          onClick={() => navigate('/admin/accounts/add')}
+        >
+          Create Account
+        </Button>
+      </Box>
+    </div>
+  );
+};
+
+export default AccountsList;
