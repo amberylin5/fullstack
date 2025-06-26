@@ -10,7 +10,6 @@ import {
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
 
-
 const EditAccount = () => {
   const { id } = useParams();
   const navigate = useNavigate();
@@ -22,18 +21,14 @@ const EditAccount = () => {
 
   useEffect(() => {
     const fetchData = async () => {
-      try {
-        const res = await fetch(`http://localhost:3002/api/accounts/${id}`);
-        const data = await res.json();
-        setAccount(prev => ({
-          ...prev,
-          email: data.email,
-          role: data.role,
-          password: '' // clear password for safety
-        }));
-      } catch (err) {
-        console.error("Error fetching account:", err);
-      }
+      const res = await fetch(`http://localhost:3002/api/accounts/${id}`);
+      const data = await res.json();
+      setAccount(prev => ({
+        ...prev,
+        email: data.email,
+        role: data.role,
+        password: '', // Leave blank, don't show hashed password
+      }));
     };
     fetchData();
   }, [id]);
@@ -43,35 +38,26 @@ const EditAccount = () => {
   };
 
   const handleSave = async () => {
-    if (!account.email) {
-      alert('Email is required');
-      return;
-    }
-
     const payload = {
       email: account.email,
       role: account.role,
     };
-    if (account.password) {
+
+    // Only include password if user entered it
+    if (account.password.trim() !== '') {
       payload.password = account.password;
     }
 
-    try {
-      const res = await fetch(`http://localhost:3002/api/accounts/${id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
+    const res = await fetch(`http://localhost:3002/api/accounts/${id}`, {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
 
-      if (res.ok) {
-        navigate('/admin/accounts');
-      } else {
-        const error = await res.json();
-        alert('Update failed: ' + error.message);
-      }
-    } catch (err) {
-      console.error("Update error:", err);
-      alert('Server error. Please try again.');
+    if (res.ok) {
+      navigate('/admin/users'); // ✅ Redirect to AccountsList page
+    } else {
+      alert('Update failed');
     }
   };
 
@@ -107,7 +93,7 @@ const EditAccount = () => {
           value={account.password}
           onChange={handleChange}
           fullWidth
-          placeholder="Leave blank to keep current password"
+          helperText="Leave blank to keep the current password"
         />
         <TextField
           select
@@ -125,7 +111,7 @@ const EditAccount = () => {
       <Stack direction="row" justifyContent="center" spacing={2} mt={4}>
         <Button
           variant="outlined"
-          onClick={() => navigate('/admin/accounts')}
+          onClick={() => navigate('/admin/users')}
           sx={{ px: 4 }}
         >
           CANCEL

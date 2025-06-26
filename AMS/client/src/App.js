@@ -6,6 +6,8 @@ import AdminNavbar from './components/AdminNavbar';
 
 // Accounts
 import Login from './pages/account/Login';
+import ResetPassword from './pages/account/ResetPassword';
+import ForgotPassword from './pages/account/ForgotPassword';
 
 import Chatbot from './components/Chatbot';
 
@@ -76,11 +78,13 @@ function MainLayout() {
           <Route path="/boschproducts" element={<BoschProducts />} />
 
           <Route path="/account/login" element={<Login />} />
+          <Route path="/account/forgot-password" element={<ForgotPassword />} />
+          <Route path="/account/reset-password/:token" element={<ResetPassword />} />
 
           {/* Admin Routes */}
           <Route path="/admin/home" element={<AdminHome />} />
           <Route path="/admin/reviews" element={<Reviews />} />
-          <Route path="/admin/accounts" element={<AccountsList />} />
+          <Route path="/admin/users" element={<AccountsList />} />
           <Route path="/admin/accounts/edit/:id" element={<EditAccount />} />
           <Route path="/admin/accounts/add" element={<AddAccount />} />
           <Route path="/admin/accounts/delete/:id" element={<DeleteAccount />} />

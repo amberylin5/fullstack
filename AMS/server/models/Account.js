@@ -19,7 +19,15 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.ENUM('admin', 'customer'),
             allowNull: false,
             defaultValue: 'customer'
-        }
+        },
+        resetToken: {
+            type: DataTypes.STRING,
+            allowNull: true
+        },
+        resetTokenExpiry: {
+            type: DataTypes.DATE,
+            allowNull: true
+        },
     }, {
         tableName: 'accounts'  // maps this model to the "accounts" table
     });
