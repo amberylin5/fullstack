@@ -14,42 +14,42 @@ const Login = () => {
   };
 
   const handleSubmit = async () => {
-  const endpoint = tab === 0 ? '/api/login' : '/api/register';
-  const url = `http://localhost:3001${endpoint}`;
-  console.log("📤 Sending request to:", url);
-  console.log("Payload:", form);
+    const endpoint = tab === 0 ? '/api/login' : '/api/register';
+    const url = `http://localhost:3001${endpoint}`;
+    console.log("📤 Sending request to:", url);
+    console.log("Payload:", form);
 
-  try {
-    const res = await fetch(url, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(form),
-    });
+    try {
+      const res = await fetch(url, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(form),
+      });
 
-    console.log("🟡 Raw response:", res);
+      console.log("🟡 Raw response:", res);
 
-    const data = await res.json();
-    console.log("✅ Parsed response:", data);
+      const data = await res.json();
+      console.log("✅ Parsed response:", data);
 
-    setAlert({ type: res.ok ? 'success' : 'error', message: data.message });
+      setAlert({ type: res.ok ? 'success' : 'error', message: data.message });
 
-    if (res.ok && tab === 0) {
-      // Save user info to localStorage
-      localStorage.setItem('userEmail', data.email);
-      localStorage.setItem('userRole', data.role);
-      if (data.role === 'admin') {
-        navigate('/admin/home');
-      } else {
-        navigate('/');
+      if (res.ok && tab === 0) {
+        // Save user info to localStorage
+        localStorage.setItem('userEmail', data.email);
+        localStorage.setItem('userRole', data.role);
+        if (data.role === 'admin') {
+          navigate('/admin/home');
+        } else {
+          navigate('/');
+        }
       }
+
+
+    } catch (error) {
+      console.error("❌ Caught error in catch block:", error);
+      setAlert({ type: 'error', message: 'Server error. Try again.' });
     }
-
-
-  } catch (error) {
-    console.error("❌ Caught error in catch block:", error);
-    setAlert({ type: 'error', message: 'Server error. Try again.' });
-  }
-};
+  };
 
 
   return (
@@ -86,6 +86,15 @@ const Login = () => {
         <Typography variant="subtitle1" gutterBottom>
           Please sign in to your account or create a new one
         </Typography>
+
+        <Typography
+          variant="body2"
+          sx={{ mt: 1, cursor: 'pointer', color: 'blue' }}
+          onClick={() => navigate('/account/forgot-password')}
+        >
+          Forgot Password?
+        </Typography>
+
 
         <Tabs value={tab} onChange={(e, val) => setTab(val)} sx={{ mb: 2 }}>
           <Tab label="Sign In" />

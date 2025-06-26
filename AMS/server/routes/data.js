@@ -6,7 +6,7 @@ const yup = require('yup');
 const { Op } = require('sequelize');
 const multer = require('multer');
 const path = require('path');
-
+const { v4: uuidv4 } = require('uuid');
 // Set up multer for file uploads
 const storage = multer.diskStorage({
     destination: function (req, file, cb) {
@@ -133,6 +133,67 @@ router.post('/login', async (req, res) => {
     res.json({ message: 'Login successful', role: user.role, email: user.email });
   } catch (err) {
     res.status(500).json({ message: 'Server error', error: err.message });
+  }
+});
+
+// POST /api/account/forgot-password
+router.post('/account/forgot-password', async (req, res) => {
+  const { email } = req.body;
+  const user = await db.Account.findOne({ where: { email } });
+
+  if (!user) {
+    return res.status(200).json({ message: 'If the email exists, a reset link will be sent.' });
+  }
+
+  const token = uuidv4();
+  const expiry = new Date(Date.now() + 15 * 60 * 1000); // 15 mins
+
+  user.resetToken = token;
+  user.resetTokenExpiry = expiry;
+  await user.save();
+
+  const resetLink = `http://localhost:3000/account/reset-password/${token}`;
+  
+  console.log(`📩 Simulated email sent to ${email}: ${resetLink}`);
+
+  res.json({ message: 'If the email exists, a reset link will be sent.' });
+});
+
+// POST /api/reset-password
+router.post('/reset-password', async (req, res) => {
+  try {
+    const { token, password } = req.body;
+
+    if (!token || !password) {
+      return res.status(400).json({ message: 'Token and password are required.' });
+    }
+
+    // Find the account with this reset token
+    const account = await Account.findOne({
+      where: {
+        resetToken: token,
+        resetTokenExpiry: {
+          [require('sequelize').Op.gt]: new Date(), // not expired
+        },
+      },
+    });
+
+    if (!account) {
+      return res.status(400).json({ message: 'Invalid or expired token.' });
+    }
+
+    // Hash new password and update
+    const hashedPassword = await bcrypt.hash(password, 10);
+
+    account.password = hashedPassword;
+    account.resetToken = null;
+    account.resetTokenExpiry = null;
+    await account.save();
+
+    res.json({ message: 'Password has been reset successfully.' });
+  } catch (err) {
+    console.error('Reset password error:', err);
+    res.status(500).json({ message: 'Server error. Please try again later.' });
   }
 });
 
