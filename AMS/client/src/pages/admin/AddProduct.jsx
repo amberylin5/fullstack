@@ -498,6 +498,7 @@ const AddProduct = () => {
                     <MenuItem value="Parts Category">Parts Category</MenuItem>
                     <MenuItem value="Year">Year</MenuItem>
                     <MenuItem value="Model">Model</MenuItem>
+                    <MenuItem value="Country">Country</MenuItem>
                 </Select>
             </FormControl>
 
@@ -524,29 +525,37 @@ const AddProduct = () => {
                 }}
             />
 
-            {/* Description */}
-            <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                Description
-            </Typography>
-            <TextField
-                fullWidth
-                multiline
-                rows={4}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                sx={{
-                    mb: 4,
-                    '& .MuiOutlinedInput-root': {
-                        backgroundColor: '#fff',
-                        '& fieldset': {
-                            borderColor: '#ccc',
-                        },
-                        '&:hover fieldset': {
-                            borderColor: '#225095',
-                        },
-                    },
-                }}
-            />
+            {/* Conditionally render Description based on productDestination */}
+            {productDestination !== 'Brands We Carry' &&
+                productDestination !== 'Displacement' &&
+                productDestination !== 'Parts Category' &&
+                productDestination !== 'Year' &&
+                productDestination !== 'Model' && (
+                    <>
+                        <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
+                            Description
+                        </Typography>
+                        <TextField
+                            fullWidth
+                            multiline
+                            rows={4}
+                            value={description}
+                            onChange={(e) => setDescription(e.target.value)}
+                            sx={{
+                                mb: 4,
+                                '& .MuiOutlinedInput-root': {
+                                    backgroundColor: '#fff',
+                                    '& fieldset': {
+                                        borderColor: '#ccc',
+                                    },
+                                    '&:hover fieldset': {
+                                        borderColor: '#225095',
+                                    },
+                                },
+                            }}
+                        />
+                    </>
+                )}
 
             {/* Image Upload */}
             <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
@@ -1172,18 +1181,24 @@ const AddProduct = () => {
                         label="Price"
                         fullWidth
                         variant="outlined"
+                        type="number"
                         value={hotspotData.price}
                         onChange={(e) => setHotspotData({ ...hotspotData, price: e.target.value })}
                         sx={{ mb: 2 }}
+                        InputProps={{
+                            startAdornment: '$',
+                        }}
                     />
                     <TextField
                         label="Quantity"
-                        type="number"
                         fullWidth
                         variant="outlined"
+                        type="number"
                         value={hotspotData.quantity}
-                        onChange={(e) => setHotspotData({ ...hotspotData, quantity: parseInt(e.target.value) || 1 })}
-                        inputProps={{ min: 1 }}
+                        onChange={(e) => setHotspotData({ ...hotspotData, quantity: e.target.value })}
+                        inputProps={{
+                            min: 1,
+                        }}
                     />
                 </DialogContent>
                 <DialogActions>
@@ -1245,18 +1260,24 @@ const AddProduct = () => {
                         label="Price"
                         fullWidth
                         variant="outlined"
+                        type="number"
                         value={textBoxData.price}
                         onChange={(e) => setTextBoxData({ ...textBoxData, price: e.target.value })}
                         sx={{ mb: 2 }}
+                        InputProps={{
+                            startAdornment: '$',
+                        }}
                     />
                     <TextField
                         label="Quantity"
-                        type="number"
                         fullWidth
                         variant="outlined"
+                        type="number"
                         value={textBoxData.quantity}
-                        onChange={(e) => setTextBoxData({ ...textBoxData, quantity: parseInt(e.target.value) || 1 })}
-                        inputProps={{ min: 1 }}
+                        onChange={(e) => setTextBoxData({ ...textBoxData, quantity: e.target.value })}
+                        inputProps={{
+                            min: 1,
+                        }}
                     />
                 </DialogContent>
                 <DialogActions>
@@ -1272,7 +1293,7 @@ const AddProduct = () => {
                 open={snackbarOpen}
                 autoHideDuration={6000}
                 onClose={handleCloseSnackbar}
-                anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
             >
                 <Alert
                     onClose={handleCloseSnackbar}
