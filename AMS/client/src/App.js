@@ -13,8 +13,8 @@ import Chatbot from './components/Chatbot';
 import AdminDashboard from './pages/admin/Dashboard';
 import AdminHome from './pages/admin/AdminHome';
 import AddProduct from './pages/admin/AddProduct';
-//import AdminAbout from './pages/admin/AdminAbout';
-//import AdminOurProducts from './pages/admin/AdminOurProducts';
+import EditProduct from './pages/admin/EditProduct';
+import DeleteProduct from './pages/admin/DeleteProduct';
 //import AdminOurPartners from './pages/admin/AdminOurPartners';
 //import AdminContactUs from './pages/admin/AdminContactUs';
 //import AdminReviews from './pages/admin/AdminReviews';
@@ -83,6 +83,8 @@ function MainLayout() {
           <Route path="/admin/reviews" element={<AdminReviews />} />*/}
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/products/add" element={<AddProduct />} />
+          <Route path="/admin/products/edit/:id" element={<EditProduct />} />
+          <Route path="/admin/products/delete/:id" element={<DeleteProduct />} />
         </Routes>
       </div>
 

@@ -29,8 +29,12 @@ import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import TextFieldsIcon from '@mui/icons-material/TextFields';
+import { useParams, useNavigate } from 'react-router-dom';
 
-const AddProduct = () => {
+const EditProduct = () => {
+    const { id } = useParams();
+    const navigate = useNavigate();
+
     // Basic form states
     const [image, setImage] = useState(null);
     const [title, setTitle] = useState('');
@@ -75,6 +79,32 @@ const AddProduct = () => {
     const [draggingTextBox, setDraggingTextBox] = useState(null);
     const imageContainerRef = useRef(null);
     const imageRef = useRef(null);
+
+    // Fetch product data on component mount
+    useEffect(() => {
+        const fetchProduct = async () => {
+            try {
+                const response = await fetch(`http://localhost:3001/api/products/${id}`);
+                if (!response.ok) throw new Error('Network response was not ok');
+                const data = await response.json();
+
+                setTitle(data.title);
+                setDescription(data.description);
+                setProductDestination(data.destination);
+                setImage(data.imageUrl);
+                setHotspots(data.hotspots || []);
+                setLines(data.lines || []);
+                setTextBoxes(data.textBoxes || []);
+            } catch (error) {
+                console.error('Error fetching product:', error);
+                setSnackbarMessage('Error loading product data');
+                setSnackbarSeverity('error');
+                setSnackbarOpen(true);
+            }
+        };
+
+        fetchProduct();
+    }, [id]);
 
     // Handle image load to get dimensions and container size
     useEffect(() => {
@@ -371,36 +401,8 @@ const AddProduct = () => {
         setTextBoxes(textBoxes.filter(t => t.id !== id));
     };
 
-    const checkForDuplicateTitle = async () => {
-        try {
-            const response = await fetch(`http://localhost:3001/api/products/check-title?title=${encodeURIComponent(title)}`);
-            if (!response.ok) throw new Error('Network response was not ok');
-            const data = await response.json();
-            return data.exists;
-        } catch (error) {
-            console.error('Error checking duplicate title:', error);
-            return false;
-        }
-    };
-
     const handleSubmit = async () => {
-        try {
-            // Check for duplicate title
-            const isDuplicate = await checkForDuplicateTitle();
-            if (isDuplicate) {
-                setSnackbarMessage('A product with this title already exists!');
-                setSnackbarSeverity('error');
-                setSnackbarOpen(true);
-                return;
-            }
-
-            setConfirmDialogOpen(true);
-        } catch (error) {
-            console.error('Error:', error);
-            setSnackbarMessage('Error checking for duplicate title');
-            setSnackbarSeverity('error');
-            setSnackbarOpen(true);
-        }
+        setConfirmDialogOpen(true);
     };
 
     const confirmSubmit = async () => {
@@ -419,8 +421,8 @@ const AddProduct = () => {
                 formData.append('image', fileInput.files[0]);
             }
 
-            const response = await fetch('http://localhost:3001/api/products', {
-                method: 'POST',
+            const response = await fetch(`http://localhost:3001/api/products/${id}`, {
+                method: 'PUT',
                 body: formData,
             });
 
@@ -432,21 +434,15 @@ const AddProduct = () => {
             const data = await response.json();
             console.log('Success:', data);
 
-            setSnackbarMessage('Product added successfully!');
+            setSnackbarMessage('Product updated successfully!');
             setSnackbarSeverity('success');
             setSnackbarOpen(true);
 
-            // Reset form
-            setImage(null);
-            setTitle('');
-            setDescription('');
-            setProductDestination('');
-            setHotspots([]);
-            setLines([]);
-            setTextBoxes([]);
+            // Navigate back after successful update
+            navigate(-1);
         } catch (error) {
             console.error('Error:', error);
-            setSnackbarMessage(error.message || 'Error adding product');
+            setSnackbarMessage(error.message || 'Error updating product');
             setSnackbarSeverity('error');
             setSnackbarOpen(true);
         }
@@ -466,7 +462,7 @@ const AddProduct = () => {
     return (
         <Box sx={{ maxWidth: 800, margin: 'auto', padding: 5 }}>
             <Typography variant="h3" component="h1" gutterBottom sx={{ textAlign: 'center', fontWeight: 'bold', fontSize: '1.8rem', mb: 3 }}>
-                Add Product
+                Edit Product
             </Typography>
 
             {/* Product Destination */}
@@ -571,9 +567,12 @@ const AddProduct = () => {
                 onClick={() => document.getElementById('image-upload').click()}
             >
                 {image ? (
-                    <Typography variant="body2" color="text.secondary">
-                        Click to change image
-                    </Typography>
+                    <>
+                        <img src={image} alt="Current" style={{ maxWidth: '100%', maxHeight: 200, marginBottom: 10 }} />
+                        <Typography variant="body2" color="text.secondary">
+                            Click to change image
+                        </Typography>
+                    </>
                 ) : (
                     <>
                         <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
@@ -1075,15 +1074,7 @@ const AddProduct = () => {
                             backgroundColor: 'rgba(34, 80, 149, 0.04)'
                         }
                     }}
-                    onClick={() => {
-                        setImage(null);
-                        setTitle('');
-                        setDescription('');
-                        setProductDestination('');
-                        setHotspots([]);
-                        setLines([]);
-                        setTextBoxes([]);
-                    }}
+                    onClick={() => navigate(-1)}
                 >
                     Cancel
                 </Button>
@@ -1098,7 +1089,7 @@ const AddProduct = () => {
                         },
                     }}
                 >
-                    Confirm
+                    Save Changes
                 </Button>
             </Box>
 
@@ -1109,9 +1100,9 @@ const AddProduct = () => {
                 maxWidth="sm"
                 fullWidth
             >
-                <DialogTitle>Confirm Submission</DialogTitle>
+                <DialogTitle>Confirm Update</DialogTitle>
                 <DialogContent>
-                    <Typography>Are you sure you want to submit this product?</Typography>
+                    <Typography>Are you sure you want to update this product?</Typography>
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => setConfirmDialogOpen(false)}>Cancel</Button>
@@ -1178,8 +1169,8 @@ const AddProduct = () => {
                     />
                     <TextField
                         label="Quantity"
-                        type="number"
                         fullWidth
+                        type="number"
                         variant="outlined"
                         value={hotspotData.quantity}
                         onChange={(e) => setHotspotData({ ...hotspotData, quantity: parseInt(e.target.value) || 1 })}
@@ -1251,8 +1242,8 @@ const AddProduct = () => {
                     />
                     <TextField
                         label="Quantity"
-                        type="number"
                         fullWidth
+                        type="number"
                         variant="outlined"
                         value={textBoxData.quantity}
                         onChange={(e) => setTextBoxData({ ...textBoxData, quantity: parseInt(e.target.value) || 1 })}
@@ -1287,4 +1278,4 @@ const AddProduct = () => {
     );
 };
 
-export default AddProduct;
+export default EditProduct;

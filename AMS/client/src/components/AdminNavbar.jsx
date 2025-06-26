@@ -1,8 +1,8 @@
 import React, { useState } from 'react';
 import { styled } from '@mui/material/styles';
 import {
-  Search as SearchIcon, 
-  ShoppingCartOutlined as ShoppingCartIcon, 
+  Search as SearchIcon,
+  ShoppingCartOutlined as ShoppingCartIcon,
   PersonOutline as PersonIcon,
   Menu as MenuIcon,
   Home as HomeIcon,
@@ -17,11 +17,11 @@ import {
   ExpandLess as ExpandLessIcon
 } from '@mui/icons-material';
 import {
-  AppBar, 
-  Toolbar, 
-  InputBase, 
-  IconButton, 
-  Box, 
+  AppBar,
+  Toolbar,
+  InputBase,
+  IconButton,
+  Box,
   Button,
   Menu,
   MenuItem,
@@ -137,8 +137,8 @@ const Navbar = () => {
 
   const productMenuItems = [
     { name: 'Add Products', path: '/admin/products/add', icon: <AddIcon /> },
-    { name: 'Edit Products', path: '/admin/products/edit', icon: <EditIcon /> },
-    { name: 'Delete Products', path: '/admin/products/delete', icon: <DeleteIcon /> },
+    { name: 'Edit Products', path: '/admin/products/edit/:id', icon: <EditIcon /> },
+    { name: 'Delete Products', path: '/admin/products/delete/:id', icon: <DeleteIcon /> },
   ];
 
   return (
@@ -322,9 +322,9 @@ const Navbar = () => {
                 <ListItemText primary={item.name} />
               </MenuItem>
             ))}
-            
+
             {/* Products Menu Item with Dropdown */}
-            <MenuItem 
+            <MenuItem
               onMouseEnter={handleProductsMenuOpen}
               onMouseLeave={handleProductsMenuClose}
               sx={{
@@ -338,10 +338,10 @@ const Navbar = () => {
               <ListItemText primary="Products" />
               {productsMenuOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
             </MenuItem>
-            
-            <Collapse 
-              in={productsMenuOpen} 
-              timeout="auto" 
+
+            <Collapse
+              in={productsMenuOpen}
+              timeout="auto"
               unmountOnExit
               onMouseEnter={handleProductsMenuOpen}
               onMouseLeave={handleProductsMenuClose}
