@@ -78,8 +78,9 @@ function MainLayout() {
           <Route path="/boschproducts" element={<BoschProducts />} />
 
           <Route path="/account/login" element={<Login />} />
-          <Route path="/account/forgot-password" element={<ForgotPassword />} />
           <Route path="/account/reset-password/:token" element={<ResetPassword />} />
+          <Route path="/account/forgot-password" element={<ForgotPassword />} />
+
 
           {/* Admin Routes */}
           <Route path="/admin/home" element={<AdminHome />} />
