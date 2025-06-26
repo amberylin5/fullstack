@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Box, Button, Typography, Paper, Stack } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
-import '../styles/PageLayout.css';
+
 
 const DeleteAccount = () => {
   const { id } = useParams();

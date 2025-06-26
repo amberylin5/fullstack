@@ -9,7 +9,7 @@ import {
 } from '@mui/material';
 import { Edit, Delete } from '@mui/icons-material';
 import { useNavigate } from 'react-router-dom';
-import '../styles/PageLayout.css'; // 👈 Import your page styles
+
 
 const AccountsList = () => {
   const [accounts, setAccounts] = useState([]);

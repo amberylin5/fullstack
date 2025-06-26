@@ -9,7 +9,7 @@ import {
   Stack,
 } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
-import '../styles/PageLayout.css';
+
 
 const EditAccount = () => {
   const { id } = useParams();
