@@ -7,6 +7,7 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@mui/material": "^7.1.2",
+    "axios": "^1.10.0",
     "bcrypt": "^6.0.0",
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
@@ -15,8 +16,8 @@
     "sequelize": "^6.37.7"
   },
   "scripts": {
-  "start": "concurrently \"npm run server\" \"npm run client\"",
-  "server": "cd AMS/server && npm start",
-  "client": "cd AMS/client && npm start"
-}
+    "start": "concurrently \"npm run server\" \"npm run client\"",
+    "server": "cd AMS/server && npm start",
+    "client": "cd AMS/client && npm start"
+  }
 }

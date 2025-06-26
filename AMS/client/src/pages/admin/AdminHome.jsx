@@ -1,129 +1,225 @@
 import React, { useState } from 'react';
-import { Box, TextField, Button, Typography, Paper, Grid } from '@mui/material';
+import {
+  Box, Typography, Button, IconButton, Tooltip
+} from '@mui/material';
+import { styled } from '@mui/material/styles';
+import { Link } from 'react-router-dom';
+import EditIcon from '@mui/icons-material/Edit';
+import CheckIcon from '@mui/icons-material/Check';
+
+const BrandCircle = styled(Box)(({ theme }) => ({
+  width: 220,
+  height: 220,
+  borderRadius: '50%',
+  display: 'flex',
+  alignItems: 'center',
+  justifyContent: 'center',
+  backgroundColor: 'white',
+  boxShadow: '0 6px 12px rgba(0, 0, 0, 0.2)',
+  margin: theme.spacing(8),
+  overflow: 'hidden',
+  border: '0.5px solid #959595',
+  '&:hover': {
+    transform: 'scale(1.05)',
+    transition: 'transform 0.3s ease',
+  },
+  '& img': {
+    objectFit: 'contain',
+  },
+}));
+
+const BrandsContainer = styled(Box)(({ theme }) => ({
+  display: 'flex',
+  flexWrap: 'wrap',
+  justifyContent: 'center',
+  marginTop: theme.spacing(7),
+  marginBottom: theme.spacing(6),
+}));
+
+const EditableText = ({ children, isEditing, onClick, className, ...props }) => (
+  <Box
+    onClick={isEditing ? onClick : undefined}
+    sx={isEditing ? {
+      position: 'relative',
+      border: '2px dashed',
+      borderColor: 'primary.main',
+      borderRadius: 1,
+      p: 1,
+      cursor: 'pointer',
+      '&:hover': {
+        backgroundColor: 'rgba(0, 0, 0, 0.04)'
+      }
+    } : {}}
+    className={className}
+    {...props}
+  >
+    {children}
+    {isEditing && (
+      <EditIcon 
+        sx={{ 
+          position: 'absolute', 
+          top: 4, 
+          right: 4, 
+          fontSize: 16,
+          color: 'primary.main'
+        }} 
+      />
+    )}
+  </Box>
+);
 
 const AdminHome = () => {
-  const [homeContent, setHomeContent] = useState({
-    title: 'Welcome to Our Store',
-    subtitle: 'Your one-stop shop for quality products',
-    description: 'We provide the best products with excellent service and support.',
-    featuredText: 'Featured Products and Services'
+  const [isEditing, setIsEditing] = useState(false);
+  const [content, setContent] = useState({
+    title: 'Where Quality Parts Meet Outstanding Service.',
+    description: 'Your trusted partner for quality automotive parts and accessories.',
+    featuredText: 'Welcome to AMS',
+    aboutText: 'AMS has been serving customers with top-quality automotive parts for years. We pride ourselves on offering a wide range of parts for multiple brands while providing excellent customer service.'
   });
 
-  const handleInputChange = (field, value) => {
-    setHomeContent(prev => ({
-      ...prev,
-      [field]: value
-    }));
+  const toggleEditing = () => {
+    setIsEditing(!isEditing);
   };
 
-  const handleSave = () => {
-    // Here you would typically save to database or context
-    console.log('Saving home content:', homeContent);
-    alert('Home page content saved successfully!');
+  const handleTextClick = (field) => {
+    if (isEditing) {
+      const newText = prompt('Edit text:', content[field]);
+      if (newText !== null) {
+        setContent(prev => ({ ...prev, [field]: newText }));
+      }
+    }
   };
 
-  const handleReset = () => {
-    setHomeContent({
-      title: 'Welcome to Our Store',
-      subtitle: 'Your one-stop shop for quality products',
-      description: 'We provide the best products with excellent service and support.',
-      featuredText: 'Featured Products and Services'
-    });
-  };
+  const brands = [
+    { name: 'Yamaha', logo: '/Yamaha_Logo.png', size: '85%' },
+    { name: 'Honda', logo: '/Honda_Logo.png', size: '65%' },
+    { name: 'Bosch', logo: '/Bosch_Logo.png', size: '100%' },
+  ];
 
   return (
-    <Box sx={{ p: 3 }}>
-      <Typography variant="h4" gutterBottom color="primary">
-        Edit Home Page Content
-      </Typography>
-      
-      {/* Preview Section */}
-      <Paper sx={{ p: 3, mb: 3, backgroundColor: '#f5f5f5' }}>
-        <Typography variant="h6" gutterBottom color="secondary">
-          📱 Live Preview:
-        </Typography>
-        <Typography variant="h4" gutterBottom>{homeContent.title}</Typography>
-        <Typography variant="h5" color="text.secondary" gutterBottom>
-          {homeContent.subtitle}
-        </Typography>
-        <Typography variant="body1" paragraph>
-          {homeContent.description}
-        </Typography>
-        <Typography variant="h6" color="primary">
-          {homeContent.featuredText}
-        </Typography>
-      </Paper>
+    <>
+      {/* Floating Edit Toggle Button */}
+      <Tooltip title={isEditing ? "Save changes" : "Edit content"}>
+        <IconButton
+          color={isEditing ? "success" : "primary"}
+          onClick={toggleEditing}
+          sx={{
+            position: 'fixed',
+            bottom: 24,
+            right: 24,
+            backgroundColor: isEditing ? 'rgba(46, 125, 50, 0.2)' : 'rgba(25, 118, 210, 0.2)',
+            '&:hover': {
+              backgroundColor: isEditing ? 'rgba(46, 125, 50, 0.3)' : 'rgba(25, 118, 210, 0.3)',
+            }
+          }}
+        >
+          {isEditing ? <CheckIcon /> : <EditIcon />}
+        </IconButton>
+      </Tooltip>
 
-      {/* Edit Form */}
-      <Paper sx={{ p: 3 }}>
-        <Typography variant="h6" gutterBottom>
-          ✏️ Edit Content:
-        </Typography>
-        
-        <Grid container spacing={3}>
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              label="Main Title"
-              value={homeContent.title}
-              onChange={(e) => handleInputChange('title', e.target.value)}
-              variant="outlined"
-            />
-          </Grid>
-          
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              label="Subtitle"
-              value={homeContent.subtitle}
-              onChange={(e) => handleInputChange('subtitle', e.target.value)}
-              variant="outlined"
-            />
-          </Grid>
-          
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              multiline
-              rows={4}
-              label="Description"
-              value={homeContent.description}
-              onChange={(e) => handleInputChange('description', e.target.value)}
-              variant="outlined"
-            />
-          </Grid>
-          
-          <Grid item xs={12}>
-            <TextField
-              fullWidth
-              label="Featured Section Text"
-              value={homeContent.featuredText}
-              onChange={(e) => handleInputChange('featuredText', e.target.value)}
-              variant="outlined"
-            />
-          </Grid>
-        </Grid>
-        
-        <Box sx={{ mt: 3, display: 'flex', gap: 2 }}>
-          <Button 
-            variant="contained" 
-            color="primary" 
-            onClick={handleSave}
-            size="large"
+      {/* Video Background Section */}
+      <Box sx={{ position: 'relative', height: '80vh', overflow: 'hidden' }}>
+        <video 
+          autoPlay 
+          loop 
+          muted 
+          playsInline 
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            width: '100%',
+            height: '100%',
+            objectFit: 'cover',
+            zIndex: -1
+          }}
+        >
+          <source src="/video.mp4" type="video/mp4" />
+        </video>
+
+        <Box sx={{ 
+          position: 'relative', 
+          zIndex: 1, 
+          height: '100%', 
+          display: 'flex', 
+          flexDirection: 'column', 
+          justifyContent: 'center', 
+          alignItems: 'center', 
+          color: 'white',
+          textAlign: 'center',
+          px: 2
+        }}>
+          <EditableText 
+            isEditing={isEditing} 
+            onClick={() => handleTextClick('title')}
           >
-            💾 Save Changes
-          </Button>
-          <Button 
-            variant="outlined" 
-            color="secondary" 
-            onClick={handleReset}
-            size="large"
-          >
-            🔄 Reset
-          </Button>
+            <Typography variant="h3" sx={{ fontWeight: 'bold', mb: 2 }}>
+              {content.title}
+            </Typography>
+          </EditableText>
+          <Link to="/ourproducts" style={{ textDecoration: 'none' }}>
+            <Button variant="contained" sx={{ backgroundColor: 'red', color: 'white', fontWeight: 'bold' }}>
+              SHOP NOW
+            </Button>
+          </Link>
         </Box>
-      </Paper>
-    </Box>
+      </Box>
+
+      {/* Welcome Section - Now with red underline */}
+      <Box sx={{ p: 4 }}>
+        <EditableText 
+          isEditing={isEditing} 
+          onClick={() => handleTextClick('featuredText')}
+          className="page-title" // This applies the red underline from your CSS
+        >
+          <Typography variant="h4" component="h1" sx={{ mb: 2 }}>
+            {content.featuredText}
+          </Typography>
+        </EditableText>
+        <EditableText 
+          isEditing={isEditing} 
+          onClick={() => handleTextClick('description')}
+          className="body" // This applies your body text styling
+        >
+          <Typography variant="body1">
+            {content.description}
+          </Typography>
+        </EditableText>
+      </Box>
+
+      {/* About Us Section */}
+      <Box sx={{ backgroundColor: '#f0f0f0', p: 3, mx: 'auto', my: 4, width: '60%', borderRadius: 2 }}>
+        <Typography variant="h5" sx={{ fontWeight: 'bold', mb: 1 }}>
+          About Us
+        </Typography>
+        <EditableText 
+          isEditing={isEditing} 
+          onClick={() => handleTextClick('aboutText')}
+          className="body"
+        >
+          <Typography variant="body1">
+            {content.aboutText}
+          </Typography>
+        </EditableText>
+      </Box>
+
+      {/* Brand Circles */}
+      <BrandsContainer>
+        {brands.map((brand) => (
+          <BrandCircle key={brand.name}>
+            <img
+              src={brand.logo}
+              alt={brand.name}
+              style={{ width: brand.size, height: brand.size }}
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = '/placeholder-logo.png';
+              }}
+            />
+          </BrandCircle>
+        ))}
+      </BrandsContainer>
+    </>
   );
 };
 
