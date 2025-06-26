@@ -1,11 +1,13 @@
-import React, { useState } from 'react';
-import {
-  Box, Typography, Button, IconButton, Tooltip
+import React, { useState, useEffect } from 'react';
+import axios from 'axios';
+import {Box,Typography,Button,IconButton,Tooltip,CircularProgress,Alert
 } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { Link } from 'react-router-dom';
 import EditIcon from '@mui/icons-material/Edit';
 import CheckIcon from '@mui/icons-material/Check';
+
+const API_BASE = 'http://localhost:3001';
 
 const BrandCircle = styled(Box)(({ theme }) => ({
   width: 220,
@@ -77,7 +79,51 @@ const AdminHome = () => {
     aboutText: 'AMS has been serving customers with top-quality automotive parts for years. We pride ourselves on offering a wide range of parts for multiple brands while providing excellent customer service.'
   });
 
-  const toggleEditing = () => {
+  const [isLoading, setIsLoading] = useState(true);
+  const [error, setError] = useState(null);
+  const [saveSuccess, setSaveSuccess] = useState(false);
+
+  // ✅ Move this outside useEffect so it can be reused
+  const insertDefaultContent = async () => {
+    try {
+      await axios.post('/api/website-content', {
+        title: 'Where Quality Parts Meet Outstanding Service.',
+        subtitle: '',
+        description: 'Your trusted partner for quality automotive parts and accessories.',
+        featuredText: 'Welcome to AMS'
+      });
+      console.log('✅ Default content inserted');
+    } catch (err) {
+      console.error('Insert failed (possibly already exists)', err.message);
+    }
+  };
+
+  // Fetch content from database on component mount
+  useEffect(() => {
+    const fetchData = async () => {
+      try {
+        const response = await axios.get(`${API_BASE}/api/website-content`);
+        setContent(response.data);
+      } catch (err) {
+        console.error("API Error:", err);
+        setError("Failed to load content");
+      } finally {
+        setIsLoading(false);
+      }
+    };
+    fetchData();
+  }, []);
+
+  const toggleEditing = async () => {
+    if (isEditing) {
+      try {
+        await axios.put(`${API_BASE}/api/website-content`, content);
+        setSaveSuccess(true);
+        setTimeout(() => setSaveSuccess(false), 3000);
+      } catch (err) {
+        setError("Failed to save: " + err.message);
+      }
+    }
     setIsEditing(!isEditing);
   };
 
@@ -96,8 +142,41 @@ const AdminHome = () => {
     { name: 'Bosch', logo: '/Bosch_Logo.png', size: '100%' },
   ];
 
+  if (isLoading) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', height: '100vh' }}>
+        <CircularProgress />
+      </Box>
+    );
+  }
+
+  if (error) {
+    return (
+      <Box sx={{ p: 4 }}>
+        <Alert severity="error">{error}</Alert>
+      </Box>
+    );
+  }
+
   return (
     <>
+
+      {/* Success message */}
+      {saveSuccess && (
+        <Alert 
+          severity="success" 
+          sx={{ 
+            position: 'fixed', 
+            top: 16, 
+            right: 16, 
+            zIndex: 9999,
+            boxShadow: 3
+          }}
+        >
+          Changes saved successfully!
+        </Alert>
+      )}
+
       {/* Floating Edit Toggle Button */}
       <Tooltip title={isEditing ? "Save changes" : "Edit content"}>
         <IconButton
