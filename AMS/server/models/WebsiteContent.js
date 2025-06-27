@@ -29,6 +29,17 @@ module.exports = (sequelize, DataTypes) => {
     aboutText: {
       type: DataTypes.TEXT,
       allowNull: true
+    },
+
+    missionText: {
+      type: DataTypes.TEXT,
+      allowNull: true
+    },
+
+    page: {
+      type: DataTypes.STRING,
+      allowNull: false,
+      unique: true 
     }
   }, {
     tableName: 'website_content',

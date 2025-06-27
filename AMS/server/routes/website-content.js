@@ -23,4 +23,22 @@ router.put('/', async (req, res) => {
   }
 });
 
+// POST /api/website-content
+router.post('/', async (req, res) => {
+  try {
+    const { page, title, subtitle, description, featuredText, aboutText } = req.body;
+
+    const existing = await WebsiteContent.findOne({ where: { page } });
+    if (existing) {
+      return res.status(400).json({ error: 'Content for this page already exists.' });
+    }
+
+    const newContent = await WebsiteContent.create({ page, title, subtitle, description, featuredText, aboutText });
+    res.status(201).json(newContent);
+  } catch (err) {
+    console.error('Error creating content:', err);
+    res.status(500).json({ error: 'Failed to create content' });
+  }
+});
+
 module.exports = router;

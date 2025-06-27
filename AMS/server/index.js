@@ -33,19 +33,35 @@ const websiteContentRouter = require('./routes/website-content');
 app.use('/api/website-content', websiteContentRouter);
 
 async function initializeDefaultContent() {
-  const existing = await WebsiteContent.findByPk(1);
-  if (!existing) {
-    await WebsiteContent.create({
-      id: 1,
+  const defaults = [
+    {
+      page: 'home',
       title: 'Where Quality Parts Meet Outstanding Service.',
       subtitle: '',
       description: 'Your trusted partner for quality automotive parts and accessories.',
       featuredText: 'Welcome to AMS',
-      aboutText: 'AMS has been serving customers with top-quality automotive parts for years. We pride ourselves on offering a wide range of parts for multiple brands while providing excellent customer service.'
-    });
-    console.log('✅ Default website content inserted.');
-  } else {
-    console.log('ℹ️ Default website content already exists.');
+      aboutText: 'AMS has been serving customers with top-quality automotive parts for years. We pride ourselves on offering a wide range of parts for multiple brands while providing excellent customer service.',
+      missionText: '',
+    },
+    {
+      page: 'about',
+      title: 'About AMS',
+      subtitle: '',
+      description: '',
+      featuredText: '',
+      aboutText: 'At Auto Machinery Singapore, we believe in keeping vehicles running at their best with reliable, high-performance parts. Our commitment to quality, affordability, and customer service has made us a trusted name in Singapore’s automotive parts industry.',
+      missionText: 'Our mission is to be Singapore’s go-to source for reliable, competitively priced automotive parts. Whether you are performing routine maintenance or a complete overhaul, we are committed to delivering the right parts at the right time without compromising on quality.',
+    }
+  ];
+
+  for (const entry of defaults) {
+    const existing = await WebsiteContent.findOne({ where: { page: entry.page } });
+    if (!existing) {
+      await WebsiteContent.create(entry);
+      console.log(`✅ Default content inserted for "${entry.page}" page.`);
+    } else {
+      console.log(`ℹ️ Content for "${entry.page}" page already exists.`);
+    }
   }
 }
 

@@ -1,7 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import axios from 'axios';
-import {Box,Typography,Button,IconButton,Tooltip,CircularProgress,Alert
-} from '@mui/material';
+import {Box,Typography,Button,IconButton,Tooltip,CircularProgress,Alert} from '@mui/material';
 import { styled } from '@mui/material/styles';
 import { Link } from 'react-router-dom';
 import EditIcon from '@mui/icons-material/Edit';
@@ -82,21 +81,6 @@ const AdminHome = () => {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
   const [saveSuccess, setSaveSuccess] = useState(false);
-
-  // ✅ Move this outside useEffect so it can be reused
-  const insertDefaultContent = async () => {
-    try {
-      await axios.post('/api/website-content', {
-        title: 'Where Quality Parts Meet Outstanding Service.',
-        subtitle: '',
-        description: 'Your trusted partner for quality automotive parts and accessories.',
-        featuredText: 'Welcome to AMS'
-      });
-      console.log('✅ Default content inserted');
-    } catch (err) {
-      console.error('Insert failed (possibly already exists)', err.message);
-    }
-  };
 
   // Fetch content from database on component mount
   useEffect(() => {
