@@ -36,6 +36,11 @@ module.exports = (sequelize, DataTypes) => {
       allowNull: true
     },
 
+    contact: {
+      type: DataTypes.TEXT,
+      allowNull: true
+    },
+
     page: {
       type: DataTypes.STRING,
       allowNull: false,

@@ -23,7 +23,7 @@ import AddProduct from './pages/admin/AddProduct';
 import EditProduct from './pages/admin/EditProduct';
 import DeleteProduct from './pages/admin/DeleteProduct';
 //import AdminOurPartners from './pages/admin/AdminOurPartners';
-//import AdminContactUs from './pages/admin/AdminContactUs';
+import AdminContactUs from './pages/admin/AdminContactUs';
 //import AdminReviews from './pages/admin/AdminReviews';
 
 // Customer Components
@@ -91,9 +91,9 @@ function MainLayout() {
           <Route path="/admin/accounts/add" element={<AddAccount />} />
           <Route path="/admin/accounts/delete/:id" element={<DeleteAccount />} />
           <Route path="/admin/about" element={<AdminAbout />} />
+          <Route path="/admin/contact" element={<AdminContactUs />} />
           {/*<Route path="/admin/ourproducts" element={<AdminOurProducts />} />
           <Route path="/admin/ourpartners" element={<AdminOurPartners />} />
-          <Route path="/admin/contact" element={<AdminContactUs />} />
           <Route path="/admin/reviews" element={<AdminReviews />} />*/}
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/products/add" element={<AddProduct />} />

@@ -42,6 +42,7 @@ async function initializeDefaultContent() {
       featuredText: 'Welcome to AMS',
       aboutText: 'AMS has been serving customers with top-quality automotive parts for years. We pride ourselves on offering a wide range of parts for multiple brands while providing excellent customer service.',
       missionText: '',
+      contact:'',
     },
     {
       page: 'about',
@@ -51,7 +52,18 @@ async function initializeDefaultContent() {
       featuredText: '',
       aboutText: 'At Auto Machinery Singapore, we believe in keeping vehicles running at their best with reliable, high-performance parts. Our commitment to quality, affordability, and customer service has made us a trusted name in Singapore’s automotive parts industry.',
       missionText: 'Our mission is to be Singapore’s go-to source for reliable, competitively priced automotive parts. Whether you are performing routine maintenance or a complete overhaul, we are committed to delivering the right parts at the right time without compromising on quality.',
-    }
+      contact:'',
+    },
+    {
+    page: 'contact',
+      title: '',
+      subtitle: '',
+      description: '',
+      featuredText: '',
+      aboutText:'',
+      missionText:'',
+      contact:'',
+    },
   ];
 
   for (const entry of defaults) {
