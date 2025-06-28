@@ -60,7 +60,7 @@ const DeleteAccount = () => {
             <Button
               variant="outlined"
               color="inherit"
-              onClick={() => navigate('/admin/accounts')}
+              onClick={() => navigate('/admin/users')}
               sx={{ px: 4 }}
             >
               Cancel
