@@ -17,7 +17,8 @@ import {
     DialogActions,
     IconButton,
     Slider,
-    Divider
+    Divider,
+    InputAdornment
 } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
@@ -34,12 +35,63 @@ const AddProduct = () => {
     // Basic form states
     const [image, setImage] = useState(null);
     const [title, setTitle] = useState('');
-    const [description, setDescription] = useState('');
     const [productDestination, setProductDestination] = useState('');
     const [snackbarOpen, setSnackbarOpen] = useState(false);
     const [snackbarMessage, setSnackbarMessage] = useState('');
     const [snackbarSeverity, setSnackbarSeverity] = useState('success');
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+    const [country, setCountry] = useState('');
+    const countryList = [
+        "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria",
+        "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia",
+        "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia",
+        "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo (Congo-Brazzaville)",
+        "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czechia", "Democratic Republic of the Congo", "Denmark", "Djibouti", "Dominica",
+        "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia",
+        "Fiji", "Finland", "France", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea",
+        "Guinea-Bissau", "Guyana", "Haiti", "Honduras", "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland",
+        "Israel", "Italy", "Jamaica", "Japan", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan", "Laos",
+        "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Madagascar", "Malawi",
+        "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova",
+        "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar (Burma)", "Namibia", "Nauru", "Nepal", "Netherlands",
+        "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", "Norway", "Oman", "Pakistan", "Palau",
+        "Palestine State", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar",
+        "Romania", "Russia", "Rwanda", "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa",
+        "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore",
+        "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Korea", "South Sudan", "Spain", "Sri Lanka",
+        "Sudan", "Suriname", "Sweden", "Switzerland", "Syria", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo",
+        "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates",
+        "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Yemen",
+        "Zambia", "Zimbabwe"
+    ];
+    const [colors, setColors] = useState(['', '']); // For country destination colors
+    const [mainColourImage, setMainColourImage] = useState(null);
+    const [colour1Image, setColour1Image] = useState(null);
+    const [colour2Image, setColour2Image] = useState(null);
+
+    const handleColourImageChange = (e, setter) => {
+        if (e.target.files && e.target.files[0]) {
+            const url = URL.createObjectURL(e.target.files[0]);
+            setter(url);
+        }
+    };
+
+    const handleColourImageDrop = (e, setter) => {
+        e.preventDefault();
+        if (e.dataTransfer.files && e.dataTransfer.files[0]) {
+            const url = URL.createObjectURL(e.dataTransfer.files[0]);
+            setter(url);
+        }
+    };
+
+    const [additionalFields, setAdditionalFields] = useState({
+        displacement: '',
+        year: '',
+        modelCode: '',
+        colorCode: '',
+    });
+
+
 
     // Editor states
     const [hotspots, setHotspots] = useState([]);
@@ -408,11 +460,18 @@ const AddProduct = () => {
         try {
             const formData = new FormData();
             formData.append('title', title);
-            formData.append('description', description);
             formData.append('destination', productDestination);
             formData.append('hotspots', JSON.stringify(hotspots));
             formData.append('lines', JSON.stringify(lines));
             formData.append('textBoxes', JSON.stringify(textBoxes));
+
+            // Add additional fields for Country destination
+            if (productDestination === 'Country') {
+                formData.append('displacement', additionalFields.displacement);
+                formData.append('year', additionalFields.year);
+                formData.append('modelCode', additionalFields.modelCode);
+                formData.append('colors', JSON.stringify(colors.filter(c => c !== '')));
+            }
 
             const fileInput = document.getElementById('image-upload');
             if (fileInput.files[0]) {
@@ -439,11 +498,16 @@ const AddProduct = () => {
             // Reset form
             setImage(null);
             setTitle('');
-            setDescription('');
             setProductDestination('');
             setHotspots([]);
             setLines([]);
             setTextBoxes([]);
+            setColors(['', '']);
+            setAdditionalFields({
+                displacement: '',
+                year: '',
+                modelCode: '',
+            });
         } catch (error) {
             console.error('Error:', error);
             setSnackbarMessage(error.message || 'Error adding product');
@@ -457,11 +521,30 @@ const AddProduct = () => {
         setSnackbarOpen(false);
     };
 
+    const addColorField = () => {
+        setColors([...colors, '']);
+    };
+
+    const removeColorField = (index) => {
+        const newColors = [...colors];
+        newColors.splice(index, 1);
+        setColors(newColors);
+    };
+
+    const handleColorChange = (index, value) => {
+        const newColors = [...colors];
+        newColors[index] = value;
+        setColors(newColors);
+    };
+
     // Calculate scaled dimensions and offsets for proper positioning
     const scaledWidth = (imageSize.width * zoomLevel) / 100;
     const scaledHeight = (imageSize.height * zoomLevel) / 100;
     const offsetX = (containerSize.width - scaledWidth) / 2;
     const offsetY = (containerSize.height - scaledHeight) / 2;
+
+    // Check if image upload should be shown
+    const showImageUpload = !['Displacement', 'Year', 'Model'].includes(productDestination);
 
     return (
         <Box sx={{ maxWidth: 800, margin: 'auto', padding: 5 }}>
@@ -471,7 +554,7 @@ const AddProduct = () => {
 
             {/* Product Destination */}
             <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                Select Product Destination *
+                Select Product Destination
             </Typography>
             <FormControl fullWidth sx={{ mb: 4 }}>
                 <InputLabel id="product-destination-label">Destination</InputLabel>
@@ -479,7 +562,7 @@ const AddProduct = () => {
                     labelId="product-destination-label"
                     id="product-destination"
                     value={productDestination}
-                    label="Destination *"
+                    label="Destination"
                     onChange={(e) => setProductDestination(e.target.value)}
                     required
                     sx={{
@@ -502,15 +585,52 @@ const AddProduct = () => {
                 </Select>
             </FormControl>
 
+            {/* Country Dropdown - only show if destination is Country */}
+            {productDestination === 'Country' && (
+                <>
+                    <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
+                        Country
+                    </Typography>
+                    <FormControl fullWidth sx={{ mb: 4 }}>
+                        <InputLabel id="country-label">Country</InputLabel>
+                        <Select
+                            labelId="country-label"
+                            id="country"
+                            value={country}
+                            label="Country"
+                            onChange={(e) => setCountry(e.target.value)}
+                            required
+                            sx={{
+                                backgroundColor: '#fff',
+                                borderRadius: '3px',
+                                '& .MuiOutlinedInput-notchedOutline': {
+                                    borderColor: '#ccc',
+                                },
+                                '&:hover .MuiOutlinedInput-notchedOutline': {
+                                    borderColor: '#225095',
+                                },
+                            }}
+                        >
+                            {countryList.map((c) => (
+                                <MenuItem key={c} value={c}>{c}</MenuItem>
+                            ))}
+                        </Select>
+                    </FormControl>
+                </>
+            )}
+
             {/* Title */}
             <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                Title *
+                Title 
             </Typography>
             <TextField
                 fullWidth
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
                 required
+                multiline
+                maxRows={3}
+                label="Title"
                 sx={{
                     mb: 4,
                     '& .MuiOutlinedInput-root': {
@@ -525,786 +645,929 @@ const AddProduct = () => {
                 }}
             />
 
-            {/* Conditionally render Description based on productDestination */}
-            {productDestination !== 'Brands We Carry' &&
-                productDestination !== 'Displacement' &&
-                productDestination !== 'Parts Category' &&
-                productDestination !== 'Year' &&
-                productDestination !== 'Model' && (
+            {/* Country-specific fields */}
+            {
+                productDestination === 'Country' && (
                     <>
                         <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                            Description
+                            Additional Information
                         </Typography>
                         <TextField
                             fullWidth
-                            multiline
-                            rows={4}
-                            value={description}
-                            onChange={(e) => setDescription(e.target.value)}
-                            sx={{
-                                mb: 4,
-                                '& .MuiOutlinedInput-root': {
-                                    backgroundColor: '#fff',
-                                    '& fieldset': {
-                                        borderColor: '#ccc',
-                                    },
-                                    '&:hover fieldset': {
-                                        borderColor: '#225095',
-                                    },
-                                },
-                            }}
+                            label="Displacement"
+                            value={additionalFields.displacement}
+                            onChange={(e) => setAdditionalFields({ ...additionalFields, displacement: e.target.value })}
+                            sx={{ mb: 2 }}
                         />
-                    </>
-                )}
+                        <TextField
+                            fullWidth
+                            label="Year"
+                            value={additionalFields.year}
+                            onChange={(e) => setAdditionalFields({ ...additionalFields, year: e.target.value })}
+                            sx={{ mb: 2 }}
+                        />
+                        <TextField
+                            fullWidth
+                            label="Model Code"
+                            value={additionalFields.modelCode}
+                            onChange={(e) => setAdditionalFields({ ...additionalFields, modelCode: e.target.value })}
+                            sx={{ mb: 2 }}
+                        />
+                        <TextField
+                            fullWidth
+                            label="Colour Code"
+                            value={additionalFields.colorCode}
+                            onChange={(e) => setAdditionalFields({ ...additionalFields, colorCode: e.target.value })}
+                            sx={{ mb: 4 }}
+                        />
 
-            {/* Image Upload */}
-            <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                Upload Image
-            </Typography>
-            <Paper
-                variant="outlined"
-                sx={{
-                    p: 2,
-                    mb: 2,
-                    border: '2px dashed #ccc',
-                    textAlign: 'center',
-                    cursor: 'pointer',
-                    backgroundColor: image ? 'transparent' : '#fafafa',
-                    '&:hover': {
-                        backgroundColor: '#f5f5f5',
-                        borderColor: '#225095',
-                    },
-                }}
-                onDragOver={handleDragOver}
-                onDrop={handleDrop}
-                onClick={() => document.getElementById('image-upload').click()}
-            >
-                {image ? (
-                    <Typography variant="body2" color="text.secondary">
-                        Click to change image
-                    </Typography>
-                ) : (
-                    <>
-                        <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
-                        <Typography variant="body1" gutterBottom>
-                            Drag and drop an image here or
-                        </Typography>
-                        <Typography variant="body2" color="text.secondary">
-                            Browse File
-                        </Typography>
-                    </>
-                )}
-                <input
-                    id="image-upload"
-                    type="file"
-                    accept="image/*"
-                    style={{ display: 'none' }}
-                    onChange={handleImageChange}
-                />
-            </Paper>
-
-            {image && (
-                <>
-                    {/* Editor Controls - Only show when Parts Category is selected */}
-                    {productDestination === 'Parts Category' && (
-                        <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+                        {/* Upload Image and Colour Images Row */}
+                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
+                            {/* Main Colour */}
                             <Box>
-                                <Button
-                                    variant={isAddingHotspot ? 'contained' : 'outlined'}
-                                    onClick={() => {
-                                        setIsAddingHotspot(!isAddingHotspot);
-                                        setIsAddingLine(false);
-                                        setIsAddingTextBox(false);
-                                        setCurrentLine(null);
-                                    }}
-                                    sx={{ mr: 1 }}
-                                    startIcon={<FiberManualRecordIcon />}
-                                >
-                                    {isAddingHotspot ? 'Click to Place Hotspot' : 'Add Hotspot'}
-                                </Button>
-                                <Button
-                                    variant={isAddingLine ? 'contained' : 'outlined'}
-                                    onClick={() => {
-                                        setIsAddingLine(!isAddingLine);
-                                        setIsAddingHotspot(false);
-                                        setIsAddingTextBox(false);
-                                    }}
-                                    startIcon={<ArrowRightAltIcon />}
-                                    sx={{ mr: 1 }}
-                                >
-                                    {isAddingLine ? 'Click to Draw Line' : 'Add Line'}
-                                </Button>
-                                <Button
-                                    variant={isAddingTextBox ? 'contained' : 'outlined'}
-                                    onClick={() => {
-                                        setIsAddingTextBox(!isAddingTextBox);
-                                        setIsAddingHotspot(false);
-                                        setIsAddingLine(false);
-                                        setCurrentLine(null);
-                                    }}
-                                    startIcon={<TextFieldsIcon />}
-                                >
-                                    {isAddingTextBox ? 'Click to Place Text Box' : 'Add Text Box'}
-                                </Button>
-                            </Box>
-                            <Box sx={{ width: 150 }}>
-                                <Typography variant="body2" gutterBottom>
-                                    Zoom: {zoomLevel}%
+                                <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
+                                    Upload Colour Images
                                 </Typography>
-                                <Slider
-                                    value={zoomLevel}
-                                    onChange={(e, newValue) => setZoomLevel(newValue)}
-                                    min={25}
-                                    max={200}
-                                    step={25}
-                                />
-                            </Box>
-                        </Box>
-                    )}
-
-                    {/* Image Editor */}
-                    <Box
-                        ref={imageContainerRef}
-                        sx={{
-                            position: 'relative',
-                            border: '1px solid #ccc',
-                            overflow: 'auto',
-                            height: 500,
-                            backgroundColor: 'white',
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center'
-                        }}
-                        onClick={handleImageClick}
-                        onMouseMove={productDestination === 'Parts Category' ? handleImageMouseMove : undefined}
-                        onMouseUp={productDestination === 'Parts Category' ? handleMouseUp : undefined}
-                        onMouseLeave={productDestination === 'Parts Category' ? handleMouseUp : undefined}
-                    >
-                        <div style={{
-                            position: 'relative',
-                            width: `${scaledWidth}px`,
-                            height: `${scaledHeight}px`
-                        }}>
-                            <img
-                                ref={imageRef}
-                                src={image}
-                                alt="Preview"
-                                style={{
-                                    width: '100%',
-                                    height: '100%',
-                                    objectFit: 'contain'
-                                }}
-                            />
-
-                            {/* Render hotspots */}
-                            {productDestination === 'Parts Category' && hotspots.map((hotspot) => (
-                                <Box
-                                    key={hotspot.id}
+                                <Typography variant="subtitle1" sx={{ fontWeight: 400, fontSize: '1rem', mb: 1 }}>
+                                    Main Colour
+                                </Typography>
+                                <Paper
+                                    variant="outlined"
                                     sx={{
-                                        position: 'absolute',
-                                        left: `${hotspot.x}%`,
-                                        top: `${hotspot.y}%`,
-                                        transform: 'translate(-50%, -50%)',
-                                        width: 30,
-                                        height: 30,
-                                        borderRadius: '50%',
+                                        p: 2,
+                                        mb: 2,
+                                        border: '2px dashed #ccc',
+                                        textAlign: 'center',
+                                        cursor: 'pointer',
+                                        backgroundColor: mainColourImage ? 'transparent' : '#fafafa',
+                                        minHeight: 150,
                                         display: 'flex',
-                                        alignItems: 'center',
+                                        flexDirection: 'column',
                                         justifyContent: 'center',
-                                        cursor: 'move',
-                                        backgroundColor: hotspot.style.backgroundColor,
-                                        color: hotspot.style.color,
-                                        fontWeight: 'bold',
-                                        '&:hover': {
-                                            transform: 'translate(-50%, -50%) scale(1.2)'
-                                        }
+                                        alignItems: 'center',
+                                        transition: 'min-height 0.2s',
+                                        minWidth: 0,
+                                        ...(mainColourImage && { minHeight: 400 }), // expand when image is present
                                     }}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleHotspotEdit(hotspot);
-                                    }}
-                                    onMouseDown={(e) => startDraggingHotspot(hotspot, e)}
+                                    onDragOver={handleDragOver}
+                                    onDrop={e => handleColourImageDrop(e, setMainColourImage)}
+                                    onClick={() => document.getElementById('main-colour-upload').click()}
                                 >
-                                    {hotspot.number}
-                                </Box>
-                            ))}
-
-                            {/* Render lines */}
-                            {productDestination === 'Parts Category' && lines.map((line) => (
-                                <svg
-                                    key={line.id}
-                                    style={{
-                                        position: 'absolute',
-                                        top: 0,
-                                        left: 0,
-                                        width: '100%',
-                                        height: '100%',
-                                        pointerEvents: 'none'
-                                    }}
-                                >
-                                    <line
-                                        x1={`${line.startX}%`}
-                                        y1={`${line.startY}%`}
-                                        x2={`${line.endX}%`}
-                                        y2={`${line.endY}%`}
-                                        stroke={line.color || '#E21E27'}
-                                        strokeWidth="2"
-                                        pointerEvents="visibleStroke"
-                                        onMouseDown={(e) => startDraggingLine(line, e)}
-                                        style={{ cursor: 'move' }}
-                                    />
-                                    <foreignObject
-                                        x={`${(line.startX + line.endX) / 2 - 1}%`}
-                                        y={`${(line.startY + line.endY) / 2 - 1}%`}
-                                        width="20"
-                                        height="20"
-                                        style={{ pointerEvents: 'all' }}
-                                    >
-                                        <Box
-                                            sx={{
-                                                width: 20,
-                                                height: 20,
-                                                backgroundColor: 'white',
-                                                borderRadius: '50%',
-                                                display: 'flex',
-                                                alignItems: 'center',
-                                                justifyContent: 'center',
-                                                cursor: 'pointer',
-                                                border: '1px solid #E21E27'
+                                    {mainColourImage ? (
+                                        <img
+                                            src={mainColourImage}
+                                            alt="Main Colour"
+                                            style={{
+                                                width: '100%',
+                                                height: '380px',
+                                                objectFit: 'contain',
+                                                margin: '0 auto 8px auto'
                                             }}
-                                            onClick={(e) => {
-                                                e.stopPropagation();
-                                                handleLineDelete(line.id);
-                                            }}
-                                        >
-                                            <DeleteIcon sx={{ fontSize: 14, color: '#E21E27' }} />
-                                        </Box>
-                                    </foreignObject>
-                                </svg>
-                            ))}
-
-                            {/* Render text boxes */}
-                            {productDestination === 'Parts Category' && textBoxes.map((textBox) => (
-                                <Box
-                                    key={textBox.id}
-                                    sx={{
-                                        position: 'absolute',
-                                        left: `${textBox.x}%`,
-                                        top: `${textBox.y}%`,
-                                        width: '280px',
-                                        border: '1px solid #e0e0e0',
-                                        borderRadius: '8px',
-                                        padding: '16px',
-                                        backgroundColor: '#f9f9f9',
-                                        zIndex: 2,
-                                        boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                                        '&::before': {
-                                            content: '""',
-                                            position: 'absolute',
-                                            top: '50%',
-                                            left: '-10px',
-                                            width: '0',
-                                            height: '0',
-                                            borderTop: '10px solid transparent',
-                                            borderBottom: '10px solid transparent',
-                                            borderRight: '10px solid #e0e0e0',
-                                            transform: 'translateY(-50%)'
-                                        },
-                                        '&::after': {
-                                            content: '""',
-                                            position: 'absolute',
-                                            top: '50%',
-                                            left: '-9px',
-                                            width: '0',
-                                            height: '0',
-                                            borderTop: '10px solid transparent',
-                                            borderBottom: '10px solid transparent',
-                                            borderRight: '10px solid #f9f9f9',
-                                            transform: 'translateY(-50%)'
-                                        },
-                                        cursor: 'move',
-                                        '&:hover': {
-                                            boxShadow: '0 2px 12px rgba(0,0,0,0.15)'
-                                        }
-                                    }}
-                                    onMouseDown={(e) => startDraggingTextBox(textBox, e)}
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        handleTextBoxEdit(textBox);
-                                    }}
-                                >
-                                    <Typography variant="h6" sx={{
-                                        fontWeight: 'bold',
-                                        mb: 1,
-                                        fontSize: '1rem',
-                                        color: '#000000'
-                                    }}>
-                                        {textBox.partName}
-                                    </Typography>
-                                    <Typography variant="body2" sx={{
-                                        mb: 1,
-                                        fontSize: '0.9rem',
-                                        color: '#555'
-                                    }}>
-                                        {textBox.partNumber}
-                                    </Typography>
-                                    {textBox.price && (
+                                        />
+                                    ) : (
                                         <>
-                                            <Typography variant="h6" sx={{
-                                                fontWeight: 'bold',
-                                                mb: 1,
-                                                fontSize: '1.1rem',
-                                                color: '#E21E27'
-                                            }}>
-                                                ${textBox.price}
+                                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
+                                                <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
+                                            </Box>
+                                            <Typography variant="body1" gutterBottom>
+                                                Drag and drop an image here or
                                             </Typography>
-                                            <Typography variant="body2" sx={{
-                                                color: '#666',
-                                                mb: 2,
-                                                fontSize: '0.8rem'
-                                            }}>
-                                                Unit Price Ind. Tax
+                                            <Typography variant="body2" color="text.secondary">
+                                                Browse File
                                             </Typography>
                                         </>
                                     )}
-                                    <Box sx={{
+                                    <input
+                                        id="main-colour-upload"
+                                        type="file"
+                                        accept="image/*"
+                                        style={{ display: 'none' }}
+                                        onChange={e => handleColourImageChange(e, setMainColourImage)}
+                                    />
+                                </Paper>
+                            </Box>
+
+                            {/* Colour 1 (Optional) */}
+                            <Box>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 400, fontSize: '1rem', mb: 1 }}>
+                                    Colour 1 (Optional)
+                                </Typography>
+                                <Paper
+                                    variant="outlined"
+                                    sx={{
+                                        p: 2,
+                                        mb: 2,
+                                        border: '2px dashed #ccc',
+                                        textAlign: 'center',
+                                        cursor: 'pointer',
+                                        backgroundColor: colour1Image ? 'transparent' : '#fafafa',
+                                        minHeight: 150,
                                         display: 'flex',
+                                        flexDirection: 'column',
+                                        justifyContent: 'center',
                                         alignItems: 'center',
-                                        gap: '16px'
-                                    }}>
+                                        transition: 'min-height 0.2s',
+                                        minWidth: 0,
+                                        ...(colour1Image && { minHeight: 400 }),
+                                    }}
+                                    onDragOver={handleDragOver}
+                                    onDrop={e => handleColourImageDrop(e, setColour1Image)}
+                                    onClick={() => document.getElementById('colour1-upload').click()}
+                                >
+                                    {colour1Image ? (
+                                        <img
+                                            src={colour1Image}
+                                            alt="Colour 1"
+                                            style={{
+                                                width: '100%',
+                                                height: '380px',
+                                                objectFit: 'contain',
+                                                margin: '0 auto 8px auto'
+                                            }}
+                                        />
+                                    ) : (
+                                        <>
+                                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
+                                                <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
+                                            </Box>
+                                            <Typography variant="body1" gutterBottom>
+                                                Drag and drop an image here or
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary">
+                                                Browse File
+                                            </Typography>
+                                        </>
+                                    )}
+                                    <input
+                                        id="colour1-upload"
+                                        type="file"
+                                        accept="image/*"
+                                        style={{ display: 'none' }}
+                                        onChange={e => handleColourImageChange(e, setColour1Image)}
+                                    />
+                                </Paper>
+                            </Box>
+
+                            {/* Colour 2 (Optional) */}
+                            <Box>
+                                <Typography variant="subtitle1" sx={{ fontWeight: 400, fontSize: '1rem', mb: 1 }}>
+                                    Colour 2 (Optional)
+                                </Typography>
+                                <Paper
+                                    variant="outlined"
+                                    sx={{
+                                        p: 2,
+                                        mb: 2,
+                                        border: '2px dashed #ccc',
+                                        textAlign: 'center',
+                                        cursor: 'pointer',
+                                        backgroundColor: colour2Image ? 'transparent' : '#fafafa',
+                                        minHeight: 150,
+                                        display: 'flex',
+                                        flexDirection: 'column',
+                                        justifyContent: 'center',
+                                        alignItems: 'center',
+                                        transition: 'min-height 0.2s',
+                                        minWidth: 0,
+                                        ...(colour2Image && { minHeight: 400 }),
+                                    }}
+                                    onDragOver={handleDragOver}
+                                    onDrop={e => handleColourImageDrop(e, setColour2Image)}
+                                    onClick={() => document.getElementById('colour2-upload').click()}
+                                >
+                                    {colour2Image ? (
+                                        <img
+                                            src={colour2Image}
+                                            alt="Colour 2"
+                                            style={{
+                                                width: '100%',
+                                                height: '380px',
+                                                objectFit: 'contain',
+                                                margin: '0 auto 8px auto'
+                                            }}
+                                        />
+                                    ) : (
+                                        <>
+                                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
+                                                <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
+                                            </Box>
+                                            <Typography variant="body1" gutterBottom>
+                                                Drag and drop an image here or
+                                            </Typography>
+                                            <Typography variant="body2" color="text.secondary">
+                                                Browse File
+                                            </Typography>
+                                        </>
+                                    )}
+                                    <input
+                                        id="colour2-upload"
+                                        type="file"
+                                        accept="image/*"
+                                        style={{ display: 'none' }}
+                                        onChange={e => handleColourImageChange(e, setColour2Image)}
+                                    />
+                                </Paper>
+                            </Box>
+                        </Box>
+
+                        {/* ...rest of your country fields and buttons... */}
+                        <Button
+                            variant="outlined"
+                            onClick={addColorField}
+                            startIcon={<AddIcon />}
+                            sx={{ mb: 4 }}
+                        >
+                            Add Colour Option
+                        </Button>
+                    </>
+                )
+            }
+
+            {/* Image Upload - Only show for certain destinations */}
+            {
+                showImageUpload && productDestination !== 'Country' && (
+                    <>
+                        <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
+                            Upload Image
+                        </Typography>
+                        <Paper
+                            variant="outlined"
+                            sx={{
+                                p: 2,
+                                mb: 2,
+                                height: 150, // Add this line
+                                border: '2px dashed #ccc',
+                                textAlign: 'center',
+                                cursor: 'pointer',
+                                backgroundColor: image ? 'transparent' : '#fafafa',
+                                '&:hover': {
+                                    backgroundColor: '#f5f5f5',
+                                    borderColor: '#225095',
+                                },
+                            }}
+                            onDragOver={handleDragOver}
+                            onDrop={handleDrop}
+                            onClick={() => document.getElementById('image-upload').click()}
+                        >
+                            {image ? (
+                                <Typography variant="body2" color="text.secondary">
+                                    Click to change image
+                                </Typography>
+                            ) : (
+                                <>
+                                    <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
+                                    <Typography variant="body1" gutterBottom>
+                                        Drag and drop an image here or
+                                    </Typography>
+                                    <Typography variant="body2" color="text.secondary">
+                                        Browse File
+                                    </Typography>
+                                </>
+                            )}
+                            <input
+                                id="image-upload"
+                                type="file"
+                                accept="image/*"
+                                style={{ display: 'none' }}
+                                onChange={handleImageChange}
+                            />
+                        </Paper>
+                    </>
+                )
+            }
+
+            {
+                image && (
+                    <>
+                        {/* Editor Controls - Only show when Parts Category is selected */}
+                        {productDestination === 'Parts Category' && (
+                            <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
+                                <Box>
+                                    <Button
+                                        variant={isAddingHotspot ? 'contained' : 'outlined'}
+                                        onClick={() => {
+                                            setIsAddingHotspot(!isAddingHotspot);
+                                            setIsAddingLine(false);
+                                            setIsAddingTextBox(false);
+                                            setCurrentLine(null);
+                                        }}
+                                        sx={{ mr: 1 }}
+                                        startIcon={<FiberManualRecordIcon />}
+                                    >
+                                        {isAddingHotspot ? 'Click to Place Hotspot' : 'Add Hotspot'}
+                                    </Button>
+                                    <Button
+                                        variant={isAddingLine ? 'contained' : 'outlined'}
+                                        onClick={() => {
+                                            setIsAddingLine(!isAddingLine);
+                                            setIsAddingHotspot(false);
+                                            setIsAddingTextBox(false);
+                                        }}
+                                        startIcon={<ArrowRightAltIcon />}
+                                        sx={{ mr: 1 }}
+                                    >
+                                        {isAddingLine ? 'Click to Draw Line' : 'Add Line'}
+                                    </Button>
+                                    <Button
+                                        variant={isAddingTextBox ? 'contained' : 'outlined'}
+                                        onClick={() => {
+                                            setIsAddingTextBox(!isAddingTextBox);
+                                            setIsAddingHotspot(false);
+                                            setIsAddingLine(false);
+                                            setCurrentLine(null);
+                                        }}
+                                        startIcon={<TextFieldsIcon />}
+                                    >
+                                        {isAddingTextBox ? 'Click to Place Text Box' : 'Add Text Box'}
+                                    </Button>
+                                </Box>
+                                <Box sx={{ width: 150 }}>
+                                    <Typography variant="body2" gutterBottom>
+                                        Zoom: {zoomLevel}%
+                                    </Typography>
+                                    <Slider
+                                        value={zoomLevel}
+                                        onChange={(e, newValue) => setZoomLevel(newValue)}
+                                        min={25}
+                                        max={200}
+                                        step={25}
+                                    />
+                                </Box>
+                            </Box>
+                        )}
+
+                        {/* Image Editor */}
+                        <Box
+                            ref={imageContainerRef}
+                            sx={{
+                                position: 'relative',
+                                border: '1px solid #ccc',
+                                overflow: 'auto',
+                                height: 500,
+                                backgroundColor: 'white',
+                                display: 'flex',
+                                justifyContent: 'center',
+                                alignItems: 'center'
+                            }}
+                            onClick={handleImageClick}
+                            onMouseMove={productDestination === 'Parts Category' ? handleImageMouseMove : undefined}
+                            onMouseUp={productDestination === 'Parts Category' ? handleMouseUp : undefined}
+                            onMouseLeave={productDestination === 'Parts Category' ? handleMouseUp : undefined}
+                        >
+                            <div style={{
+                                position: 'relative',
+                                width: `${scaledWidth}px`,
+                                height: `${scaledHeight}px`
+                            }}>
+                                <img
+                                    ref={imageRef}
+                                    src={image}
+                                    alt="Preview"
+                                    style={{
+                                        width: '100%',
+                                        height: '100%',
+                                        objectFit: 'contain'
+                                    }}
+                                />
+
+                                {/* Render hotspots */}
+                                {productDestination === 'Parts Category' && hotspots.map((hotspot) => (
+                                    <Box
+                                        key={hotspot.id}
+                                        sx={{
+                                            position: 'absolute',
+                                            left: `${hotspot.x}%`,
+                                            top: `${hotspot.y}%`,
+                                            transform: 'translate(-50%, -50%)',
+                                            width: 30,
+                                            height: 30,
+                                            borderRadius: '50%',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            cursor: 'move',
+                                            backgroundColor: hotspot.style.backgroundColor,
+                                            color: hotspot.style.color,
+                                            fontWeight: 'bold',
+                                            '&:hover': {
+                                                transform: 'translate(-50%, -50%) scale(1.2)'
+                                            }
+                                        }}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleHotspotEdit(hotspot);
+                                        }}
+                                        onMouseDown={(e) => startDraggingHotspot(hotspot, e)}
+                                    >
+                                        {hotspot.number}
+                                    </Box>
+                                ))}
+
+                                {/* Render lines */}
+                                {productDestination === 'Parts Category' && lines.map((line) => (
+                                    <svg
+                                        key={line.id}
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            width: '100%',
+                                            height: '100%',
+                                            pointerEvents: 'none'
+                                        }}
+                                    >
+                                        <line
+                                            x1={`${line.startX}%`}
+                                            y1={`${line.startY}%`}
+                                            x2={`${line.endX}%`}
+                                            y2={`${line.endY}%`}
+                                            stroke={line.color || '#E21E27'}
+                                            strokeWidth="2"
+                                            pointerEvents="visibleStroke"
+                                            onMouseDown={(e) => startDraggingLine(line, e)}
+                                            style={{ cursor: 'move' }}
+                                        />
+                                        <foreignObject
+                                            x={`${(line.startX + line.endX) / 2 - 1}%`}
+                                            y={`${(line.startY + line.endY) / 2 - 1}%`}
+                                            width="20"
+                                            height="20"
+                                            style={{ pointerEvents: 'all' }}
+                                        >
+                                            <Box
+                                                sx={{
+                                                    width: 20,
+                                                    height: 20,
+                                                    backgroundColor: 'white',
+                                                    borderRadius: '50%',
+                                                    display: 'flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                    cursor: 'pointer',
+                                                    border: '1px solid #E21E27'
+                                                }}
+                                                onClick={(e) => {
+                                                    e.stopPropagation();
+                                                    handleLineDelete(line.id);
+                                                }}
+                                            >
+                                                <DeleteIcon sx={{ fontSize: 14, color: '#E21E27' }} />
+                                            </Box>
+                                        </foreignObject>
+                                    </svg>
+                                ))}
+
+                                {/* Render text boxes */}
+                                {productDestination === 'Parts Category' && textBoxes.map((textBox) => (
+                                    <Box
+                                        key={textBox.id}
+                                        sx={{
+                                            position: 'absolute',
+                                            left: `${textBox.x}%`,
+                                            top: `${textBox.y}%`,
+                                            width: '280px',
+                                            border: '1px solid #e0e0e0',
+                                            borderRadius: '8px',
+                                            padding: '16px',
+                                            backgroundColor: '#f9f9f9',
+                                            zIndex: 2,
+                                            boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                                            '&::before': {
+                                                content: '""',
+                                                position: 'absolute',
+                                                top: '50%',
+                                                left: '-10px',
+                                                width: '0',
+                                                height: '0',
+                                                borderTop: '10px solid transparent',
+                                                borderBottom: '10px solid transparent',
+                                                borderRight: '10px solid #e0e0e0',
+                                                transform: 'translateY(-50%)'
+                                            },
+                                            '&::after': {
+                                                content: '""',
+                                                position: 'absolute',
+                                                top: '50%',
+                                                left: '-9px',
+                                                width: '0',
+                                                height: '0',
+                                                borderTop: '10px solid transparent',
+                                                borderBottom: '10px solid transparent',
+                                                borderRight: '10px solid #f9f9f9',
+                                                transform: 'translateY(-50%)'
+                                            },
+                                            cursor: 'move',
+                                            '&:hover': {
+                                                boxShadow: '0 2px 12px rgba(0,0,0,0.15)'
+                                            }
+                                        }}
+                                        onMouseDown={(e) => startDraggingTextBox(textBox, e)}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleTextBoxEdit(textBox);
+                                        }}
+                                    >
+                                        {/* Delete button in top right */}
+                                        <IconButton
+                                            size="small"
+                                            onClick={(e) => {
+                                                e.stopPropagation();
+                                                handleTextBoxDelete(textBox.id);
+                                            }}
+                                            sx={{
+                                                position: 'absolute',
+                                                top: 4,
+                                                right: 4,
+                                                zIndex: 3,
+                                                color: '#E21E27',
+                                                background: '#fff',
+                                                '&:hover': { background: '#ffeaea' }
+                                            }}
+                                        >
+                                            <DeleteIcon fontSize="small" />
+                                        </IconButton>
+                                        <Typography variant="h6" sx={{
+                                            fontWeight: 'bold',
+                                            mb: 1,
+                                            fontSize: '1rem',
+                                            color: '#000000'
+                                        }}>
+                                            {textBox.partName}
+                                        </Typography>
+                                        <Typography variant="body2" sx={{
+                                            mb: 1,
+                                            fontSize: '0.9rem',
+                                            color: '#555'
+                                        }}>
+                                            {textBox.partNumber}
+                                        </Typography>
+                                        {textBox.price && (
+                                            <>
+                                                <Typography variant="h6" sx={{
+                                                    fontWeight: 'bold',
+                                                    mb: 1,
+                                                    fontSize: '1.1rem',
+                                                    color: '#E21E27'
+                                                }}>
+                                                    ${textBox.price}
+                                                </Typography>
+                                                <Typography variant="body2" sx={{
+                                                    color: '#666',
+                                                    mb: 2,
+                                                    fontSize: '0.8rem'
+                                                }}>
+                                                    Unit Price Ind. Tax
+                                                </Typography>
+                                            </>
+                                        )}
                                         <Box sx={{
                                             display: 'flex',
                                             alignItems: 'center',
-                                            backgroundColor: 'white',
-                                            borderRadius: '20px',
-                                            padding: '4px 8px',
-                                            border: '1px solid #e0e0e0'
+                                            gap: '16px'
                                         }}>
-                                            <Button
-                                                variant="text"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setTextBoxes(textBoxes.map(t =>
-                                                        t.id === textBox.id ?
-                                                            { ...t, quantity: Math.max(1, parseInt(t.quantity) - 1) } :
-                                                            t
-                                                    ));
-                                                }}
-                                                sx={{
-                                                    minWidth: '32px',
-                                                    padding: '4px',
-                                                    color: '#E21E27',
-                                                    '&:hover': {
-                                                        backgroundColor: 'rgba(226, 30, 39, 0.1)'
-                                                    }
-                                                }}
-                                            >
-                                                -
-                                            </Button>
-                                            <input
-                                                type="number"
-                                                value={textBox.quantity}
-                                                onChange={(e) => {
-                                                    e.stopPropagation();
-                                                    const value = parseInt(e.target.value);
-                                                    if (!isNaN(value)) {
+                                            <Box sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                backgroundColor: 'white',
+                                                borderRadius: '20px',
+                                                padding: '4px 8px',
+                                                border: '1px solid #e0e0e0'
+                                            }}>
+                                                <Button
+                                                    variant="text"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
                                                         setTextBoxes(textBoxes.map(t =>
                                                             t.id === textBox.id ?
-                                                                { ...t, quantity: Math.max(1, value) } :
+                                                                { ...t, quantity: Math.max(1, parseInt(t.quantity) - 1) } :
                                                                 t
                                                         ));
-                                                    }
-                                                }}
-                                                min="1"
-                                                style={{
-                                                    width: '40px',
-                                                    textAlign: 'center',
-                                                    border: 'none',
-                                                    outline: 'none',
-                                                    fontSize: '1rem',
-                                                    padding: '4px'
-                                                }}
-                                            />
-                                            <Button
-                                                variant="text"
-                                                onClick={(e) => {
-                                                    e.stopPropagation();
-                                                    setTextBoxes(textBoxes.map(t =>
-                                                        t.id === textBox.id ?
-                                                            { ...t, quantity: parseInt(t.quantity) + 1 } :
-                                                            t
-                                                    ));
-                                                }}
-                                                sx={{
-                                                    minWidth: '32px',
-                                                    padding: '4px',
-                                                    color: '#E21E27',
-                                                    '&:hover': {
-                                                        backgroundColor: 'rgba(226, 30, 39, 0.1)'
-                                                    }
-                                                }}
-                                            >
-                                                +
-                                            </Button>
+                                                    }}
+                                                    sx={{
+                                                        minWidth: '32px',
+                                                        padding: '4px',
+                                                        color: '#E21E27',
+                                                        '&:hover': {
+                                                            backgroundColor: 'rgba(226, 30, 39, 0.1)'
+                                                        }
+                                                    }}
+                                                >
+                                                    -
+                                                </Button>
+                                                <input
+                                                    type="number"
+                                                    value={textBox.quantity}
+                                                    onChange={(e) => {
+                                                        e.stopPropagation();
+                                                        const value = parseInt(e.target.value);
+                                                        if (!isNaN(value)) {
+                                                            setTextBoxes(textBoxes.map(t =>
+                                                                t.id === textBox.id ?
+                                                                    { ...t, quantity: Math.max(1, value) } :
+                                                                    t
+                                                            ));
+                                                        }
+                                                    }}
+                                                    min="1"
+                                                    style={{
+                                                        width: '40px',
+                                                        textAlign: 'center',
+                                                        border: 'none',
+                                                        outline: 'none',
+                                                        fontSize: '1rem',
+                                                        padding: '4px'
+                                                    }}
+                                                />
+                                                <Button
+                                                    variant="text"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setTextBoxes(textBoxes.map(t =>
+                                                            t.id === textBox.id ?
+                                                                { ...t, quantity: parseInt(t.quantity) + 1 } :
+                                                                t
+                                                        ));
+                                                    }}
+                                                    sx={{
+                                                        minWidth: '32px',
+                                                        padding: '4px',
+                                                        color: '#E21E27',
+                                                        '&:hover': {
+                                                            backgroundColor: 'rgba(226, 30, 39, 0.1)'
+                                                        }
+                                                    }}
+                                                >
+                                                    +
+                                                </Button>
+                                            </Box>
+                                            <Box sx={{
+                                                backgroundImage: 'url("/Add_To_Cart.png")',
+                                                backgroundSize: 'contain',
+                                                backgroundRepeat: 'no-repeat',
+                                                width: '40px',
+                                                height: '40px',
+                                                cursor: 'pointer',
+                                                '&:hover': {
+                                                    opacity: 0.8
+                                                }
+                                            }} />
                                         </Box>
-                                        <Box sx={{
-                                            backgroundImage: 'url("/Add_To_Cart.png")',
-                                            backgroundSize: 'contain',
-                                            backgroundRepeat: 'no-repeat',
-                                            width: '40px',
-                                            height: '40px',
-                                            cursor: 'pointer',
-                                            '&:hover': {
-                                                opacity: 0.8
-                                            }
-                                        }} />
                                     </Box>
-                                </Box>
-                            ))}
+                                ))}
 
-                            {/* Render current line being drawn */}
-                            {productDestination === 'Parts Category' && currentLine && (
-                                <svg
-                                    style={{
-                                        position: 'absolute',
-                                        top: 0,
-                                        left: 0,
-                                        width: '100%',
-                                        height: '100%',
-                                        pointerEvents: 'none'
-                                    }}
-                                >
-                                    <line
-                                        x1={`${currentLine.startX}%`}
-                                        y1={`${currentLine.startY}%`}
-                                        x2={`${currentLine.endX}%`}
-                                        y2={`${currentLine.endY}%`}
-                                        stroke="#E21E27"
-                                        strokeWidth="2"
-                                        strokeDasharray="5,5"
-                                    />
-                                </svg>
-                            )}
-                        </div>
-                    </Box>
-
-                    {/* Hotspot list */}
-                    {productDestination === 'Parts Category' && (hotspots.length > 0 || textBoxes.length > 0) && (
-                        <Box sx={{ mt: 2 }}>
-                            <Typography variant="h6" gutterBottom>
-                                Hotspots ({hotspots.length}) & Text Boxes ({textBoxes.length})
-                            </Typography>
-                            <Box sx={{ maxHeight: 200, overflow: 'auto' }}>
-                                {hotspots.map((hotspot) => (
-                                    <Paper
-                                        key={hotspot.id}
-                                        sx={{
-                                            p: 1,
-                                            mb: 1,
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center'
+                                {/* Render current line being drawn */}
+                                {productDestination === 'Parts Category' && currentLine && (
+                                    <svg
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            width: '100%',
+                                            height: '100%',
+                                            pointerEvents: 'none'
                                         }}
                                     >
-                                        <Box>
-                                            <Typography fontWeight="bold">
-                                                #{hotspot.number} at ({Math.round(hotspot.x)}, {Math.round(hotspot.y)})
-                                            </Typography>
-                                            <Typography variant="body2">
-                                                {hotspot.partName} - {hotspot.partNumber}
-                                            </Typography>
-                                        </Box>
-                                        <Box>
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => handleHotspotEdit(hotspot)}
-                                            >
-                                                <EditIcon fontSize="small" />
-                                            </IconButton>
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => handleHotspotDelete(hotspot.id)}
-                                            >
-                                                <DeleteIcon fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-                                    </Paper>
-                                ))}
-                                {textBoxes.map((textBox) => (
-                                    <Paper
-                                        key={textBox.id}
-                                        sx={{
-                                            p: 1,
-                                            mb: 1,
-                                            display: 'flex',
-                                            justifyContent: 'space-between',
-                                            alignItems: 'center'
-                                        }}
-                                    >
-                                        <Box>
-                                            <Typography fontWeight="bold">
-                                                Text Box #{textBox.hotspotNumber} at ({Math.round(textBox.x)}, {Math.round(textBox.y)})
-                                            </Typography>
-                                            <Typography variant="body2">
-                                                {textBox.partName} - {textBox.partNumber}
-                                            </Typography>
-                                        </Box>
-                                        <Box>
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => handleTextBoxEdit(textBox)}
-                                            >
-                                                <EditIcon fontSize="small" />
-                                            </IconButton>
-                                            <IconButton
-                                                size="small"
-                                                onClick={() => handleTextBoxDelete(textBox.id)}
-                                            >
-                                                <DeleteIcon fontSize="small" />
-                                            </IconButton>
-                                        </Box>
-                                    </Paper>
-                                ))}
-                            </Box>
+                                        <line
+                                            x1={`${currentLine.startX}%`}
+                                            y1={`${currentLine.startY}%`}
+                                            x2={`${currentLine.endX}%`}
+                                            y2={`${currentLine.endY}%`}
+                                            stroke="#E21E27"
+                                            strokeWidth="2"
+                                        />
+                                    </svg>
+                                )}
+                            </div>
                         </Box>
-                    )}
-                </>
-            )}
 
-            {/* Form Actions */}
-            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 3 }}>
-                <Button
-                    variant="outlined"
-                    sx={{
-                        mr: 2,
-                        color: '#225095',
-                        borderColor: '#225095',
-                        '&:hover': {
-                            borderColor: '#1a3a6e',
-                            backgroundColor: 'rgba(34, 80, 149, 0.04)'
-                        }
-                    }}
-                    onClick={() => {
-                        setImage(null);
-                        setTitle('');
-                        setDescription('');
-                        setProductDestination('');
-                        setHotspots([]);
-                        setLines([]);
-                        setTextBoxes([]);
-                    }}
-                >
-                    Cancel
-                </Button>
+                        {/* Hotspot List - Only show when Parts Category is selected */}
+                        {productDestination === 'Parts Category' && hotspots.length > 0 && (
+                            <Box sx={{ mt: 4 }}>
+                                <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
+                                    Hotspot List
+                                </Typography>
+                                <Paper sx={{ p: 2, mb: 4 }}>
+                                    {hotspots.map((hotspot) => (
+                                        <Box key={hotspot.id} sx={{
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            mb: 1,
+                                            p: 1,
+                                            backgroundColor: '#f5f5f5',
+                                            borderRadius: '4px'
+                                        }}>
+                                            <Box sx={{
+                                                width: 24,
+                                                height: 24,
+                                                borderRadius: '50%',
+                                                backgroundColor: hotspot.style.backgroundColor,
+                                                color: hotspot.style.color,
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                justifyContent: 'center',
+                                                mr: 2,
+                                                fontWeight: 'bold'
+                                            }}>
+                                                {hotspot.number}
+                                            </Box>
+                                            <Box sx={{ flex: 1 }}>
+                                                <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+                                                    {hotspot.partName || 'Unnamed Part'}
+                                                </Typography>
+                                                <Typography variant="body2" color="text.secondary">
+                                                    {hotspot.partNumber || 'No part number'}
+                                                </Typography>
+                                            </Box>
+                                            <Typography variant="body1" sx={{ mr: 2, fontWeight: 'bold' }}>
+                                                {hotspot.price ? `$${hotspot.price}` : 'No price'}
+                                            </Typography>
+                                            <IconButton
+                                                onClick={() => handleHotspotEdit(hotspot)}
+                                                color="primary"
+                                            >
+                                                <EditIcon />
+                                            </IconButton>
+                                            <IconButton
+                                                onClick={() => handleHotspotDelete(hotspot.id)}
+                                                color="error"
+                                            >
+                                                <DeleteIcon />
+                                            </IconButton>
+                                        </Box>
+                                    ))}
+                                </Paper>
+                            </Box>
+                        )}
+                    </>
+                )
+            }
+
+            {/* Submit Button */}
+            <Box sx={{ display: 'flex', justifyContent: 'flex-end', mt: 4 }}>
                 <Button
                     variant="contained"
                     onClick={handleSubmit}
-                    disabled={!title || !productDestination}
+                    disabled={!title || !productDestination || (showImageUpload && !image) || (productDestination === 'Country' && colors[0] === '')}
                     sx={{
                         backgroundColor: '#225095',
+                        color: 'white',
                         '&:hover': {
-                            backgroundColor: '#1a3a6e',
+                            backgroundColor: '#C21820',
+                        },
+                        '&:disabled': {
+                            backgroundColor: '#f5f5f5',
+                            color: '#ccc',
                         },
                     }}
                 >
-                    Confirm
+                    Submit
                 </Button>
             </Box>
 
+            {/* Hotspot Dialog */}
+            <Dialog open={hotspotDialogOpen} onClose={() => setHotspotDialogOpen(false)}>
+                <DialogTitle>Edit Hotspot</DialogTitle>
+                <DialogContent>
+                    <TextField
+                        autoFocus
+                        margin="dense"
+                        label="Number"
+                        type="number"
+                        fullWidth
+                        value={hotspotData.number}
+                        onChange={(e) => setHotspotData({ ...hotspotData, number: e.target.value })}
+                        sx={{ mb: 2 }}
+                    />
+                    <TextField
+                        margin="dense"
+                        label="Part Name"
+                        fullWidth
+                        value={hotspotData.partName}
+                        onChange={(e) => setHotspotData({ ...hotspotData, partName: e.target.value })}
+                        sx={{ mb: 2 }}
+                    />
+                    <TextField
+                        margin="dense"
+                        label="Part Number"
+                        fullWidth
+                        value={hotspotData.partNumber}
+                        onChange={(e) => setHotspotData({ ...hotspotData, partNumber: e.target.value })}
+                        sx={{ mb: 2 }}
+                    />
+                    <TextField
+                        margin="dense"
+                        label="Price"
+                        type="number"
+                        fullWidth
+                        value={hotspotData.price}
+                        onChange={(e) => setHotspotData({ ...hotspotData, price: e.target.value })}
+                        InputProps={{
+                            startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                        }}
+                        sx={{ mb: 2 }}
+                    />
+                    <TextField
+                        margin="dense"
+                        label="Quantity"
+                        type="number"
+                        fullWidth
+                        value={hotspotData.quantity}
+                        onChange={(e) => setHotspotData({ ...hotspotData, quantity: e.target.value })}
+                        sx={{ mb: 2 }}
+                    />
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setHotspotDialogOpen(false)}>Cancel</Button>
+                    <Button onClick={handleHotspotSave}>Save</Button>
+                </DialogActions>
+            </Dialog>
+
+            {/* Text Box Dialog */}
+            <Dialog open={textBoxDialogOpen} onClose={() => setTextBoxDialogOpen(false)}>
+                <DialogTitle>Edit Text Box</DialogTitle>
+                <DialogContent>
+                    <TextField
+                        autoFocus
+                        margin="dense"
+                        label="Hotspot Number"
+                        type="number"
+                        fullWidth
+                        value={textBoxData.hotspotNumber}
+                        onChange={(e) => setTextBoxData({ ...textBoxData, hotspotNumber: e.target.value })}
+                        sx={{ mb: 2 }}
+                    />
+                    <TextField
+                        margin="dense"
+                        label="Part Name"
+                        fullWidth
+                        value={textBoxData.partName}
+                        onChange={(e) => setTextBoxData({ ...textBoxData, partName: e.target.value })}
+                        sx={{ mb: 2 }}
+                    />
+                    <TextField
+                        margin="dense"
+                        label="Part Number"
+                        fullWidth
+                        value={textBoxData.partNumber}
+                        onChange={(e) => setTextBoxData({ ...textBoxData, partNumber: e.target.value })}
+                        sx={{ mb: 2 }}
+                    />
+                    <TextField
+                        margin="dense"
+                        label="Price"
+                        type="number"
+                        fullWidth
+                        value={textBoxData.price}
+                        onChange={(e) => setTextBoxData({ ...textBoxData, price: e.target.value })}
+                        InputProps={{
+                            startAdornment: <InputAdornment position="start">$</InputAdornment>,
+                        }}
+                        sx={{ mb: 2 }}
+                    />
+                    <TextField
+                        margin="dense"
+                        label="Quantity"
+                        type="number"
+                        fullWidth
+                        value={textBoxData.quantity}
+                        onChange={(e) => setTextBoxData({ ...textBoxData, quantity: e.target.value })}
+                        sx={{ mb: 2 }}
+                    />
+                </DialogContent>
+                <DialogActions>
+                    <Button onClick={() => setTextBoxDialogOpen(false)}>Cancel</Button>
+                    <Button onClick={handleTextBoxSave}>Save</Button>
+                </DialogActions>
+            </Dialog>
+
             {/* Confirmation Dialog */}
-            <Dialog
-                open={confirmDialogOpen}
-                onClose={() => setConfirmDialogOpen(false)}
-                maxWidth="sm"
-                fullWidth
-            >
+            <Dialog open={confirmDialogOpen} onClose={() => setConfirmDialogOpen(false)}>
                 <DialogTitle>Confirm Submission</DialogTitle>
                 <DialogContent>
                     <Typography>Are you sure you want to submit this product?</Typography>
                 </DialogContent>
                 <DialogActions>
                     <Button onClick={() => setConfirmDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={confirmSubmit} variant="contained" color="primary">
-                        Confirm
-                    </Button>
+                    <Button onClick={confirmSubmit} color="primary">Confirm</Button>
                 </DialogActions>
             </Dialog>
 
-            {/* Hotspot edit dialog */}
-            <Dialog
-                open={hotspotDialogOpen}
-                onClose={() => setHotspotDialogOpen(false)}
-                fullWidth
-                maxWidth="sm"
-            >
-                <DialogTitle>
-                    {selectedHotspot ? `Edit Hotspot #${selectedHotspot.number}` : 'Add Hotspot'}
-                    <IconButton
-                        aria-label="close"
-                        onClick={() => setHotspotDialogOpen(false)}
-                        sx={{
-                            position: 'absolute',
-                            right: 8,
-                            top: 8,
-                            color: (theme) => theme.palette.grey[500],
-                        }}
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </DialogTitle>
-                <DialogContent sx={{ pt: 2 }}>
-                    <TextField
-                        label="Hotspot Number"
-                        fullWidth
-                        variant="outlined"
-                        value={hotspotData.number}
-                        onChange={(e) => setHotspotData({ ...hotspotData, number: e.target.value })}
-                        sx={{ mb: 2 }}
-                    />
-                    <TextField
-                        label="Part Name"
-                        fullWidth
-                        variant="outlined"
-                        value={hotspotData.partName}
-                        onChange={(e) => setHotspotData({ ...hotspotData, partName: e.target.value })}
-                        sx={{ mb: 2 }}
-                    />
-                    <TextField
-                        label="Part Number"
-                        fullWidth
-                        variant="outlined"
-                        value={hotspotData.partNumber}
-                        onChange={(e) => setHotspotData({ ...hotspotData, partNumber: e.target.value })}
-                        sx={{ mb: 2 }}
-                    />
-                    <TextField
-                        label="Price"
-                        fullWidth
-                        variant="outlined"
-                        type="number"
-                        value={hotspotData.price}
-                        onChange={(e) => setHotspotData({ ...hotspotData, price: e.target.value })}
-                        sx={{ mb: 2 }}
-                        InputProps={{
-                            startAdornment: '$',
-                        }}
-                    />
-                    <TextField
-                        label="Quantity"
-                        fullWidth
-                        variant="outlined"
-                        type="number"
-                        value={hotspotData.quantity}
-                        onChange={(e) => setHotspotData({ ...hotspotData, quantity: e.target.value })}
-                        inputProps={{
-                            min: 1,
-                        }}
-                    />
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setHotspotDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleHotspotSave} variant="contained" color="primary">
-                        Save
-                    </Button>
-                </DialogActions>
-            </Dialog>
-
-            {/* Text Box edit dialog */}
-            <Dialog
-                open={textBoxDialogOpen}
-                onClose={() => setTextBoxDialogOpen(false)}
-                fullWidth
-                maxWidth="sm"
-            >
-                <DialogTitle>
-                    {selectedTextBox ? `Edit Text Box #${selectedTextBox.hotspotNumber}` : 'Add Text Box'}
-                    <IconButton
-                        aria-label="close"
-                        onClick={() => setTextBoxDialogOpen(false)}
-                        sx={{
-                            position: 'absolute',
-                            right: 8,
-                            top: 8,
-                            color: (theme) => theme.palette.grey[500],
-                        }}
-                    >
-                        <CloseIcon />
-                    </IconButton>
-                </DialogTitle>
-                <DialogContent sx={{ pt: 2 }}>
-                    <TextField
-                        label="Hotspot Number"
-                        fullWidth
-                        variant="outlined"
-                        value={textBoxData.hotspotNumber}
-                        onChange={(e) => setTextBoxData({ ...textBoxData, hotspotNumber: e.target.value })}
-                        sx={{ mb: 2 }}
-                    />
-                    <TextField
-                        label="Part Name"
-                        fullWidth
-                        variant="outlined"
-                        value={textBoxData.partName}
-                        onChange={(e) => setTextBoxData({ ...textBoxData, partName: e.target.value })}
-                        sx={{ mb: 2 }}
-                    />
-                    <TextField
-                        label="Part Number"
-                        fullWidth
-                        variant="outlined"
-                        value={textBoxData.partNumber}
-                        onChange={(e) => setTextBoxData({ ...textBoxData, partNumber: e.target.value })}
-                        sx={{ mb: 2 }}
-                    />
-                    <TextField
-                        label="Price"
-                        fullWidth
-                        variant="outlined"
-                        type="number"
-                        value={textBoxData.price}
-                        onChange={(e) => setTextBoxData({ ...textBoxData, price: e.target.value })}
-                        sx={{ mb: 2 }}
-                        InputProps={{
-                            startAdornment: '$',
-                        }}
-                    />
-                    <TextField
-                        label="Quantity"
-                        fullWidth
-                        variant="outlined"
-                        type="number"
-                        value={textBoxData.quantity}
-                        onChange={(e) => setTextBoxData({ ...textBoxData, quantity: e.target.value })}
-                        inputProps={{
-                            min: 1,
-                        }}
-                    />
-                </DialogContent>
-                <DialogActions>
-                    <Button onClick={() => setTextBoxDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleTextBoxSave} variant="contained" color="primary">
-                        Save
-                    </Button>
-                </DialogActions>
-            </Dialog>
-
-            {/* Snackbar for notifications */}
+            {/* Snackbar */}
             <Snackbar
                 open={snackbarOpen}
                 autoHideDuration={6000}
                 onClose={handleCloseSnackbar}
-                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+                anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
             >
                 <Alert
                     onClose={handleCloseSnackbar}
                     severity={snackbarSeverity}
-                    variant="filled"
                     sx={{ width: '100%' }}
                 >
                     {snackbarMessage}
                 </Alert>
             </Snackbar>
-        </Box>
+        </Box >
     );
 };
 
