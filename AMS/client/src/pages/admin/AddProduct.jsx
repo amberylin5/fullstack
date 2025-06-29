@@ -18,7 +18,8 @@ import {
     IconButton,
     Slider,
     Divider,
-    InputAdornment
+    InputAdornment,
+    Menu
 } from '@mui/material';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import AddCircleOutlineIcon from '@mui/icons-material/AddCircleOutline';
@@ -30,6 +31,9 @@ import FiberManualRecordIcon from '@mui/icons-material/FiberManualRecord';
 import AddIcon from '@mui/icons-material/Add';
 import RemoveIcon from '@mui/icons-material/Remove';
 import TextFieldsIcon from '@mui/icons-material/TextFields';
+import Collapse from '@mui/material/Collapse';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 const AddProduct = () => {
     // Basic form states
@@ -40,6 +44,8 @@ const AddProduct = () => {
     const [snackbarMessage, setSnackbarMessage] = useState('');
     const [snackbarSeverity, setSnackbarSeverity] = useState('success');
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
+    const [anchorEl, setAnchorEl] = useState(null);
+    const [productsMenuOpen, setProductsMenuOpen] = useState(null);
     const [country, setCountry] = useState('');
     const countryList = [
         "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria",
@@ -64,23 +70,28 @@ const AddProduct = () => {
         "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Yemen",
         "Zambia", "Zimbabwe"
     ];
-    const [colors, setColors] = useState(['', '']); // For country destination colors
+    const [colors, setColors] = useState(['', '', '']); // For country destination colors
+    const [colourImages, setColourImages] = useState([null, null, null]); // For all colour images
     const [mainColourImage, setMainColourImage] = useState(null);
     const [colour1Image, setColour1Image] = useState(null);
     const [colour2Image, setColour2Image] = useState(null);
 
-    const handleColourImageChange = (e, setter) => {
+    const handleColourImageChange = (e, index) => {
         if (e.target.files && e.target.files[0]) {
             const url = URL.createObjectURL(e.target.files[0]);
-            setter(url);
+            const newColourImages = [...colourImages];
+            newColourImages[index] = url;
+            setColourImages(newColourImages);
         }
     };
 
-    const handleColourImageDrop = (e, setter) => {
+    const handleColourImageDrop = (e, index) => {
         e.preventDefault();
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
             const url = URL.createObjectURL(e.dataTransfer.files[0]);
-            setter(url);
+            const newColourImages = [...colourImages];
+            newColourImages[index] = url;
+            setColourImages(newColourImages);
         }
     };
 
@@ -91,7 +102,18 @@ const AddProduct = () => {
         colorCode: '',
     });
 
+    const displacementOptions = [
+        { display: '~124 cc', value: 'Displacement: ~124 cc' },
+        { display: '125 ~ 349 cc', value: 'Displacement: 125 ~ 349 cc' },
+        { display: '350 ~ 699 cc', value: 'Displacement: 350 ~ 699 cc' },
+        { display: '700 ~ 1099 cc', value: 'Displacement: 700 ~ 1099 cc' },
+        { display: '1100 cc ~', value: 'Displacement: 1100 cc ~' }
+    ];
 
+    const partsCategoryOptions = [
+        { display: 'Engine', value: 'Parts Category: Engine' },
+        { display: 'Frame', value: 'Parts Category: Frame' }
+    ];
 
     // Editor states
     const [hotspots, setHotspots] = useState([]);
@@ -471,6 +493,14 @@ const AddProduct = () => {
                 formData.append('year', additionalFields.year);
                 formData.append('modelCode', additionalFields.modelCode);
                 formData.append('colors', JSON.stringify(colors.filter(c => c !== '')));
+
+                // Append all color images
+                for (let i = 0; i < colourImages.length; i++) {
+                    if (colourImages[i]) {
+                        const blob = await fetch(colourImages[i]).then(r => r.blob());
+                        formData.append(`colourImage${i}`, blob, `colour${i}.jpg`);
+                    }
+                }
             }
 
             const fileInput = document.getElementById('image-upload');
@@ -529,6 +559,10 @@ const AddProduct = () => {
         const newColors = [...colors];
         newColors.splice(index, 1);
         setColors(newColors);
+
+        const newColourImages = [...colourImages];
+        newColourImages.splice(index, 1);
+        setColourImages(newColourImages);
     };
 
     const handleColorChange = (index, value) => {
@@ -544,19 +578,21 @@ const AddProduct = () => {
     const offsetY = (containerSize.height - scaledHeight) / 2;
 
     // Check if image upload should be shown
-    const showImageUpload = !['Displacement', 'Year', 'Model'].includes(productDestination);
+    // Update the showImageUpload check to:
+    const showImageUpload = !productDestination.startsWith('Displacement') &&
+        productDestination !== 'Year' &&
+        productDestination !== 'Model';
 
     return (
         <Box sx={{ maxWidth: 800, margin: 'auto', padding: 5 }}>
             <Typography variant="h3" component="h1" gutterBottom sx={{ textAlign: 'center', fontWeight: 'bold', fontSize: '1.8rem', mb: 3 }}>
                 Add Product
             </Typography>
-
             {/* Product Destination */}
             <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
                 Select Product Destination
             </Typography>
-            <FormControl fullWidth sx={{ mb: 4 }}>
+            <FormControl fullWidth sx={{ mb: 4, position: 'relative' }}>
                 <InputLabel id="product-destination-label">Destination</InputLabel>
                 <Select
                     labelId="product-destination-label"
@@ -564,6 +600,12 @@ const AddProduct = () => {
                     value={productDestination}
                     label="Destination"
                     onChange={(e) => setProductDestination(e.target.value)}
+                    renderValue={(selected) => {
+                        if (selected.startsWith('Displacement:') || selected.startsWith('Parts Category:')) {
+                            return selected; // Show full format for displacement and parts category
+                        }
+                        return selected; // Show as-is for other options
+                    }}
                     required
                     sx={{
                         backgroundColor: '#fff',
@@ -577,51 +619,125 @@ const AddProduct = () => {
                     }}
                 >
                     <MenuItem value="Brands We Carry">Brands We Carry</MenuItem>
-                    <MenuItem value="Displacement">Displacement</MenuItem>
-                    <MenuItem value="Parts Category">Parts Category</MenuItem>
+
+                    {/* Displacement dropdown */}
+                    <Box
+                        onMouseEnter={() => setProductsMenuOpen('displacement')}
+                        onMouseLeave={() => setProductsMenuOpen(null)}
+                        sx={{ position: 'relative' }}
+                    >
+                        <MenuItem
+                            sx={{
+                                textDecoration: 'none',
+                                color: 'inherit',
+                                backgroundColor: productsMenuOpen === 'displacement' ? '#f5f5f5' : 'inherit'
+                            }}
+                        >
+                            Displacement
+                            {productsMenuOpen === 'displacement' ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                        </MenuItem>
+
+                        {productsMenuOpen === 'displacement' && (
+                            <Box
+                                sx={{
+                                    position: 'absolute',
+                                    left: 0,
+                                    right: 0,
+                                    zIndex: 1,
+                                    backgroundColor: '#f5f5f5',
+                                    boxShadow: '0px 4px 5px -2px rgba(0,0,0,0.2)'
+                                }}
+                                onMouseEnter={() => setProductsMenuOpen('displacement')}
+                                onMouseLeave={() => setProductsMenuOpen(null)}
+                            >
+                                {displacementOptions.map((option) => (
+                                    <MenuItem
+                                        key={option.value}
+                                        onClick={() => {
+                                            setProductDestination(option.value);
+                                            setProductsMenuOpen(null);
+                                        }}
+                                        sx={{
+                                            pl: 6,
+                                            textDecoration: 'none',
+                                            color: 'inherit',
+                                            backgroundColor: '#f5f5f5',
+                                            '&:hover': {
+                                                backgroundColor: '#bdbdbd',
+                                            }
+                                        }}
+                                    >
+                                        {option.display}
+                                    </MenuItem>
+                                ))}
+                            </Box>
+                        )}
+                    </Box>
+
+                    {/* Parts Category dropdown */}
+                    <Box
+                        onMouseEnter={() => setProductsMenuOpen('partsCategory')}
+                        onMouseLeave={() => setProductsMenuOpen(null)}
+                        sx={{ position: 'relative' }}
+                    >
+                        <MenuItem
+                            sx={{
+                                textDecoration: 'none',
+                                color: 'inherit',
+                                backgroundColor: productsMenuOpen === 'partsCategory' ? '#f5f5f5' : 'inherit'
+                            }}
+                        >
+                            Parts Category
+                            {productsMenuOpen === 'partsCategory' ? <ExpandLessIcon /> : <ExpandMoreIcon />}
+                        </MenuItem>
+
+                        {productsMenuOpen === 'partsCategory' && (
+                            <Box
+                                sx={{
+                                    position: 'absolute',
+                                    left: 0,
+                                    right: 0,
+                                    zIndex: 1,
+                                    backgroundColor: '#f5f5f5',
+                                    boxShadow: '0px 4px 5px -2px rgba(0,0,0,0.2)'
+                                }}
+                                onMouseEnter={() => setProductsMenuOpen('partsCategory')}
+                                onMouseLeave={() => setProductsMenuOpen(null)}
+                            >
+                                {partsCategoryOptions.map((option) => (
+                                    <MenuItem
+                                        key={option.value}
+                                        onClick={() => {
+                                            setProductDestination(option.value);
+                                            setProductsMenuOpen(null);
+                                        }}
+                                        sx={{
+                                            pl: 6,
+                                            textDecoration: 'none',
+                                            color: 'inherit',
+                                            backgroundColor: '#f5f5f5',
+                                            '&:hover': {
+                                                backgroundColor: '#bdbdbd',
+                                            }
+                                        }}
+                                    >
+                                        {option.display}
+                                    </MenuItem>
+                                ))}
+                            </Box>
+                        )}
+                    </Box>
+
+                    {/* Other options */}
                     <MenuItem value="Year">Year</MenuItem>
                     <MenuItem value="Model">Model</MenuItem>
                     <MenuItem value="Country">Country</MenuItem>
                 </Select>
             </FormControl>
 
-            {/* Country Dropdown - only show if destination is Country */}
-            {productDestination === 'Country' && (
-                <>
-                    <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                        Country
-                    </Typography>
-                    <FormControl fullWidth sx={{ mb: 4 }}>
-                        <InputLabel id="country-label">Country</InputLabel>
-                        <Select
-                            labelId="country-label"
-                            id="country"
-                            value={country}
-                            label="Country"
-                            onChange={(e) => setCountry(e.target.value)}
-                            required
-                            sx={{
-                                backgroundColor: '#fff',
-                                borderRadius: '3px',
-                                '& .MuiOutlinedInput-notchedOutline': {
-                                    borderColor: '#ccc',
-                                },
-                                '&:hover .MuiOutlinedInput-notchedOutline': {
-                                    borderColor: '#225095',
-                                },
-                            }}
-                        >
-                            {countryList.map((c) => (
-                                <MenuItem key={c} value={c}>{c}</MenuItem>
-                            ))}
-                        </Select>
-                    </FormControl>
-                </>
-            )}
-
             {/* Title */}
             <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                Title 
+                Title
             </Typography>
             <TextField
                 fullWidth
@@ -682,195 +798,84 @@ const AddProduct = () => {
                         />
 
                         {/* Upload Image and Colour Images Row */}
+                        {/* Upload Image and Colour Images Row */}
                         <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
-                            {/* Main Colour */}
-                            <Box>
-                                <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                                    Upload Colour Images
-                                </Typography>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 400, fontSize: '1rem', mb: 1 }}>
-                                    Main Colour
-                                </Typography>
-                                <Paper
-                                    variant="outlined"
-                                    sx={{
-                                        p: 2,
-                                        mb: 2,
-                                        border: '2px dashed #ccc',
-                                        textAlign: 'center',
-                                        cursor: 'pointer',
-                                        backgroundColor: mainColourImage ? 'transparent' : '#fafafa',
-                                        minHeight: 150,
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        transition: 'min-height 0.2s',
-                                        minWidth: 0,
-                                        ...(mainColourImage && { minHeight: 400 }), // expand when image is present
-                                    }}
-                                    onDragOver={handleDragOver}
-                                    onDrop={e => handleColourImageDrop(e, setMainColourImage)}
-                                    onClick={() => document.getElementById('main-colour-upload').click()}
-                                >
-                                    {mainColourImage ? (
-                                        <img
-                                            src={mainColourImage}
-                                            alt="Main Colour"
-                                            style={{
-                                                width: '100%',
-                                                height: '380px',
-                                                objectFit: 'contain',
-                                                margin: '0 auto 8px auto'
-                                            }}
+                            <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
+                                Upload Colour Images
+                            </Typography>
+                            {colors.map((color, index) => (
+                                <Box key={`colour-${index}`}>
+                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                        <Typography variant="subtitle1" sx={{ fontWeight: 400, fontSize: '1rem', mb: 1 }}>
+                                            {index === 0 ? 'Main Colour' : `Colour ${index}`}
+                                        </Typography>
+                                        {index >= 2 && (
+                                            <IconButton
+                                                onClick={() => removeColorField(index)}
+                                                sx={{ color: '#E21E27' }}
+                                            >
+                                                <DeleteIcon fontSize="small" />
+                                            </IconButton>
+                                        )}
+                                    </Box>
+                                    <Paper
+                                        variant="outlined"
+                                        sx={{
+                                            p: 2,
+                                            mb: 2,
+                                            border: '2px dashed #ccc',
+                                            textAlign: 'center',
+                                            cursor: 'pointer',
+                                            backgroundColor: colourImages[index] ? 'transparent' : '#fafafa',
+                                            minHeight: 150,
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            justifyContent: 'center',
+                                            alignItems: 'center',
+                                            transition: 'min-height 0.2s',
+                                            minWidth: 0,
+                                            ...(colourImages[index] && { minHeight: 400 }),
+                                            position: 'relative'
+                                        }}
+                                        onDragOver={handleDragOver}
+                                        onDrop={e => handleColourImageDrop(e, index)}
+                                        onClick={() => document.getElementById(`colour-upload-${index}`).click()}
+                                    >
+                                        {colourImages[index] ? (
+                                            <img
+                                                src={colourImages[index]}
+                                                alt={index === 0 ? 'Main Colour' : `Colour ${index}`}
+                                                style={{
+                                                    width: '100%',
+                                                    height: '380px',
+                                                    objectFit: 'contain',
+                                                    margin: '0 auto 8px auto'
+                                                }}
+                                            />
+                                        ) : (
+                                            <>
+                                                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
+                                                    <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
+                                                </Box>
+                                                <Typography variant="body1" gutterBottom>
+                                                    Drag and drop an image here or
+                                                </Typography>
+                                                <Typography variant="body2" color="text.secondary">
+                                                    Browse File
+                                                </Typography>
+                                            </>
+                                        )}
+                                        <input
+                                            id={`colour-upload-${index}`}
+                                            type="file"
+                                            accept="image/*"
+                                            style={{ display: 'none' }}
+                                            onChange={e => handleColourImageChange(e, index)}
                                         />
-                                    ) : (
-                                        <>
-                                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-                                                <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
-                                            </Box>
-                                            <Typography variant="body1" gutterBottom>
-                                                Drag and drop an image here or
-                                            </Typography>
-                                            <Typography variant="body2" color="text.secondary">
-                                                Browse File
-                                            </Typography>
-                                        </>
-                                    )}
-                                    <input
-                                        id="main-colour-upload"
-                                        type="file"
-                                        accept="image/*"
-                                        style={{ display: 'none' }}
-                                        onChange={e => handleColourImageChange(e, setMainColourImage)}
-                                    />
-                                </Paper>
-                            </Box>
-
-                            {/* Colour 1 (Optional) */}
-                            <Box>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 400, fontSize: '1rem', mb: 1 }}>
-                                    Colour 1 (Optional)
-                                </Typography>
-                                <Paper
-                                    variant="outlined"
-                                    sx={{
-                                        p: 2,
-                                        mb: 2,
-                                        border: '2px dashed #ccc',
-                                        textAlign: 'center',
-                                        cursor: 'pointer',
-                                        backgroundColor: colour1Image ? 'transparent' : '#fafafa',
-                                        minHeight: 150,
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        transition: 'min-height 0.2s',
-                                        minWidth: 0,
-                                        ...(colour1Image && { minHeight: 400 }),
-                                    }}
-                                    onDragOver={handleDragOver}
-                                    onDrop={e => handleColourImageDrop(e, setColour1Image)}
-                                    onClick={() => document.getElementById('colour1-upload').click()}
-                                >
-                                    {colour1Image ? (
-                                        <img
-                                            src={colour1Image}
-                                            alt="Colour 1"
-                                            style={{
-                                                width: '100%',
-                                                height: '380px',
-                                                objectFit: 'contain',
-                                                margin: '0 auto 8px auto'
-                                            }}
-                                        />
-                                    ) : (
-                                        <>
-                                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-                                                <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
-                                            </Box>
-                                            <Typography variant="body1" gutterBottom>
-                                                Drag and drop an image here or
-                                            </Typography>
-                                            <Typography variant="body2" color="text.secondary">
-                                                Browse File
-                                            </Typography>
-                                        </>
-                                    )}
-                                    <input
-                                        id="colour1-upload"
-                                        type="file"
-                                        accept="image/*"
-                                        style={{ display: 'none' }}
-                                        onChange={e => handleColourImageChange(e, setColour1Image)}
-                                    />
-                                </Paper>
-                            </Box>
-
-                            {/* Colour 2 (Optional) */}
-                            <Box>
-                                <Typography variant="subtitle1" sx={{ fontWeight: 400, fontSize: '1rem', mb: 1 }}>
-                                    Colour 2 (Optional)
-                                </Typography>
-                                <Paper
-                                    variant="outlined"
-                                    sx={{
-                                        p: 2,
-                                        mb: 2,
-                                        border: '2px dashed #ccc',
-                                        textAlign: 'center',
-                                        cursor: 'pointer',
-                                        backgroundColor: colour2Image ? 'transparent' : '#fafafa',
-                                        minHeight: 150,
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        transition: 'min-height 0.2s',
-                                        minWidth: 0,
-                                        ...(colour2Image && { minHeight: 400 }),
-                                    }}
-                                    onDragOver={handleDragOver}
-                                    onDrop={e => handleColourImageDrop(e, setColour2Image)}
-                                    onClick={() => document.getElementById('colour2-upload').click()}
-                                >
-                                    {colour2Image ? (
-                                        <img
-                                            src={colour2Image}
-                                            alt="Colour 2"
-                                            style={{
-                                                width: '100%',
-                                                height: '380px',
-                                                objectFit: 'contain',
-                                                margin: '0 auto 8px auto'
-                                            }}
-                                        />
-                                    ) : (
-                                        <>
-                                            <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-                                                <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
-                                            </Box>
-                                            <Typography variant="body1" gutterBottom>
-                                                Drag and drop an image here or
-                                            </Typography>
-                                            <Typography variant="body2" color="text.secondary">
-                                                Browse File
-                                            </Typography>
-                                        </>
-                                    )}
-                                    <input
-                                        id="colour2-upload"
-                                        type="file"
-                                        accept="image/*"
-                                        style={{ display: 'none' }}
-                                        onChange={e => handleColourImageChange(e, setColour2Image)}
-                                    />
-                                </Paper>
-                            </Box>
+                                    </Paper>
+                                </Box>
+                            ))}
                         </Box>
-
-                        {/* ...rest of your country fields and buttons... */}
                         <Button
                             variant="outlined"
                             onClick={addColorField}
