@@ -20,7 +20,12 @@ module.exports = (sequelize, DataTypes) => {
       get() {
         return this.part ? this.part.title : null;
       }
+    },
+    discount: {
+      type: DataTypes.FLOAT,
+      defaultValue: 0
     }
+
   }, {
     tableName: 'cart_items',
     timestamps: true

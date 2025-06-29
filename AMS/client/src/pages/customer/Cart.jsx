@@ -4,6 +4,7 @@ import axios from 'axios';
 import { Box, Typography, Button, TextField, Divider } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
+import DeleteIcon from '@mui/icons-material/Delete';
 
 import '../../styles/PageLayout.css';
 import Breadcrumb from '../../components/Breadcrumb';
@@ -14,7 +15,17 @@ const Cart = () => {
   const navigate = useNavigate();
   const userEmail = localStorage.getItem('userEmail');
   const [cartItems, setCartItems] = useState([]);
+  const [coupon, setCoupon] = useState('');
+  const [appliedCoupon, setAppliedCoupon] = useState('');
 
+  const checkAndUpdateAppliedCoupon = (items) => {
+    const hasDiscount = items.some(item => item.discount && item.discount > 0);
+    if (hasDiscount) {
+      setAppliedCoupon('DISCOUNT123');
+    } else {
+      setAppliedCoupon('');
+    }
+  };
 
   useEffect(() => {
     const fetchCartItems = async () => {
@@ -30,6 +41,74 @@ const Cart = () => {
 
     fetchCartItems();
   }, [userEmail]);
+
+  useEffect(() => {
+    const applyDiscountToNewItems = async () => {
+      if (!appliedCoupon || !userEmail) return;
+      
+      // Find items without discount
+      const itemsWithoutDiscount = cartItems.filter(item => !item.discount || item.discount === 0);
+      
+      if (itemsWithoutDiscount.length > 0) {
+        try {
+          // Apply discount to items that don't have it
+          for (const item of itemsWithoutDiscount) {
+            const itemTotal = item.part?.price * item.quantity;
+            const discountAmount = itemTotal * 0.10; // 10% discount
+            
+            await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, {
+              quantity: item.quantity,
+              discount: discountAmount
+            });
+          }
+          
+          // Refetch cart items to update UI
+          const updated = await axios.get(`${API_BASE}/api/cart/${userEmail}`);
+          setCartItems(updated.data);
+        } catch (err) {
+          console.error('Error applying discount to new items:', err);
+        }
+      }
+    };
+    
+    applyDiscountToNewItems();
+  }, [cartItems.length, appliedCoupon, userEmail]);
+  
+  const handleApplyCoupon = async () => {
+    if (coupon === 'DISCOUNT123') {
+      // Check if discount is already applied
+      const hasDiscount = cartItems.some(item => item.discount && item.discount > 0);
+      
+      if (hasDiscount) {
+        alert('Discount is already applied to your cart!');
+        return;
+      }
+
+      try {
+        const discountPercentage = 0.10; // 10% discount
+
+        for (const item of cartItems) {
+          const itemTotal = item.part?.price * item.quantity;
+          const discountAmount = itemTotal * discountPercentage;
+          
+          await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, {
+            quantity: item.quantity,
+            discount: discountAmount
+          });
+        }
+
+        // Refetch cart
+        const updated = await axios.get(`${API_BASE}/api/cart/${userEmail}`);
+        setCartItems(updated.data);
+        setAppliedCoupon(coupon);
+        setCoupon('');
+      } catch (err) {
+        console.error('Error applying discount:', err);
+      }
+    } else {
+      alert('Invalid coupon code');
+    }
+  };
 
   return (
     <Box >
@@ -110,28 +189,63 @@ const Cart = () => {
           ) : (
             cartItems.map((item, index) => (
               <Box key={index} sx={{ display: 'flex', p: 2, alignItems: 'center', borderBottom: '1px solid #ddd' }}>
-                <Typography sx={{ flex: 3 }}>{item.part?.title || 'Part Name'}</Typography>
+                <Box sx={{ flex: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                  <Typography>{item.part?.title || 'Part Name'}</Typography>
+                  <Button
+                    size="small"
+                    sx={{ minWidth: 0, padding: 0, ml: 1, color: 'red', pr: 8 }}
+                    onClick={async () => {
+                      await axios.delete(`${API_BASE}/api/cart/${userEmail}/${item.partId}`);
+                      setCartItems(prev => {
+                        const updatedItems = prev.filter(ci => ci.partId !== item.partId);
+                        checkAndUpdateAppliedCoupon(updatedItems);
+                        return updatedItems;
+                      });
+                    }}
+                  >
+                    <DeleteIcon fontSize="small" />
+                  </Button>
+                </Box>
                 <Typography sx={{ flex: 1 }}>${item.part?.price?.toFixed(2) || '0.00'}</Typography>
                 
                 <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
                   <Button
                     variant="outlined"
                     size="small"
+                    sx={{ width: 32, height: 32, minWidth: 32}}
                     onClick={async () => {
                       if (item.quantity > 1) {
-                        const updatedItem = { ...item, quantity: item.quantity - 1 };
-                        await axios.put(`${API_BASE}/api/cart`, {
+                        const newQuantity = item.quantity - 1;
+                        const hasDiscount = item.discount && item.discount > 0;
+                        
+                        let updateData = {
                           email: item.email,
                           partId: item.partId,
-                          quantity: updatedItem.quantity
-                        });
-                        setCartItems(prev =>
-                          prev.map(ci =>
+                          quantity: newQuantity
+                        };
+
+                        // If discount was applied, recalculate it for new quantity
+                        if (hasDiscount) {
+                          const itemTotal = item.part?.price * newQuantity;
+                          const discountAmount = itemTotal * 0.10; // 10% discount
+                          updateData.discount = discountAmount;
+                        }
+
+                        await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, updateData);
+                        
+                        setCartItems(prev => {
+                          const updatedItems = prev.map(ci =>
                             ci.partId === item.partId && ci.email === item.email
-                              ? { ...ci, quantity: updatedItem.quantity }
+                              ? { 
+                                  ...ci, 
+                                  quantity: newQuantity,
+                                  discount: hasDiscount ? updateData.discount : ci.discount
+                                }
                               : ci
-                          )
-                        );
+                          );
+                          checkAndUpdateAppliedCoupon(updatedItems);
+                          return updatedItems;
+                        });
                       }
                     }}
                   >−</Button>
@@ -141,20 +255,39 @@ const Cart = () => {
                   <Button
                     variant="outlined"
                     size="small"
+                    sx={{ width: 32, height: 32, minWidth: 32}}
                     onClick={async () => {
-                      const updatedItem = { ...item, quantity: item.quantity + 1 };
-                      await axios.put(`${API_BASE}/api/cart`, {
+                      const newQuantity = item.quantity + 1;
+                      const hasDiscount = item.discount && item.discount > 0;
+                      
+                      let updateData = {
                         email: item.email,
                         partId: item.partId,
-                        quantity: updatedItem.quantity
-                      });
-                      setCartItems(prev =>
-                        prev.map(ci =>
+                        quantity: newQuantity
+                      };
+
+                      // If discount was applied, recalculate it for new quantity
+                      if (hasDiscount) {
+                        const itemTotal = item.part?.price * newQuantity;
+                        const discountAmount = itemTotal * 0.10; // 10% discount
+                        updateData.discount = discountAmount;
+                      }
+
+                      await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, updateData);
+                      
+                      setCartItems(prev => {
+                        const updatedItems = prev.map(ci =>
                           ci.partId === item.partId && ci.email === item.email
-                            ? { ...ci, quantity: updatedItem.quantity }
+                            ? { 
+                                ...ci, 
+                                quantity: newQuantity,
+                                discount: hasDiscount ? updateData.discount : ci.discount
+                              }
                             : ci
-                        )
-                      );
+                        );
+                        checkAndUpdateAppliedCoupon(updatedItems);
+                        return updatedItems;
+                      });
                     }}
                   >+</Button>
                 </Box>
@@ -175,15 +308,24 @@ const Cart = () => {
                 variant="outlined"
                 size="small"
                 fullWidth
+                value={coupon}
+                onChange={(e) => setCoupon(e.target.value)}
                 placeholder="Coupon code"
                 sx={{ backgroundColor: '#f8f8f8', borderRadius: 1 }}
               />
-              <Button variant="contained" sx={{ backgroundColor: 'red' }}>
+              <Button variant="contained" sx={{ backgroundColor: 'red' }} onClick={handleApplyCoupon}>
                 APPLY
               </Button>
             </Box>
+            {appliedCoupon && (
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="body2" sx={{ color: 'green', fontWeight: 'bold' }}>
+                    Code {appliedCoupon} applied (-${cartItems.reduce((total, item) => total + (item.discount || 0), 0).toFixed(2)}) 
+                  </Typography>
+                </Box>
+              )}
             <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
-              Subtotal: ${cartItems.reduce((total, item) => total + item.quantity * item.part?.price, 0).toFixed(2)}
+              Subtotal: ${cartItems.reduce((total, item) => total + item.quantity * item.part?.price - item.discount, 0).toFixed(2)}
             </Typography>
           </Box>
         </Box>

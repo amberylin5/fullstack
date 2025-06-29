@@ -63,7 +63,8 @@ router.delete('/:email/:partId', async (req, res) => {
 // ✅ PUT to update quantity
 router.put('/:email/:partId', async (req, res) => {
   const { email, partId } = req.params;
-  const { quantity } = req.body;
+  const { quantity, discount } = req.body;
+  
 
   if (!quantity || quantity < 1) {
     return res.status(400).json({ error: 'Invalid quantity' });
@@ -76,6 +77,7 @@ router.put('/:email/:partId', async (req, res) => {
     }
 
     item.quantity = quantity;
+    if (discount !== undefined) item.discount = discount;
     await item.save();
 
     res.json(item);

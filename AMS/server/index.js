@@ -35,8 +35,13 @@ async function initializeDefaultProducts() {
   const defaults = [
     {
       title: 'HEADLIGHT ASSY',
-      description: 'High-quality replacement headlight.',
+      description: '',
       price: 241.60,
+    },
+    {
+      title: 'COLLAR',
+      description: '',
+      price: 162.00,
     },
     // add more products if you want
   ];
