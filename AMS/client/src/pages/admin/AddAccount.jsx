@@ -95,7 +95,7 @@ const CreateAccount = () => {
       <Stack direction="row" justifyContent="center" spacing={2} mt={4}>
         <Button
           variant="outlined"
-          onClick={() => navigate('/admin/accounts')}
+          onClick={() => navigate('/admin/users')}
           sx={{ px: 4 }}
         >
           CANCEL
