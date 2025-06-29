@@ -1,4 +1,6 @@
 import React from 'react';
+import { useEffect, useState } from 'react';
+import axios from 'axios';
 import { Box, Typography, Button, TextField, Divider } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
@@ -6,8 +8,28 @@ import { useNavigate } from 'react-router-dom';
 import '../../styles/PageLayout.css';
 import Breadcrumb from '../../components/Breadcrumb';
 
+const API_BASE = 'http://localhost:3001';
+
 const Cart = () => {
   const navigate = useNavigate();
+  const userEmail = localStorage.getItem('userEmail');
+  const [cartItems, setCartItems] = useState([]);
+
+
+  useEffect(() => {
+    const fetchCartItems = async () => {
+      try {
+        if (!userEmail) return;
+        const response = await axios.get(`${API_BASE}/api/cart/${userEmail}`);
+        console.log('Cart response:', response.data);
+        setCartItems(response.data);
+      } catch (err) {
+        console.error("Failed to fetch cart:", err);
+      }
+    };
+
+    fetchCartItems();
+  }, [userEmail]);
 
   return (
     <Box >
@@ -78,12 +100,71 @@ const Cart = () => {
             <Typography sx={{ flex: 1, fontWeight: 'bold' }}>Total</Typography>
           </Box>
 
-          <Box sx={{ textAlign: 'center', p: 4 }}>
-            <img src="/empty-cart.png" alt="Empty Cart" style={{ width: 100, marginBottom: 10 }} />
-            <Typography variant="body1" sx={{ color: '#888' }}>
-              Cart is empty
-            </Typography>
-          </Box>
+          {cartItems.length === 0 ? (
+            <Box sx={{ textAlign: 'center', p: 4 }}>
+              <img src="/empty-cart.png" alt="Empty Cart" style={{ width: 100, marginBottom: 10 }} />
+              <Typography variant="body1" sx={{ color: '#888' }}>
+                Cart is empty
+              </Typography>
+            </Box>
+          ) : (
+            cartItems.map((item, index) => (
+              <Box key={index} sx={{ display: 'flex', p: 2, alignItems: 'center', borderBottom: '1px solid #ddd' }}>
+                <Typography sx={{ flex: 3 }}>{item.part?.title || 'Part Name'}</Typography>
+                <Typography sx={{ flex: 1 }}>${item.part?.price?.toFixed(2) || '0.00'}</Typography>
+                
+                <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={async () => {
+                      if (item.quantity > 1) {
+                        const updatedItem = { ...item, quantity: item.quantity - 1 };
+                        await axios.put(`${API_BASE}/api/cart`, {
+                          email: item.email,
+                          partId: item.partId,
+                          quantity: updatedItem.quantity
+                        });
+                        setCartItems(prev =>
+                          prev.map(ci =>
+                            ci.partId === item.partId && ci.email === item.email
+                              ? { ...ci, quantity: updatedItem.quantity }
+                              : ci
+                          )
+                        );
+                      }
+                    }}
+                  >−</Button>
+
+                  <Typography>{item.quantity}</Typography>
+
+                  <Button
+                    variant="outlined"
+                    size="small"
+                    onClick={async () => {
+                      const updatedItem = { ...item, quantity: item.quantity + 1 };
+                      await axios.put(`${API_BASE}/api/cart`, {
+                        email: item.email,
+                        partId: item.partId,
+                        quantity: updatedItem.quantity
+                      });
+                      setCartItems(prev =>
+                        prev.map(ci =>
+                          ci.partId === item.partId && ci.email === item.email
+                            ? { ...ci, quantity: updatedItem.quantity }
+                            : ci
+                        )
+                      );
+                    }}
+                  >+</Button>
+                </Box>
+
+                <Typography sx={{ flex: 1 }}>
+                  ${(item.part?.price * item.quantity).toFixed(2)}
+                </Typography>
+              </Box>
+            ))
+          )}
 
           <Divider />
 
@@ -102,7 +183,7 @@ const Cart = () => {
               </Button>
             </Box>
             <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
-              Subtotal: $0.00
+              Subtotal: ${cartItems.reduce((total, item) => total + item.quantity * item.part?.price, 0).toFixed(2)}
             </Typography>
           </Box>
         </Box>
@@ -114,27 +195,35 @@ const Cart = () => {
           <Typography sx={{ fontWeight: 'bold', color: 'black', cursor: 'pointer' }}>
             Continue Shopping &gt;
           </Typography>
-          ......
         </Link>
+
         <Box>
-          <Button variant="text" sx={{ mr: 2, color: 'blue', textTransform: 'none' }}>
-            Login to checkout
-          </Button>
-          <Button variant="contained" disabled sx={{ backgroundColor: '#999', textTransform: 'none' }}>
+          {!userEmail && (
+            <Button
+              variant="text"
+              sx={{ mr: 2, color: 'blue', textTransform: 'none' }}
+              onClick={() => navigate('/login')}
+            >
+              Login to checkout
+            </Button>
+          )}
+
+          <Button
+            variant="contained"
+            sx={{
+              backgroundColor: userEmail && cartItems.length > 0 ? 'red' : '#999',
+              textTransform: 'none'
+            }}
+            disabled={!userEmail || cartItems.length === 0}
+            onClick={() => {
+              if (userEmail && cartItems.length > 0) {
+                navigate('/customerinfo');
+              }
+            }}
+          >
             CHECKOUT
           </Button>
         </Box>
-      </Box>
-
-      {/* Next Button */}
-      <Box sx={{ textAlign: 'right', mt: 4 }}>
-        <Button
-          variant="contained"
-          sx={{ backgroundColor: 'red' }}
-          onClick={() => navigate('/customerinfo')}
-        >
-          Next
-        </Button>
       </Box>
     </Box>
   );

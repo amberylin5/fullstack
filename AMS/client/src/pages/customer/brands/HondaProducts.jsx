@@ -1,8 +1,11 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Box, Typography, Container, Button, Dialog, DialogTitle, DialogContent, DialogActions, IconButton } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import '../../../styles/PageLayout.css';
+import axios from 'axios';
+
+const API_BASE = 'http://localhost:3001';
 
 const ProgressIndicatorButton = styled(Button)(({ theme, active }) => ({
     minWidth: '40px',
@@ -189,6 +192,26 @@ const ProductsPage = () => {
     const [expandedColorImage, setExpandedColorImage] = useState(null);
     const [selectedPart, setSelectedPart] = useState(null);
     const [quantity, setQuantity] = useState(1);
+    const userEmail = localStorage.getItem('userEmail');
+
+    const handleAddToCart = async () => {
+        if (!userEmail) {
+            alert('Please log in to add items to cart.');
+            return;
+        }
+
+        try {
+            await axios.post(`${API_BASE}/api/cart`, {
+                email: userEmail, 
+                partId: selectedPart.id,
+                quantity
+            });
+            alert('Added to cart!');
+        } catch (err) {
+            console.error('Add to cart failed:', err);
+            alert('Failed to add to cart.');
+        }
+    };
 
     const partsData = [
         {
@@ -1651,8 +1674,8 @@ const ProductsPage = () => {
                         );
                     })}
 
-                    {/* Render popup for selected part */}
-                    {selectedPart && (
+                        {/* Render popup for selected part */}
+                        {selectedPart && (
                         <>
                             {/* Connecting line */}
                             <Box sx={{
@@ -1793,15 +1816,17 @@ const ProductsPage = () => {
                                             +
                                         </Button>
                                     </Box>
+                                    
                                     <Box sx={{ marginLeft: '8px' }}>
                                         <img
                                             src="/Add_To_Cart.png"
                                             alt="Add to Cart"
+                                            onClick={handleAddToCart}
                                             style={{
                                                 height: '40px',
                                                 cursor: 'pointer'
                                             }}
-                                        />
+                                            />
                                     </Box>
                                 </Box>
                             </Box>

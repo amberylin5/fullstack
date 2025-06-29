@@ -28,8 +28,43 @@ app.use('/api/reviews', reviewsSecureRouter);
 const accountsRouter = require('./routes/accounts');
 app.use('/api/accounts', accountsRouter);
 
+// cart
+app.use('/api/cart', require('./routes/cart'));
+
+async function initializeDefaultProducts() {
+  const defaults = [
+    {
+      title: 'HEADLIGHT ASSY',
+      description: 'High-quality replacement headlight.',
+      price: 241.60,
+    },
+    // add more products if you want
+  ];
+
+  for (const entry of defaults) {
+    try {
+      const [product, created] = await db.Product.findOrCreate({
+        where: { title: entry.title },
+        defaults: {
+          description: entry.description,
+          price: entry.price
+        }
+      });
+
+      if (created) {
+        console.log(`✅ Product "${entry.title}" inserted.`);
+      } else {
+        console.log(`ℹ️ Product "${entry.title}" already exists.`);
+      }
+    } catch (err) {
+      console.error(`❌ Error inserting product "${entry.title}":`, err);
+    }
+  }
+}
+
 // website-content
 const websiteContentRouter = require('./routes/website-content');
+const Product = require('./models/Product');
 app.use('/api/website-content', websiteContentRouter);
 
 async function initializeDefaultContent() {
@@ -93,6 +128,7 @@ db.sequelize.sync({ alter: true })
   .then(() => {
       console.log('Database synced!');
       initializeDefaultContent();
+      initializeDefaultProducts();
       app.listen(port, () => {
           console.log(`Server running on http://localhost:${port}`);
       });

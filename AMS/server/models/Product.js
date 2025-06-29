@@ -13,6 +13,10 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.TEXT,
             allowNull: false
         },
+        price: {
+            type: DataTypes.FLOAT,
+            allowNull: false
+        },
         destination: {
             type: DataTypes.STRING(100)
         },
@@ -31,6 +35,14 @@ module.exports = (sequelize, DataTypes) => {
     }, {
         tableName: 'products'
     });
+
+    Product.associate = (models) => {
+        Product.hasMany(models.CartItem, {
+            foreignKey: 'partId',
+            as: 'cartItems'
+        });
+    };
+
 
     return Product;
 };

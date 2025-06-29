@@ -33,11 +33,13 @@ fs
         console.log('Registered model:', model.name);
     });
     
-// After all models are loaded
-if (db.Review && db.Account) {
-  if (db.Review.associate) db.Review.associate(db);
-  if (db.Account.associate) db.Account.associate(db);
-}
+// Call associate on all models that define it
+Object.keys(db).forEach(modelName => {
+  if (db[modelName].associate) {
+    db[modelName].associate(db);
+    console.log(`Associated model: ${modelName}`);
+  }
+});
 
 db.sequelize = sequelize;
 db.Sequelize = Sequelize;
