@@ -35,7 +35,7 @@ const CreateAccount = () => {
 
       const data = await res.json();
       if (res.ok) {
-        navigate('/admin/accounts');
+        navigate('/admin/users');
       } else {
         setAlert({ type: 'error', message: data.error || 'Failed to create account' });
       }
@@ -57,7 +57,7 @@ const CreateAccount = () => {
         textAlign: 'center'
       }}
     >
-      <Typography variant="h5" mb={3} fontWeight="bold">
+      <Typography variant="h5" mb={3} fontWeight="bold" fontSize={35}>
         Create Account
       </Typography>
 

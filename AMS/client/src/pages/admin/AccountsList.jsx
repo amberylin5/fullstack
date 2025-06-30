@@ -27,8 +27,9 @@ const AccountsList = () => {
 
   return (
     <div className="body">
-      <h2 className="page-title">User Accounts</h2>
-
+      <h2 style={{ textAlign: 'center', color: 'black', fontWeight: 'bold', marginLeft: '30px', fontSize: '35px' }}>
+        User Accounts
+      </h2>
       <Box
         component={Paper}
         elevation={3}

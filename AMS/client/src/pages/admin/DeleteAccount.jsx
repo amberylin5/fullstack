@@ -1,7 +1,6 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Box, Button, Typography, Paper, Stack } from '@mui/material';
 import { useNavigate, useParams } from 'react-router-dom';
-
 
 const DeleteAccount = () => {
   const { id } = useParams();
@@ -13,8 +12,13 @@ const DeleteAccount = () => {
       const res = await fetch(`http://localhost:3002/api/accounts/${id}`, {
         method: 'DELETE',
       });
+
       if (res.ok) {
         setIsDeleted(true);
+        // Brief delay before redirecting
+        setTimeout(() => {
+          navigate('/admin/users');
+        }, 1500);
       } else {
         const error = await res.json();
         alert('Failed to delete: ' + error.message);
@@ -43,13 +47,9 @@ const DeleteAccount = () => {
           <Typography variant="h6" fontWeight="bold" mb={3}>
             User successfully deleted
           </Typography>
-          <Button
-            variant="contained"
-            sx={{ backgroundColor: '#002b5c', px: 4 }}
-            onClick={() => navigate('/admin/accounts')}
-          >
-            Return to Users
-          </Button>
+          <Typography variant="body2" sx={{ color: 'gray' }}>
+            Redirecting to accounts list...
+          </Typography>
         </>
       ) : (
         <>
