@@ -6,43 +6,69 @@ module.exports = (sequelize, DataTypes) => {
             primaryKey: true
         },
         title: {
-            type: DataTypes.STRING(100),
-            allowNull: false
-        },
-        description: {
-            type: DataTypes.TEXT,
-            allowNull: false
-        },
-        price: {
-            type: DataTypes.FLOAT,
+            type: DataTypes.STRING(255),
             allowNull: false
         },
         destination: {
-            type: DataTypes.STRING(100)
+            type: DataTypes.STRING(50),
+            allowNull: false
         },
-        hotspots: {
-            type: DataTypes.JSON
+        displacement: {
+            type: DataTypes.STRING(50),
+            allowNull: true
         },
-        lines: {
-            type: DataTypes.JSON
+        year: {
+            type: DataTypes.INTEGER,
+            allowNull: true
         },
-        textBoxes: {
-            type: DataTypes.JSON
+        model_code: {
+            type: DataTypes.STRING(50),
+            allowNull: true
         },
-        image: {
-            type: DataTypes.STRING // store image file path or URL
+        color_code: {
+            type: DataTypes.STRING(50),
+            allowNull: true
+        },
+        image_path: {
+            type: DataTypes.STRING(255),
+            allowNull: true
+        },
+        created_at: {
+            type: DataTypes.DATE,
+            defaultValue: DataTypes.NOW
         }
     }, {
-        tableName: 'products'
+        tableName: 'products',
+        timestamps: false,
+        underscored: true
     });
 
     Product.associate = (models) => {
+        Product.hasMany(models.ProductColor, {
+            foreignKey: 'product_id',
+            as: 'colors'
+        });
+        
+        Product.hasMany(models.ProductHotspot, {
+            foreignKey: 'product_id',
+            as: 'hotspots'
+        });
+        
+        Product.hasMany(models.ProductLine, {
+            foreignKey: 'product_id',
+            as: 'lines'
+        });
+        
+        Product.hasMany(models.ProductTextbox, {
+            foreignKey: 'product_id',
+            as: 'textboxes'
+        });
+
         Product.hasMany(models.CartItem, {
             foreignKey: 'partId',
             as: 'cartItems'
         });
     };
-
 
     return Product;
 };

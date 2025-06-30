@@ -573,7 +573,6 @@ const AddProduct = () => {
                 modelCode: '',
             });
         } catch (error) {
-            console.error('Error:', error);
             setSnackbarMessage(error.message || 'Error adding product');
             setSnackbarSeverity('error');
             setSnackbarOpen(true);
