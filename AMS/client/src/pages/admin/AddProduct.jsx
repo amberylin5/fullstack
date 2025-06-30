@@ -149,6 +149,7 @@ const AddProduct = () => {
     const [draggingTextBox, setDraggingTextBox] = useState(null);
     const imageContainerRef = useRef(null);
     const imageRef = useRef(null);
+    const [price, setPrice] = useState('');
 
     // Handle image load to get dimensions and container size
     useEffect(() => {
@@ -481,7 +482,7 @@ const AddProduct = () => {
 
     const checkForDuplicateTitle = async () => {
         try {
-            const response = await fetch(`http://localhost:3001/api/products/check-title?title=${encodeURIComponent(title)}`);
+            const response = await fetch(`http://localhost:3002/api/products/check-title?title=${encodeURIComponent(title)}`);
             if (!response.ok) throw new Error('Network response was not ok');
             const data = await response.json();
             return data.exists;
@@ -513,15 +514,46 @@ const AddProduct = () => {
 
     const confirmSubmit = async () => {
         setConfirmDialogOpen(false);
+        // Frontend validation for required fields
+        if (!title.trim()) {
+            setSnackbarMessage('Title is required');
+            setSnackbarSeverity('error');
+            setSnackbarOpen(true);
+            return;
+        }
+        if (!productDestination) {
+            setSnackbarMessage('Destination is required');
+            setSnackbarSeverity('error');
+            setSnackbarOpen(true);
+            return;
+        }
+        if (showImageUpload && !image) {
+            setSnackbarMessage('Image upload is required');
+            setSnackbarSeverity('error');
+            setSnackbarOpen(true);
+            return;
+        }
+        if (productDestination === 'Country' && colors[0] === '') {
+            setSnackbarMessage('At least one color is required for country destination');
+            setSnackbarSeverity('error');
+            setSnackbarOpen(true);
+            return;
+        }
+        if (!price || isNaN(Number(price)) || Number(price) <= 0) {
+            setSnackbarMessage('Price is required and must be a number greater than 0');
+            setSnackbarSeverity('error');
+            setSnackbarOpen(true);
+            return;
+        }
+
         try {
             const formData = new FormData();
+
+            // Append basic fields
             formData.append('title', title);
             formData.append('destination', productDestination);
-            formData.append('hotspots', JSON.stringify(hotspots));
-            formData.append('lines', JSON.stringify(lines));
-            formData.append('textBoxes', JSON.stringify(textBoxes));
 
-            // Add additional fields for Country destination
+            // Append additional fields for country destination
             if (productDestination === 'Country') {
                 formData.append('displacement', additionalFields.displacement);
                 formData.append('year', additionalFields.year);
@@ -542,17 +574,34 @@ const AddProduct = () => {
                 formData.append('image', fileInput.files[0]);
             }
 
-            const response = await fetch('http://localhost:3001/api/products', {
+            // Always send all possible fields, even if empty
+            formData.append('price', Number(price));
+            formData.append('description', '');
+            formData.append('hotspots', JSON.stringify(hotspots));
+            formData.append('lines', JSON.stringify(lines));
+            formData.append('textBoxes', JSON.stringify(textBoxes));
+
+            const response = await fetch('http://localhost:3002/api/products', {
                 method: 'POST',
                 body: formData,
             });
 
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || 'Network response was not ok');
+            const text = await response.text();
+            let data;
+            try {
+                data = JSON.parse(text);
+            } catch (e) {
+                throw new Error('Server error: ' + text);
             }
 
-            const data = await response.json();
+            if (!response.ok) {
+                let errorMsg = data.message || data.errors;
+                if (typeof errorMsg === 'object') {
+                    errorMsg = JSON.stringify(errorMsg);
+                }
+                throw new Error(errorMsg || 'Network response was not ok');
+            }
+
             console.log('Success:', data);
 
             setSnackbarMessage('Product added successfully!');
@@ -635,7 +684,7 @@ const AddProduct = () => {
                     label="Destination"
                     onChange={(e) => setProductDestination(e.target.value)}
                     renderValue={(selected) => {
-                        if (selected.startsWith('Displacement:') || selected.startsWith('Parts Category:')) {
+                        if (selected.startsWith('Displacement') || selected.startsWith('Parts Category')) {
                             return selected; // Show full format for displacement and parts category
                         }
                         return selected; // Show as-is for other options
@@ -795,6 +844,17 @@ const AddProduct = () => {
                 }}
             />
 
+            {/* Price Field */}
+            <TextField
+                fullWidth
+                label="Price"
+                value={price}
+                onChange={e => setPrice(e.target.value)}
+                type="number"
+                required
+                sx={{ mb: 4 }}
+            />
+
             {/* Country-specific fields */}
             {
                 productDestination === 'Country' && (
@@ -904,7 +964,7 @@ const AddProduct = () => {
                                             type="file"
                                             accept="image/*"
                                             style={{ display: 'none' }}
-                                            onChange={e => handleColourImageChange(e, index)}
+
                                         />
                                     </Paper>
                                 </Box>

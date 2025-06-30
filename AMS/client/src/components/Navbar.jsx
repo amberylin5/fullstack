@@ -88,7 +88,7 @@ const Navbar = () => {
           >
             <Box
               component="img"
-              src="Logo.png"
+              src="/logo.png"
               alt="Logo"
               sx={{
                 height: 70,

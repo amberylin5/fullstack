@@ -189,6 +189,46 @@ const Reviews = () => {
         Hear what our customers are saying about our products and service!
       </Typography>
 
+      {/* Reviews Summary Block */}
+      {reviews.length > 0 && (
+        <Paper
+          elevation={2}
+          sx={{
+            p: 2,
+            mb: 3,
+            maxWidth: 400,
+            mx: 'auto',
+            textAlign: 'center',
+            background: '#f9f9f9',
+            border: '1.5px solid #bbb',
+            borderRadius: 3
+          }}
+        >
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            Reviews Summary
+          </Typography>
+          <Typography variant="body1" sx={{ fontWeight: 'bold', fontSize: '1.3rem' }}>
+            {getStars(Math.round(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length))}
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#555' }}>
+            {reviews.length} review{reviews.length > 1 ? 's' : ''}
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#888', mt: 1 }}>
+            Average rating: {(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)} / 5
+          </Typography>
+          <Typography variant="body2" sx={{ color: '#444', mt: 2 }}>
+            {(() => {
+              if (reviews.length === 0) return '';
+              const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+              if (avg >= 4.5) return 'Customers overwhelmingly love our products and service.';
+              if (avg >= 3.5) return 'Most customers are happy with their experience.';
+              if (avg >= 2.5) return 'Reviews are mixed, with both positive and negative feedback.';
+              return 'Customers have expressed concerns. We are working to improve.';
+            })()}
+          </Typography>
+        </Paper>
+      )}
+
       {/* Reviews list. The Box below centers the column of review cards and sets spacing. */}
       <Box sx={{ mt: 3, display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center' }}>
         {reviews.map((review, idx) => (

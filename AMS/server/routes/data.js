@@ -18,17 +18,50 @@ const storage = multer.diskStorage({
 });
 const upload = multer({ storage: storage });
 
+// Safe JSON parse helper
+function safeJsonParse(str, fallback = []) {
+    try {
+        if (typeof str === 'string' && str.trim() !== '') {
+            return JSON.parse(str);
+        }
+    } catch (e) {
+        console.error('Failed to parse JSON:', str, e);
+    }
+    return fallback;
+}
+
 // Add a new product with image upload
 router.post('/products', upload.single('image'), async (req, res) => {
-    const { title, description, destination, hotspots, lines, textBoxes } = req.body;
-    if (!title || !description) {
-        return res.status(400).json({ errors: 'Title and description are required.' });
+    let { title, description, destination, hotspots, lines, textBoxes, price } = req.body;
+    // Debug log for all received values
+    console.log('Received product POST:', { title, description, destination, hotspots, lines, textBoxes, price });
+    // Normalize price and other number fields
+    if (price === '' || price === 'null' || price === null || typeof price === 'undefined') price = null;
+    //if (!title || !description) {
+     //   return res.status(400).json({ errors: 'Title and description are required.' });
+    //}
+    // Require title
+    if (!title || title.trim() === '') {
+        return res.status(400).json({ errors: 'Title is required.' });
+    }
+    // Require price
+    if (price === null || price === '' || isNaN(Number(price))) {
+        return res.status(400).json({ errors: 'Price is required and must be a valid number.' });
     }
     let imagePath = req.file ? `/uploads/${req.file.filename}` : null;
-    // Parse JSON fields if they are strings
-    let hotspotsParsed = hotspots ? JSON.parse(hotspots) : [];
-    let linesParsed = lines ? JSON.parse(lines) : [];
-    let textBoxesParsed = textBoxes ? JSON.parse(textBoxes) : [];
+    // Parse JSON fields if they are strings and not empty
+    // Add more debug logs for each risky operation
+    console.log('About to parse hotspots:', hotspots);
+    let hotspotsParsed = safeJsonParse(hotspots, []);
+    console.log('Parsed hotspots:', hotspotsParsed);
+
+    console.log('About to parse lines:', lines);
+    let linesParsed = safeJsonParse(lines, []);
+    console.log('Parsed lines:', linesParsed);
+
+    console.log('About to parse textBoxes:', textBoxes);
+    let textBoxesParsed = safeJsonParse(textBoxes, []);
+    console.log('Parsed textBoxes:', textBoxesParsed);
     try {
         let result = await Product.create({
             title,
@@ -37,11 +70,18 @@ router.post('/products', upload.single('image'), async (req, res) => {
             hotspots: hotspotsParsed,
             lines: linesParsed,
             textBoxes: textBoxesParsed,
-            image: imagePath
+            image: imagePath,
+            price // use normalized price
         });
         res.json({ message: 'Product added', product: result });
     } catch (err) {
-        res.status(400).json({ errors: err.errors || err.message });
+        console.error('Product creation error:', err); // Add detailed logging
+        if (err.errors) {
+            // Sequelize validation errors
+            res.status(400).json({ errors: err.errors.map(e => e.message) });
+        } else {
+            res.status(500).json({ errors: err.message });
+        }
     }
 });
 

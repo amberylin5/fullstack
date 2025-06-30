@@ -92,9 +92,10 @@ function MainLayout() {
           <Route path="/admin/accounts/delete/:id" element={<DeleteAccount />} />
           <Route path="/admin/about" element={<AdminAbout />} />
           <Route path="/admin/contact" element={<AdminContactUs />} />
-          {/*<Route path="/admin/ourproducts" element={<AdminOurProducts />} />
-          <Route path="/admin/ourpartners" element={<AdminOurPartners />} />
-          <Route path="/admin/reviews" element={<AdminReviews />} />*/}
+          {/* Uncomment and add the component if you want to enable this route: */}
+          {/* <Route path="/admin/ourproducts" element={<AdminOurProducts />} /> */}
+
+          {/* Admin Product Management */}
           <Route path="/admin/dashboard" element={<AdminDashboard />} />
           <Route path="/admin/products/add" element={<AddProduct />} />
           <Route path="/admin/products/edit/:id" element={<EditProduct />} />
