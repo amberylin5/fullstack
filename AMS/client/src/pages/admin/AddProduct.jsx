@@ -227,7 +227,7 @@ const AddProduct = () => {
     };
 
     const handleImageClick = (e) => {
-        if (!image || productDestination !== 'Parts Category') return;
+        if (!image || !productDestination.startsWith('Parts Category')) return;
 
         const { x, y } = getPosition(e);
 
@@ -284,15 +284,22 @@ const AddProduct = () => {
                 id: Date.now(),
                 x,
                 y,
-                hotspotNumber: textBoxData.hotspotNumber,
-                partName: textBoxData.partName,
-                partNumber: textBoxData.partNumber,
-                price: textBoxData.price,
-                quantity: textBoxData.quantity || 1
+                hotspotNumber: hotspotData.number || textBoxData.hotspotNumber,
+                partName: hotspotData.partName || textBoxData.partName,
+                partNumber: hotspotData.partNumber || textBoxData.partNumber,
+                price: hotspotData.price || textBoxData.price,
+                quantity: hotspotData.quantity || textBoxData.quantity || 1
             };
             setTextBoxes([...textBoxes, newTextBox]);
             setIsAddingTextBox(false);
             setSelectedTextBox(newTextBox);
+            setHotspotData({
+                number: '',
+                partName: '',
+                partNumber: '',
+                price: '',
+                quantity: 1
+            });
             setTextBoxData({
                 hotspotNumber: '',
                 partName: '',
@@ -302,7 +309,6 @@ const AddProduct = () => {
             });
         }
     };
-
     const handleImageMouseMove = (e) => {
         const { x, y } = getPosition(e);
 
@@ -402,7 +408,7 @@ const AddProduct = () => {
     };
 
     const handleHotspotSave = () => {
-        setHotspots(hotspots.map(h =>
+        const updatedHotspots = hotspots.map(h =>
             h.id === selectedHotspot.id ? {
                 ...h,
                 number: hotspotData.number,
@@ -411,12 +417,26 @@ const AddProduct = () => {
                 price: hotspotData.price,
                 quantity: hotspotData.quantity
             } : h
+        );
+        setHotspots(updatedHotspots);
+
+        // Update any textboxes linked to this hotspot
+        setTextBoxes(textBoxes.map(t =>
+            t.hotspotNumber === selectedHotspot.number ? {
+                ...t,
+                hotspotNumber: hotspotData.number,
+                partName: hotspotData.partName,
+                partNumber: hotspotData.partNumber,
+                price: hotspotData.price,
+                quantity: hotspotData.quantity
+            } : t
         ));
+
         setHotspotDialogOpen(false);
     };
 
     const handleTextBoxSave = () => {
-        setTextBoxes(textBoxes.map(t =>
+        const updatedTextBoxes = textBoxes.map(t =>
             t.id === selectedTextBox.id ? {
                 ...t,
                 hotspotNumber: textBoxData.hotspotNumber,
@@ -425,7 +445,21 @@ const AddProduct = () => {
                 price: textBoxData.price,
                 quantity: textBoxData.quantity
             } : t
+        );
+        setTextBoxes(updatedTextBoxes);
+
+        // Update the linked hotspot if it exists
+        setHotspots(hotspots.map(h =>
+            h.number === selectedTextBox.hotspotNumber ? {
+                ...h,
+                number: textBoxData.hotspotNumber,
+                partName: textBoxData.partName,
+                partNumber: textBoxData.partNumber,
+                price: textBoxData.price,
+                quantity: textBoxData.quantity
+            } : h
         ));
+
         setTextBoxDialogOpen(false);
     };
 
@@ -945,7 +979,7 @@ const AddProduct = () => {
                 image && (
                     <>
                         {/* Editor Controls - Only show when Parts Category is selected */}
-                        {productDestination === 'Parts Category' && (
+                        {productDestination.startsWith('Parts Category') && (
                             <Box sx={{ display: 'flex', justifyContent: 'space-between', mb: 2 }}>
                                 <Box>
                                     <Button
@@ -1008,16 +1042,16 @@ const AddProduct = () => {
                                 position: 'relative',
                                 border: '1px solid #ccc',
                                 overflow: 'auto',
-                                height: 500,
+                                height: 800,
                                 backgroundColor: 'white',
                                 display: 'flex',
                                 justifyContent: 'center',
                                 alignItems: 'center'
                             }}
                             onClick={handleImageClick}
-                            onMouseMove={productDestination === 'Parts Category' ? handleImageMouseMove : undefined}
-                            onMouseUp={productDestination === 'Parts Category' ? handleMouseUp : undefined}
-                            onMouseLeave={productDestination === 'Parts Category' ? handleMouseUp : undefined}
+                            onMouseMove={productDestination.startsWith('Parts Category') ? handleImageMouseMove : undefined}
+                            onMouseUp={productDestination.startsWith('Parts Category') ? handleMouseUp : undefined}
+                            onMouseLeave={productDestination.startsWith('Parts Category') ? handleMouseUp : undefined}
                         >
                             <div style={{
                                 position: 'relative',
@@ -1036,7 +1070,7 @@ const AddProduct = () => {
                                 />
 
                                 {/* Render hotspots */}
-                                {productDestination === 'Parts Category' && hotspots.map((hotspot) => (
+                                {productDestination.startsWith('Parts Category') && hotspots.map((hotspot) => (
                                     <Box
                                         key={hotspot.id}
                                         sx={{
@@ -1069,7 +1103,7 @@ const AddProduct = () => {
                                 ))}
 
                                 {/* Render lines */}
-                                {productDestination === 'Parts Category' && lines.map((line) => (
+                                {productDestination.startsWith('Parts Category') && lines.map((line) => (
                                     <svg
                                         key={line.id}
                                         style={{
@@ -1122,8 +1156,31 @@ const AddProduct = () => {
                                     </svg>
                                 ))}
 
+                                {/* Render current line being drawn */}
+                                {productDestination.startsWith('Parts Category') && currentLine && (
+                                    <svg
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            width: '100%',
+                                            height: '100%',
+                                            pointerEvents: 'none'
+                                        }}
+                                    >
+                                        <line
+                                            x1={`${currentLine.startX}%`}
+                                            y1={`${currentLine.startY}%`}
+                                            x2={`${currentLine.endX}%`}
+                                            y2={`${currentLine.endY}%`}
+                                            stroke="#E21E27"
+                                            strokeWidth="2"
+                                        />
+                                    </svg>
+                                )}
+
                                 {/* Render text boxes */}
-                                {productDestination === 'Parts Category' && textBoxes.map((textBox) => (
+                                {productDestination.startsWith('Parts Category') && textBoxes.map((textBox) => (
                                     <Box
                                         key={textBox.id}
                                         sx={{
@@ -1321,7 +1378,7 @@ const AddProduct = () => {
                                 ))}
 
                                 {/* Render current line being drawn */}
-                                {productDestination === 'Parts Category' && currentLine && (
+                                {productDestination.startsWith('Parts Category') && currentLine && (
                                     <svg
                                         style={{
                                             position: 'absolute',
@@ -1346,7 +1403,7 @@ const AddProduct = () => {
                         </Box>
 
                         {/* Hotspot List - Only show when Parts Category is selected */}
-                        {productDestination === 'Parts Category' && hotspots.length > 0 && (
+                        {productDestination.startsWith('Parts Category') && hotspots.length > 0 && (
                             <Box sx={{ mt: 4 }}>
                                 <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
                                     Hotspot List
