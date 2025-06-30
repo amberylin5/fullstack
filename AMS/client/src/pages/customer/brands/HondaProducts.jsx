@@ -1,9 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Typography, Container, Button, Dialog, DialogTitle, DialogContent, DialogActions, IconButton } from '@mui/material';
+import { Box, Typography, Container, Button, Dialog, DialogTitle, DialogContent, DialogActions, IconButton, TextField, } from '@mui/material';
 import { styled } from '@mui/material/styles';
 import CloseIcon from '@mui/icons-material/Close';
 import '../../../styles/PageLayout.css';
 import axios from 'axios';
+import Snackbar from '@mui/material/Snackbar';
+import Alert from '@mui/material/Alert';
 
 const API_BASE = 'http://localhost:3001';
 
@@ -192,24 +194,40 @@ const ProductsPage = () => {
     const [expandedColorImage, setExpandedColorImage] = useState(null);
     const [selectedPart, setSelectedPart] = useState(null);
     const [quantity, setQuantity] = useState(1);
+    const [posting, setPosting] = useState(false);
+    const [cartDialogOpen, setCartDialogOpen] = useState(false);
+
+    const [successSnackbar, setSuccessSnackbar] = useState(false);
+    const [errorSnackbar, setErrorSnackbar] = useState(false);
+    const [errorMsg, setErrorMsg] = useState('');
     const userEmail = localStorage.getItem('userEmail');
 
-    const handleAddToCart = async () => {
+    const handleAddToCart = async (e) => {
+        if (e && e.preventDefault) { 
+            e.preventDefault();
+        }
+
         if (!userEmail) {
-            alert('Please log in to add items to cart.');
+            setErrorMsg('Please log in to add items to cart.');
+            setErrorSnackbar(true);
             return;
         }
 
+        setPosting(true);
         try {
             await axios.post(`${API_BASE}/api/cart`, {
-                email: userEmail, 
-                partId: selectedPart.id,
-                quantity
+            email: userEmail,
+            partId: selectedPart.id,
+            quantity
             });
-            alert('Added to cart!');
+
+            setSuccessSnackbar(true);
         } catch (err) {
             console.error('Add to cart failed:', err);
-            alert('Failed to add to cart.');
+            setErrorMsg('Failed to add item to cart.');
+            setErrorSnackbar(true);
+        } finally {
+            setPosting(false);
         }
     };
 
@@ -1818,15 +1836,13 @@ const ProductsPage = () => {
                                     </Box>
                                     
                                     <Box sx={{ marginLeft: '8px' }}>
-                                        <img
-                                            src="/Add_To_Cart.png"
-                                            alt="Add to Cart"
-                                            onClick={handleAddToCart}
-                                            style={{
-                                                height: '40px',
-                                                cursor: 'pointer'
-                                            }}
-                                            />
+                                        <IconButton onClick={() => {
+                                        handleAddToCart();
+                                        }} sx={{ p: 0 }}>
+                                        <img src="/Add_To_Cart.png" alt="Add to Cart" style={{ height: '40px' }} />
+                                        </IconButton>
+
+
                                     </Box>
                                 </Box>
                             </Box>
@@ -1920,6 +1936,28 @@ const ProductsPage = () => {
                     </Box>
                 )}
             </Box>
+
+                <Snackbar
+                open={successSnackbar}
+                autoHideDuration={2500}
+                onClose={() => setSuccessSnackbar(false)}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+                >
+                <Alert severity="success" sx={{ width: '100%' }}>
+                    Item added to cart successfully!
+                </Alert>
+                </Snackbar>
+
+                <Snackbar
+                open={errorSnackbar}
+                autoHideDuration={3500}
+                onClose={() => setErrorSnackbar(false)}
+                anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+                >
+                <Alert severity="error" sx={{ width: '100%' }}>
+                    {errorMsg}
+                </Alert>
+                </Snackbar>
         </Container>
     );
 };

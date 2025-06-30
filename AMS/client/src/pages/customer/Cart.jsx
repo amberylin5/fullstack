@@ -1,7 +1,7 @@
 import React from 'react';
 import { useEffect, useState } from 'react';
 import axios from 'axios';
-import { Box, Typography, Button, TextField, Divider } from '@mui/material';
+import { Box, Typography, Button, TextField, Divider, Dialog, DialogTitle, DialogContent, DialogActions, Snackbar, Alert, } from '@mui/material';
 import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import DeleteIcon from '@mui/icons-material/Delete';
@@ -19,6 +19,10 @@ const Cart = () => {
   const [appliedCoupon, setAppliedCoupon] = useState('');
   const [couponMessage, setCouponMessage] = useState('');
   const [showCouponMessage, setShowCouponMessage] = useState(false);
+  const [deleteCartDialog, setDeleteCartDialog] = useState({ open: false, email: '', partId: null});
+  const [deleteCartSuccess, setDeleteCartSuccess] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [errorSnackbar, setErrorSnackbar] = useState(false);
 
   const checkAndUpdateAppliedCoupon = (items) => {
     const hasDiscount = items.some(item => item.discount && item.discount > 0);
@@ -115,6 +119,32 @@ const Cart = () => {
     }
   };
 
+  const handleDeleteClick = (email, partId) => {
+    setDeleteCartDialog({ open: true, email, partId });
+  };
+
+  const handleDeleteCartCancel = () => {
+    setDeleteCartDialog({ open: false, email: '', partId: null });
+  };
+
+  const handleDeleteCartConfirm = async () => {
+    const { email, partId } = deleteCartDialog;
+    setDeleteCartDialog({ open: false, email: '', partId: null });
+    
+    try {
+      await axios.delete(`${API_BASE}/api/cart/${email}/${partId}`);
+      setCartItems(prev => {
+        const updatedItems = prev.filter(ci => ci.partId !== partId);
+        checkAndUpdateAppliedCoupon(updatedItems);
+        return updatedItems;
+      });
+      setDeleteCartSuccess(true);
+    } catch (err) {
+      setErrorMsg(err.message);
+      setErrorSnackbar(true);
+    }
+  };
+
   return (
     <Box >
       <Box sx={{ backgroundColor: '#f0f0f0', borderRadius: 2, p: 2, mb: 4 }}>
@@ -199,14 +229,7 @@ const Cart = () => {
                   <Button
                     size="small"
                     sx={{ minWidth: 0, padding: 0, ml: 1, color: 'red', pr: 8 }}
-                    onClick={async () => {
-                      await axios.delete(`${API_BASE}/api/cart/${userEmail}/${item.partId}`);
-                      setCartItems(prev => {
-                        const updatedItems = prev.filter(ci => ci.partId !== item.partId);
-                        checkAndUpdateAppliedCoupon(updatedItems);
-                        return updatedItems;
-                      });
-                    }}
+                    onClick={() => handleDeleteClick(userEmail, item.partId)}
                   >
                     <DeleteIcon fontSize="small" />
                   </Button>
@@ -383,6 +406,31 @@ const Cart = () => {
           </Button>
         </Box>
       </Box>
+      {/* Cart Item Delete Dialog */}
+      <Dialog open={deleteCartDialog.open} onClose={handleDeleteCartCancel}>
+        <DialogTitle>Remove Item</DialogTitle>
+        <DialogContent>
+          Are you sure you want to remove this item from your cart?
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={handleDeleteCartCancel}>Cancel</Button>
+          <Button onClick={handleDeleteCartConfirm} color="error" variant="contained">
+            Remove
+          </Button>
+        </DialogActions>
+      </Dialog>
+
+      {/* Cart Delete Success Snackbar */}
+      <Snackbar 
+        open={deleteCartSuccess} 
+        autoHideDuration={2500} 
+        onClose={() => setDeleteCartSuccess(false)}
+        anchorOrigin={{ vertical: 'top', horizontal: 'center' }}
+      >
+        <Alert severity="success" sx={{ width: '100%' }}>
+          Item removed from cart successfully!
+        </Alert>
+      </Snackbar>
     </Box>
   );
 };
