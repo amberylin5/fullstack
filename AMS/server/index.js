@@ -3,6 +3,10 @@ const cors = require('cors');
 const db = require('./models'); // loads from models/index.js
 require('dotenv').config();
 
+const multer = require('multer');
+const path = require('path');
+const fs = require('fs');
+
 const app = express();
 
 const { WebsiteContent } = require('./models');
@@ -16,6 +20,10 @@ app.use((req, res, next) => {
     console.log(`${req.method} ${req.url}`);
     next();
 });
+
+// Add Product
+const productsRouter = require('./routes/product');
+app.use('/api/product', productsRouter);
 
 // Mount routes
 const dataRouter = require('./routes/data');

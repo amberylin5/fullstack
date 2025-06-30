@@ -149,7 +149,7 @@ const AddProduct = () => {
     const [draggingTextBox, setDraggingTextBox] = useState(null);
     const imageContainerRef = useRef(null);
     const imageRef = useRef(null);
-
+    
     // Handle image load to get dimensions and container size
     useEffect(() => {
         if (imageRef.current && image) {
@@ -481,7 +481,7 @@ const AddProduct = () => {
 
     const checkForDuplicateTitle = async () => {
         try {
-            const response = await fetch(`http://localhost:3001/api/products/check-title?title=${encodeURIComponent(title)}`);
+            const response = await fetch(`http://localhost:3001/api/product/check-title?title=${encodeURIComponent(title)}`);
             if (!response.ok) throw new Error('Network response was not ok');
             const data = await response.json();
             return data.exists;
@@ -514,6 +514,13 @@ const AddProduct = () => {
     const confirmSubmit = async () => {
         setConfirmDialogOpen(false);
         try {
+            console.log('=== FORM SUBMISSION DEBUG ===');
+            console.log('Product Destination:', productDestination);
+            console.log('Title:', title);
+            console.log('Hotspots:', hotspots);
+            console.log('Lines:', lines);
+            console.log('TextBoxes:', textBoxes);
+
             const formData = new FormData();
             formData.append('title', title);
             formData.append('destination', productDestination);
@@ -531,29 +538,86 @@ const AddProduct = () => {
                 // Append all color images
                 for (let i = 0; i < colourImages.length; i++) {
                     if (colourImages[i]) {
-                        const blob = await fetch(colourImages[i]).then(r => r.blob());
-                        formData.append(`colourImage${i}`, blob, `colour${i}.jpg`);
+                        try {
+                            const blob = await fetch(colourImages[i]).then(r => r.blob());
+                            formData.append(`colourImage${i}`, blob, `colour${i}.jpg`);
+                            console.log(`Color image ${i} added, size:`, blob.size);
+                        } catch (imgError) {
+                            console.error(`Error processing color image ${i}:`, imgError);
+                    }
                     }
                 }
             }
 
             const fileInput = document.getElementById('image-upload');
-            if (fileInput.files[0]) {
+            if (fileInput && fileInput.files[0]) {
                 formData.append('image', fileInput.files[0]);
+                console.log('Main image added:', {
+                    name: fileInput.files[0].name,
+                    size: fileInput.files[0].size,
+                    type: fileInput.files[0].type
+                });
+            } else {
+                console.log('No main image found');
             }
+
+            // Log all FormData entries
+            console.log('=== FORMDATA CONTENTS ===');
+            for (let [key, value] of formData.entries()) {
+                if (value instanceof File) {
+                    console.log(key, '(File):', value.name, value.size, 'bytes');
+                } else {
+                    console.log(key, ':', value);
+                }
+            }
+
+            console.log('Sending request to server...');
 
             const response = await fetch('http://localhost:3001/api/products', {
                 method: 'POST',
                 body: formData,
             });
 
+            console.log('=== RESPONSE DEBUG ===');
+            console.log('Status:', response.status);
+            console.log('Status Text:', response.statusText);
+            console.log('Headers:', Object.fromEntries([...response.headers]));
+
+            const responseText = await response.text();
+            console.log('Raw response:', responseText);
+
+            console.log('Response received:', {
+                status: response.status,
+                statusText: response.statusText,
+                headers: Object.fromEntries([...response.headers])
+            });
+
             if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || 'Network response was not ok');
+                let errorMessage = `HTTP ${response.status}: ${response.statusText}`;
+                
+                if (responseText) {
+                    try {
+                        const errorData = JSON.parse(responseText);
+                        console.log('Parsed error data:', errorData);
+                        errorMessage = errorData.message || errorData.error || errorData.details || responseText;
+                    } catch (parseError) {
+                        console.log('Could not parse error response as JSON');
+                        errorMessage = responseText;
+                    }
+                }
+                
+                throw new Error(errorMessage);
             }
 
-            const data = await response.json();
-            console.log('Success:', data);
+            // Try to parse success response
+            let data;
+            try {
+                data = JSON.parse(responseText);
+                console.log('Success response:', data);
+            } catch (parseError) {
+                console.log('Could not parse success response as JSON:', responseText);
+                data = { message: 'Success' };
+            }
 
             setSnackbarMessage('Product added successfully!');
             setSnackbarSeverity('success');
@@ -572,8 +636,14 @@ const AddProduct = () => {
                 year: '',
                 modelCode: '',
             });
+
         } catch (error) {
-            console.error('Error:', error);
+            console.error('=== ERROR DEBUG ===');
+            console.error('Error type:', error.constructor.name);
+            console.error('Error message:', error.message);
+            console.error('Error stack:', error.stack);
+            console.error('Full error object:', error);
+            
             setSnackbarMessage(error.message || 'Error adding product');
             setSnackbarSeverity('error');
             setSnackbarOpen(true);
