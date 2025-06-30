@@ -17,8 +17,6 @@ const Cart = () => {
   const [cartItems, setCartItems] = useState([]);
   const [coupon, setCoupon] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState('');
-  const [couponMessage, setCouponMessage] = useState('');
-  const [showCouponMessage, setShowCouponMessage] = useState(false);
 
   const checkAndUpdateAppliedCoupon = (items) => {
     const hasDiscount = items.some(item => item.discount && item.discount > 0);
@@ -47,23 +45,23 @@ const Cart = () => {
   useEffect(() => {
     const applyDiscountToNewItems = async () => {
       if (!appliedCoupon || !userEmail) return;
-
+      
       // Find items without discount
       const itemsWithoutDiscount = cartItems.filter(item => !item.discount || item.discount === 0);
-
+      
       if (itemsWithoutDiscount.length > 0) {
         try {
           // Apply discount to items that don't have it
           for (const item of itemsWithoutDiscount) {
             const itemTotal = item.part?.price * item.quantity;
             const discountAmount = itemTotal * 0.10; // 10% discount
-
+            
             await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, {
               quantity: item.quantity,
               discount: discountAmount
             });
           }
-
+          
           // Refetch cart items to update UI
           const updated = await axios.get(`${API_BASE}/api/cart/${userEmail}`);
           setCartItems(updated.data);
@@ -72,18 +70,17 @@ const Cart = () => {
         }
       }
     };
-
+    
     applyDiscountToNewItems();
   }, [cartItems.length, appliedCoupon, userEmail]);
-
+  
   const handleApplyCoupon = async () => {
     if (coupon === 'DISCOUNT123') {
       // Check if discount is already applied
       const hasDiscount = cartItems.some(item => item.discount && item.discount > 0);
-
+      
       if (hasDiscount) {
-        setCouponMessage('Discount is already applied to your cart!');
-        setShowCouponMessage(true);
+        alert('Discount is already applied to your cart!');
         return;
       }
 
@@ -93,7 +90,7 @@ const Cart = () => {
         for (const item of cartItems) {
           const itemTotal = item.part?.price * item.quantity;
           const discountAmount = itemTotal * discountPercentage;
-
+          
           await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, {
             quantity: item.quantity,
             discount: discountAmount
@@ -105,22 +102,20 @@ const Cart = () => {
         setCartItems(updated.data);
         setAppliedCoupon(coupon);
         setCoupon('');
-        setShowCouponMessage(false); // Hide message when correct coupon is applied
       } catch (err) {
         console.error('Error applying discount:', err);
       }
     } else {
-      setCouponMessage('Invalid coupon code');
-      setShowCouponMessage(true);
+      alert('Invalid coupon code');
     }
   };
 
   return (
     <Box >
       <Box sx={{ backgroundColor: '#f0f0f0', borderRadius: 2, p: 2, mb: 4 }}>
-
+        
         {/* Title */}
-        <Typography variant="h5" sx={{ fontWeight: 'bold' }}>
+        <Typography variant="h5" sx={{ fontWeight: 'bold'}}>
           Your Shopping Cart
         </Typography>
 
@@ -132,46 +127,46 @@ const Cart = () => {
           ]}
           extraClass="breadcrumb-cart"
         />
-
+        
         {/* Progress Bar */}
         <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center' }}>
-          {/* Step 1 */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 100 }}>
-            <Box sx={{
-              width: 30, height: 30, borderRadius: '50%',
-              backgroundColor: 'red', color: 'white',
-              display: 'flex', justifyContent: 'center', alignItems: 'center',
-              mb: 1
-            }}>1</Box>
-            <Typography variant="body2">Cart</Typography>
+            {/* Step 1 */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 100 }}>
+              <Box sx={{
+                width: 30, height: 30, borderRadius: '50%',
+                backgroundColor: 'red', color: 'white',
+                display: 'flex', justifyContent: 'center', alignItems: 'center',
+                mb: 1
+              }}>1</Box>
+              <Typography variant="body2">Cart</Typography>
+            </Box>
+
+            <Box sx={{ flexGrow: 1, height: 2, backgroundColor: '#ccc' }} />
+
+            {/* Step 2 */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 100 }}>
+              <Box sx={{
+                width: 30, height: 30, borderRadius: '50%',
+                backgroundColor: '#ccc', color: 'white',
+                display: 'flex', justifyContent: 'center', alignItems: 'center',
+                mb: 1
+              }}>2</Box>
+              <Typography variant="body2">Customer Info</Typography>
+            </Box>
+
+            <Box sx={{ flexGrow: 1, height: 2, backgroundColor: '#ccc' }} />
+
+            {/* Step 3 */}
+            <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 100 }}>
+              <Box sx={{
+                width: 30, height: 30, borderRadius: '50%',
+                backgroundColor: '#ccc', color: 'white',
+                display: 'flex', justifyContent: 'center', alignItems: 'center',
+                mb: 1
+              }}>3</Box>
+              <Typography variant="body2">Qr Code</Typography>
+            </Box>
           </Box>
-
-          <Box sx={{ flexGrow: 1, height: 2, backgroundColor: '#ccc' }} />
-
-          {/* Step 2 */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 100 }}>
-            <Box sx={{
-              width: 30, height: 30, borderRadius: '50%',
-              backgroundColor: '#ccc', color: 'white',
-              display: 'flex', justifyContent: 'center', alignItems: 'center',
-              mb: 1
-            }}>2</Box>
-            <Typography variant="body2">Customer Info</Typography>
-          </Box>
-
-          <Box sx={{ flexGrow: 1, height: 2, backgroundColor: '#ccc' }} />
-
-          {/* Step 3 */}
-          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', width: 100 }}>
-            <Box sx={{
-              width: 30, height: 30, borderRadius: '50%',
-              backgroundColor: '#ccc', color: 'white',
-              display: 'flex', justifyContent: 'center', alignItems: 'center',
-              mb: 1
-            }}>3</Box>
-            <Typography variant="body2">Qr Code</Typography>
-          </Box>
-        </Box>
       </Box>
 
       {/* Cart Box */}
@@ -212,17 +207,17 @@ const Cart = () => {
                   </Button>
                 </Box>
                 <Typography sx={{ flex: 1 }}>${item.part?.price?.toFixed(2) || '0.00'}</Typography>
-
+                
                 <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
                   <Button
                     variant="outlined"
                     size="small"
-                    sx={{ width: 32, height: 32, minWidth: 32 }}
+                    sx={{ width: 32, height: 32, minWidth: 32}}
                     onClick={async () => {
                       if (item.quantity > 1) {
                         const newQuantity = item.quantity - 1;
                         const hasDiscount = item.discount && item.discount > 0;
-
+                        
                         let updateData = {
                           email: item.email,
                           partId: item.partId,
@@ -237,15 +232,15 @@ const Cart = () => {
                         }
 
                         await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, updateData);
-
+                        
                         setCartItems(prev => {
                           const updatedItems = prev.map(ci =>
                             ci.partId === item.partId && ci.email === item.email
-                              ? {
-                                ...ci,
-                                quantity: newQuantity,
-                                discount: hasDiscount ? updateData.discount : ci.discount
-                              }
+                              ? { 
+                                  ...ci, 
+                                  quantity: newQuantity,
+                                  discount: hasDiscount ? updateData.discount : ci.discount
+                                }
                               : ci
                           );
                           checkAndUpdateAppliedCoupon(updatedItems);
@@ -260,11 +255,11 @@ const Cart = () => {
                   <Button
                     variant="outlined"
                     size="small"
-                    sx={{ width: 32, height: 32, minWidth: 32 }}
+                    sx={{ width: 32, height: 32, minWidth: 32}}
                     onClick={async () => {
                       const newQuantity = item.quantity + 1;
                       const hasDiscount = item.discount && item.discount > 0;
-
+                      
                       let updateData = {
                         email: item.email,
                         partId: item.partId,
@@ -279,15 +274,15 @@ const Cart = () => {
                       }
 
                       await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, updateData);
-
+                      
                       setCartItems(prev => {
                         const updatedItems = prev.map(ci =>
                           ci.partId === item.partId && ci.email === item.email
-                            ? {
-                              ...ci,
-                              quantity: newQuantity,
-                              discount: hasDiscount ? updateData.discount : ci.discount
-                            }
+                            ? { 
+                                ...ci, 
+                                quantity: newQuantity,
+                                discount: hasDiscount ? updateData.discount : ci.discount
+                              }
                             : ci
                         );
                         checkAndUpdateAppliedCoupon(updatedItems);
@@ -308,38 +303,27 @@ const Cart = () => {
 
           {/* Coupon Code */}
           <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', p: 2 }}>
-            <Box sx={{ display: 'flex', gap: 1, width: '40%', flexDirection: 'column' }}>
-              <Box sx={{ display: 'flex', gap: 1 }}>
-                <TextField
-                  variant="outlined"
-                  size="small"
-                  fullWidth
-                  value={coupon}
-                  onChange={(e) => setCoupon(e.target.value)}
-                  placeholder="Coupon code"
-                  sx={{ backgroundColor: '#f8f8f8', borderRadius: 1 }}
-                />
-                <Button variant="contained" sx={{ backgroundColor: 'red' }} onClick={handleApplyCoupon}>
-                  APPLY
-                </Button>
-              </Box>
-              {showCouponMessage && (
-                <Typography variant="body2" sx={{
-                  color: couponMessage.includes('Invalid') ? 'red' : 'orange',
-                  fontWeight: 'bold',
-                  ml: 1
-                }}>
-                  {couponMessage}
-                </Typography>
-              )}
+            <Box sx={{ display: 'flex', gap: 1, width: '40%' }}>
+              <TextField
+                variant="outlined"
+                size="small"
+                fullWidth
+                value={coupon}
+                onChange={(e) => setCoupon(e.target.value)}
+                placeholder="Coupon code"
+                sx={{ backgroundColor: '#f8f8f8', borderRadius: 1 }}
+              />
+              <Button variant="contained" sx={{ backgroundColor: 'red' }} onClick={handleApplyCoupon}>
+                APPLY
+              </Button>
             </Box>
             {appliedCoupon && (
-              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                <Typography variant="body2" sx={{ color: 'green', fontWeight: 'bold' }}>
-                  Code {appliedCoupon} applied (-${cartItems.reduce((total, item) => total + (item.discount || 0), 0).toFixed(2)})
-                </Typography>
-              </Box>
-            )}
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="body2" sx={{ color: 'green', fontWeight: 'bold' }}>
+                    Code {appliedCoupon} applied (-${cartItems.reduce((total, item) => total + (item.discount || 0), 0).toFixed(2)}) 
+                  </Typography>
+                </Box>
+              )}
             <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
               Subtotal: ${cartItems.reduce((total, item) => total + item.quantity * item.part?.price - item.discount, 0).toFixed(2)}
             </Typography>
