@@ -71,6 +71,29 @@ router.post('/login', async (req, res) => {
   }
 });
 
+// Forgot Password Route
+router.post('/forgot-password', async (req, res) => {
+  const { email } = req.body;
+  console.log('[BACKEND] Forgot password email received:', email);
+
+  if (!email) {
+    return res.status(400).json({ message: 'Email is required.' });
+  }
+
+  // Simulate finding user
+  const user = await db.Account.findOne({ where: { email } });
+
+  if (!user) {
+    return res.status(404).json({ message: 'Email not found.' });
+  }
+
+  return res.status(200).json({ message: `Reset link sent to ${email}` });
+});
+
+
+
+
+
 
 
 module.exports = router;
