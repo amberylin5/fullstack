@@ -38,8 +38,9 @@ const Cart = () => {
       try {
         if (!userEmail) return;
         const response = await axios.get(`${API_BASE}/api/cart/${userEmail}`);
-        console.log('Cart response:', response.data);
-        setCartItems(response.data);
+        const fetchedItems = response.data;
+        setCartItems(fetchedItems);
+        checkAndUpdateAppliedCoupon(fetchedItems);
       } catch (err) {
         console.error("Failed to fetch cart:", err);
       }
