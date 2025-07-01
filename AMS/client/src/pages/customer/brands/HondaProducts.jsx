@@ -7,6 +7,7 @@ import axios from 'axios';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
 
+
 const API_BASE = 'http://localhost:3001';
 
 const ProgressIndicatorButton = styled(Button)(({ theme, active }) => ({
@@ -195,7 +196,7 @@ const ProductsPage = () => {
     const [selectedPart, setSelectedPart] = useState(null);
     const [quantity, setQuantity] = useState(1);
     const [posting, setPosting] = useState(false);
-    const [cartDialogOpen, setCartDialogOpen] = useState(false);
+
     const [productDestination, setProductDestination] = useState('');
     const [products, setProducts] = useState([]);
     const [loading, setLoading] = useState(false);
@@ -204,6 +205,33 @@ const ProductsPage = () => {
     const [errorSnackbar, setErrorSnackbar] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const userEmail = localStorage.getItem('userEmail');
+
+    const [engineProducts, setEngineProducts] = useState([]);
+    const [frameProducts, setFrameProducts] = useState([]);
+
+    const fetchProductsByCategory = async (category) => {
+            try {
+                const response = await fetch(`http://localhost:3001/api/products?destination=${encodeURIComponent(category)}`);
+                if (!response.ok) throw new Error('Failed to fetch products');
+                const data = await response.json();
+
+                if (category === "Parts Category: Engine") {
+                    setEngineProducts(data);
+                } else if (category === "Parts Category: Frame") {
+                    setFrameProducts(data);
+                }
+            } catch (err) {
+                console.error('Error fetching category products:', err);
+            }
+        };
+
+    useEffect(() => {
+        if (selectedPartsCategory === "Engine" && engineProducts.length === 0) {
+            fetchProductsByCategory("Parts Category: Engine");
+        } else if (selectedPartsCategory === "Frame" && frameProducts.length === 0) {
+            fetchProductsByCategory("Parts Category: Frame");
+        }
+    }, [selectedPartsCategory]);
 
     const handleAddToCart = async (e) => {
         if (e && e.preventDefault) { 
@@ -708,39 +736,18 @@ const ProductsPage = () => {
             ];
 
             if (engineParts.includes(partName)) {
-                return "Parts Category - Engine";
+                return "Parts Category: Engine";
             } else if (frameParts.includes(partName)) {
-                return "Parts Category - Frame";
+                return "Parts Category: Frame";
             }
             return "Parts Category";
-        };
-
-        // Fetch products based on destination
-        const fetchProducts = async (destination) => {
-            setLoading(true);
-            try {
-                const response = await fetch(`http://localhost:3002/api/products?destination=${encodeURIComponent(destination)}`);
-                if (response.ok) {
-                    const data = await response.json();
-                    setProducts(data);
-                } else {
-                    console.error('Failed to fetch products');
-                    setProducts([]);
-                }
-            } catch (error) {
-                console.error('Error fetching products:', error);
-                setProducts([]);
-            } finally {
-                setLoading(false);
-            }
         };
 
         // Update destination when part is selected and fetch products
         const handlePartSelection = (partName) => {
             setSelectedPart(partName);
             const destination = getDestination(partName);
-            setProductDestination(destination);
-            fetchProducts(destination);
+            fetchProductsByCategory(destination);
         };
 
         return (
@@ -779,8 +786,39 @@ const ProductsPage = () => {
                             <Typography>Engine</Typography>
                             <Typography>{selectedPartsCategory === 'Engine' ? '▲' : '▼'}</Typography>
                         </Box>
-
                         {selectedPartsCategory === 'Engine' && (
+                            <>
+                            {/* Fetched Products from DB - Engine */} 
+                            {engineProducts.length > 0 && (
+                                <Box sx={{ padding: '16px', borderBottom: '1px solid #ddd' }}>
+                                    <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>Available Products</Typography>
+                                    <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                                        {engineProducts.map((product) => (
+                                            <Box
+                                                key={product.id}
+                                                sx={{
+                                                    border: '1px solid #ccc',
+                                                    borderRadius: '8px',
+                                                    padding: '12px',
+                                                    width: '200px',
+                                                    boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                                                }}
+                                            >
+                                                <img
+                                                    src={`http://localhost:3001/uploads/${product.image}`}
+                                                    alt={product.title}
+                                                    style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
+                                                />
+                                                <Typography sx={{ fontWeight: 'bold', mt: 1 }}>{product.title}</Typography>
+                                                <Typography>${product.price?.toFixed(2)}</Typography>
+                                            </Box>
+                                        ))}
+                                    </Box>
+                                </Box>
+                            )}
+
+
+                            {/* Static Engine Parts Grid */}
                             <Box sx={{
                                 padding: '16px',
                                 display: 'flex',
@@ -788,7 +826,6 @@ const ProductsPage = () => {
                                 justifyContent: 'space-between',
                                 gap: '16px'
                             }}>
-                                {/* Each part item */}
                                 {[
                                     { img: "/parts/engine/Cylinder_Head_Cover.png", name: "CYLINDER HEAD COVER" },
                                     { img: "/parts/engine/Cylinder_Head.png", name: "CYLINDER HEAD" },
@@ -860,6 +897,7 @@ const ProductsPage = () => {
                                     </Box>
                                 ))}
                             </Box>
+                        </>
                         )}
                     </Box>
 
@@ -884,15 +922,45 @@ const ProductsPage = () => {
                         </Box>
 
                         {selectedPartsCategory === 'Frame' && (
-                            <Box sx={{
-                                padding: '16px',
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                justifyContent: 'space-between',
-                                gap: '16px'
-                            }}>
-                                {/* Each part item */}
-                                {[
+                            <>
+                                {/* Fetched Products from DB - Frame */}
+                                {frameProducts.length > 0 && (
+                                    <Box sx={{ padding: '16px', borderBottom: '1px solid #ddd' }}>
+                                        <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>Available Products</Typography>
+                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                                            {frameProducts.map((product) => (
+                                                <Box
+                                                    key={product.id}
+                                                    sx={{
+                                                        border: '1px solid #ccc',
+                                                        borderRadius: '8px',
+                                                        padding: '12px',
+                                                        width: '200px',
+                                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                                                    }}
+                                                >
+                                                    <img
+                                                        src={`http://localhost:3001/uploads/${product.image}`}
+                                                        alt={product.title}
+                                                        style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
+                                                    />
+                                                    <Typography sx={{ fontWeight: 'bold', mt: 1 }}>{product.title}</Typography>
+                                                    <Typography>${product.price?.toFixed(2)}</Typography>
+                                                </Box>
+                                            ))}
+                                        </Box>
+                                    </Box>
+                                )}
+
+                                {/* Hardcoded frame parts below */}
+                                <Box sx={{
+                                    padding: '16px',
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    justifyContent: 'space-between',
+                                    gap: '16px'
+                                }}>
+                                    {[
                                     { img: "/parts/frame/Headlight.png", name: "HEADLIGHT" },
                                     { img: "/parts/frame/Meter.png", name: "METER" },
                                     { img: "/parts/frame/Mirror.png", name: "MIRROR" },
@@ -936,203 +1004,60 @@ const ProductsPage = () => {
                                     { img: "/parts/frame/Caution_Label.png", name: "CAUTION LABEL" },
                                     { img: "/parts/frame/Mark_stripe.png", name: "MARK / STRIPE" }
                                 ].map((part, index) => (
-                                    <Box
-                                        key={index}
-                                        sx={{
-                                            width: '30%',
-                                            border: selectedPart === part.name ? '2px solid #E21E27' : '1px solid #e0e0e0',
-                                            borderRadius: '8px',
-                                            overflow: 'hidden',
-                                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            cursor: 'pointer',
-                                            backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
-                                            transition: 'all 0.3s ease',
-                                        }}
-                                        onClick={() => handlePartSelection(part.name)}
-                                    >
-                                        <Box sx={{
-                                            padding: '8px',
-                                            display: 'flex',
-                                            justifyContent: 'center',
-                                            alignItems: 'center',
-                                            height: '120px',
-                                            backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
-                                        }}>
-                                            <img
-                                                src={part.img}
-                                                alt={part.name}
-                                                style={{
-                                                    maxWidth: '100%',
-                                                    maxHeight: '100%',
-                                                    objectFit: 'contain'
-                                                }}
-                                            />
-                                        </Box>
-                                        <Box sx={{
-                                            borderTop: '1px solid #000000',
-                                            padding: '12px',
-                                            backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#f9f9f9'
-                                        }}>
-                                            <Typography variant="body2" sx={{
-                                                textAlign: 'center',
-                                                fontWeight: '500',
-                                                color: selectedPart === part.name ? '#E21E27' : 'inherit',
+                                        <Box
+                                            key={index}
+                                            sx={{
+                                                width: '30%',
+                                                border: selectedPart === part.name ? '2px solid #E21E27' : '1px solid #e0e0e0',
+                                                borderRadius: '8px',
+                                                overflow: 'hidden',
+                                                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                                display: 'flex',
+                                                flexDirection: 'column',
+                                                cursor: 'pointer',
+                                                backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
+                                                transition: 'all 0.3s ease',
+                                            }}
+                                            onClick={() => handlePartSelection(part.name)}
+                                        >
+                                            <Box sx={{
+                                                padding: '8px',
+                                                display: 'flex',
+                                                justifyContent: 'center',
+                                                alignItems: 'center',
+                                                height: '120px',
+                                                backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
                                             }}>
-                                                {part.name}
-                                            </Typography>
-                                        </Box>
-                                    </Box>
-                                ))}
-                            </Box>
-                        )}
-                    </Box>
-                </Box>
-
-                {/* Products Display Section */}
-                {selectedPart && (
-                    <Box sx={{ mt: 4 }}>
-                        <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
-                            Products for {selectedPart}
-                        </Typography>
-                        
-                        {loading ? (
-                            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
-                                <Typography>Loading products...</Typography>
-                            </Box>
-                        ) : products.length === 0 ? (
-                            <Box sx={{ 
-                                textAlign: 'center', 
-                                py: 4, 
-                                backgroundColor: '#f5f5f5', 
-                                borderRadius: '8px' 
-                            }}>
-                                <Typography variant="body1" color="textSecondary">
-                                    No products found for this part category.
-                                </Typography>
-                            </Box>
-                        ) : (
-                            <Box sx={{
-                                display: 'grid',
-                                gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
-                                gap: '24px',
-                                mt: 2
-                            }}>
-                                {products.map((product) => (
-                                    <Box
-                                        key={product._id}
-                                        sx={{
-                                            border: '1px solid #e0e0e0',
-                                            borderRadius: '12px',
-                                            overflow: 'hidden',
-                                            boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
-                                            backgroundColor: '#fff',
-                                            transition: 'transform 0.3s ease, box-shadow 0.3s ease',
-                                            cursor: 'pointer',
-                                            '&:hover': {
-                                                transform: 'translateY(-4px)',
-                                                boxShadow: '0 8px 16px rgba(0,0,0,0.15)'
-                                            }
-                                        }}
-                                        onClick={() => {
-                                            // Handle product click - navigate to product detail page
-                                            console.log('Navigate to product:', product._id);
-                                        }}
-                                    >
-                                        {/* Product Image */}
-                                        <Box sx={{
-                                            height: '200px',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            backgroundColor: '#f8f8f8',
-                                            overflow: 'hidden'
-                                        }}>
-                                            {product.image ? (
                                                 <img
-                                                    src={`http://localhost:3002/uploads/${product.image}`}
-                                                    alt={product.title}
+                                                    src={part.img}
+                                                    alt={part.name}
                                                     style={{
                                                         maxWidth: '100%',
                                                         maxHeight: '100%',
                                                         objectFit: 'contain'
                                                     }}
                                                 />
-                                            ) : (
-                                                <Typography variant="body2" color="textSecondary">
-                                                    No Image
-                                                </Typography>
-                                            )}
-                                        </Box>
-
-                                        {/* Product Details */}
-                                        <Box sx={{ p: 2 }}>
-                                            <Typography 
-                                                variant="h6" 
-                                                sx={{ 
-                                                    fontWeight: 'bold',
-                                                    mb: 1,
-                                                    overflow: 'hidden',
-                                                    textOverflow: 'ellipsis',
-                                                    whiteSpace: 'nowrap'
-                                                }}
-                                            >
-                                                {product.title}
-                                            </Typography>
-                                            
-                                            {product.description && (
-                                                <Typography 
-                                                    variant="body2" 
-                                                    color="textSecondary" 
-                                                    sx={{ 
-                                                        mb: 2,
-                                                        overflow: 'hidden',
-                                                        textOverflow: 'ellipsis',
-                                                        display: '-webkit-box',
-                                                        WebkitLineClamp: 2,
-                                                        WebkitBoxOrient: 'vertical'
-                                                    }}
-                                                >
-                                                    {product.description}
-                                                </Typography>
-                                            )}
-
-                                            <Box sx={{ 
-                                                display: 'flex', 
-                                                justifyContent: 'space-between', 
-                                                alignItems: 'center',
-                                                mt: 'auto'
+                                            </Box>
+                                            <Box sx={{
+                                                borderTop: '1px solid #000000',
+                                                padding: '12px',
+                                                backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#f9f9f9'
                                             }}>
-                                                <Typography 
-                                                    variant="h6" 
-                                                    sx={{ 
-                                                        color: '#E21E27', 
-                                                        fontWeight: 'bold' 
-                                                    }}
-                                                >
-                                                    ${product.price}
-                                                </Typography>
-                                                
-                                                <Typography 
-                                                    variant="caption" 
-                                                    sx={{ 
-                                                        backgroundColor: '#f0f0f0',
-                                                        padding: '4px 8px',
-                                                        borderRadius: '4px',
-                                                        fontSize: '0.75rem'
-                                                    }}
-                                                >
-                                                    {product.destination.replace('Parts Category - ', '')}
+                                                <Typography variant="body2" sx={{
+                                                    textAlign: 'center',
+                                                    fontWeight: '500',
+                                                    color: selectedPart === part.name ? '#E21E27' : 'inherit',
+                                                }}>
+                                                    {part.name}
                                                 </Typography>
                                             </Box>
                                         </Box>
-                                    </Box>
-                                ))}
-                            </Box>
+                                    ))}
+                                </Box>
+                            </>
                         )}
                     </Box>
-                )}
+                </Box>
             </>
         );
     };
