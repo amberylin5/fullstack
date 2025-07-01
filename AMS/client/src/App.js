@@ -12,7 +12,7 @@ import ForgotPassword from './pages/account/ForgotPassword';
 import Chatbot from './components/Chatbot';
 
 // Admin Components
-import AdminDashboard from './pages/admin/Dashboard';
+import AdminDashboard from './pages/admin/AdminDashboard';
 import AdminHome from './pages/admin/AdminHome';
 import AdminAbout from './pages/admin/AdminAbout'
 import AccountsList from './pages/admin/AccountsList';
