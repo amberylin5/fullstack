@@ -7,25 +7,37 @@ const ForgotPassword = () => {
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = async () => {
-    try {
-      const res = await fetch('http://localhost:3002/api/forgot-password', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email }),
-      });
+  try {
+    const res = await fetch('http://localhost:3001/api/forgot-password', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ email }),
+    });
 
-      const data = await res.json();
-      if (res.ok) {
-        setSubmitted(true);
-        setAlert({ type: 'success', message: data.message });
-      } else {
-        setAlert({ type: 'error', message: data.message });
-      }
+    let data;
+    try {
+      data = await res.json();
+      console.log('[CLIENT] Response:', data);
     } catch (err) {
-      console.error('Forgot password error:', err);
-      setAlert({ type: 'error', message: 'Server error. Please try again.' });
+      const text = await res.text();
+      console.warn('[CLIENT] Raw response:', text);
+      return setAlert({ type: 'error', message: 'Server returned non-JSON response.' });
     }
-  };
+
+    if (res.ok) {
+      setSubmitted(true);
+      setAlert({ type: 'success', message: data.message });
+    } else {
+      // 🔥 THIS is where you see the exact issue
+      setAlert({ type: 'error', message: data.message || JSON.stringify(data) || 'Unknown backend error' });
+    }
+  } catch (err) {
+    console.error('[CLIENT] Network error:', err);
+    setAlert({ type: 'error', message: 'Server error. Please try again.' });
+  }
+};
+
+
 
   return (
     <Box
