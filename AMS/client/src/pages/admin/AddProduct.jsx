@@ -76,6 +76,32 @@ const AddProduct = () => {
     const [colour1Image, setColour1Image] = useState(null);
     const [colour2Image, setColour2Image] = useState(null);
 
+    const getDestination = (partName) => {
+    const engineParts = [
+      "CYLINDER HEAD COVER", "CYLINDER HEAD", "CAMSHAFT / VALVE", "CAM CHAIN / TENSIONER",
+      "RIGHT CRANKCASE COVER", "CLUTCH", "STARTING CLUTCH", "A.C. GENERATOR COVER",
+      "GENERATOR", "WATER PUMP", "STARTER MOTOR", "OIL PAN / OIL PUMP", "CRANKCASE",
+      "CRANKSHAFT / PISTON", "TRANSMISSION (MAINSHAFT)", "TRANSMISSION (COUNTERSHAFT)",
+      "GEARSHIFT DRUM", "THERMOSTAT", "THROTTLE BODY"
+    ];
+
+    const frameParts = [
+      "HEADLIGHT", "METER", "MIRROR", "HANDLE LEVER / SWITCH / CABLE",
+      "FRONT BRAKE MASTER CYLINDER", "ABS MODULATOR", "BRAKE PIPE", "HANDLE PIPE / TOP BRIDGE",
+      "STEERING STEM", "FRONT FENDER", "FRONT FORK", "FRONT BRAKE CALIPER", "FRONT WHEEL",
+      "REAR BRAKE CYLINDER (MASTER)", "REAR BRAKE CALIPER", "REAR WHEEL", "FUEL TANK / FUEL PUMP",
+      "SEAT", "REAR COWL", "SIDE COVER", "AIR CLEANER", "AIR INJECTION SOLENOID VALVE",
+      "CANISTER", "EXHAUST MUFFLER", "PEDAL", "STEP", "SIDE STAND", "SWINGARM",
+      "REAR CUSHION", "REAR FENDER", "WINKER", "TAILLIGHT", "BATTERY", "WIRE HARNESS",
+      "IGNITION COIL", "FRAME BODY", "RADIATOR", "UPPER COVER / WINDSCREEN", "MIDDLE COWL",
+      "TOOLS", "CAUTION LABEL", "MARK / STRIPE"
+    ];
+
+    if (engineParts.includes(partName)) return "Parts Category - Engine";
+    if (frameParts.includes(partName)) return "Parts Category - Frame";
+    return "Parts Category";
+  };
+
     const handleColourImageChange = (e, index) => {
         if (e.target.files && e.target.files[0]) {
             const url = URL.createObjectURL(e.target.files[0]);
@@ -150,6 +176,11 @@ const AddProduct = () => {
     const imageContainerRef = useRef(null);
     const imageRef = useRef(null);
     const [price, setPrice] = useState('');
+    const [selectedPart, setSelectedPart] = useState('');
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(false);
+
+
 
     // Handle image load to get dimensions and container size
     useEffect(() => {
@@ -545,89 +576,113 @@ const AddProduct = () => {
             setSnackbarOpen(true);
             return;
         }
-
+    
+    const fetchProducts = async (destination) => {
+        setLoading(true);
         try {
-            const formData = new FormData();
-
-            // Append basic fields
-            formData.append('title', title);
-            formData.append('destination', productDestination);
-
-            // Append additional fields for country destination
-            if (productDestination === 'Country') {
-                formData.append('displacement', additionalFields.displacement);
-                formData.append('year', additionalFields.year);
-                formData.append('modelCode', additionalFields.modelCode);
-                formData.append('colors', JSON.stringify(colors.filter(c => c !== '')));
-
-                // Append all color images
-                for (let i = 0; i < colourImages.length; i++) {
-                    if (colourImages[i]) {
-                        const blob = await fetch(colourImages[i]).then(r => r.blob());
-                        formData.append(`colourImage${i}`, blob, `colour${i}.jpg`);
-                    }
-                }
+            const response = await fetch(`http://localhost:3002/api/products?destination=${encodeURIComponent(destination)}`);
+            if (response.ok) {
+                const data = await response.json();
+                setProducts(data);
+            } else {
+                console.error('Failed to fetch products');
+                setProducts([]);
             }
-
-            const fileInput = document.getElementById('image-upload');
-            if (fileInput.files[0]) {
-                formData.append('image', fileInput.files[0]);
-            }
-
-            // Always send all possible fields, even if empty
-            formData.append('price', Number(price));
-            formData.append('description', '');
-            formData.append('hotspots', JSON.stringify(hotspots));
-            formData.append('lines', JSON.stringify(lines));
-            formData.append('textBoxes', JSON.stringify(textBoxes));
-
-            const response = await fetch('http://localhost:3002/api/products', {
-                method: 'POST',
-                body: formData,
-            });
-
-            const text = await response.text();
-            let data;
-            try {
-                data = JSON.parse(text);
-            } catch (e) {
-                throw new Error('Server error: ' + text);
-            }
-
-            if (!response.ok) {
-                let errorMsg = data.message || data.errors;
-                if (typeof errorMsg === 'object') {
-                    errorMsg = JSON.stringify(errorMsg);
-                }
-                throw new Error(errorMsg || 'Network response was not ok');
-            }
-
-            console.log('Success:', data);
-
-            setSnackbarMessage('Product added successfully!');
-            setSnackbarSeverity('success');
-            setSnackbarOpen(true);
-
-            // Reset form
-            setImage(null);
-            setTitle('');
-            setProductDestination('');
-            setHotspots([]);
-            setLines([]);
-            setTextBoxes([]);
-            setColors(['', '']);
-            setAdditionalFields({
-                displacement: '',
-                year: '',
-                modelCode: '',
-            });
         } catch (error) {
-            console.error('Error:', error);
-            setSnackbarMessage(error.message || 'Error adding product');
-            setSnackbarSeverity('error');
-            setSnackbarOpen(true);
+            console.error('Error fetching products:', error);
+            setProducts([]);
+        } finally {
+            setLoading(false);
         }
     };
+
+    try {
+        const formData = new FormData();
+
+        // Use fallback if destination is not set
+        const destination = productDestination || getDestination(selectedPart);
+
+        // Required fields
+        formData.append('title', title || '');
+        formData.append('destination', destination);
+        formData.append('price', price ? Number(price) : 0);
+        formData.append('description', '');
+        formData.append('hotspots', JSON.stringify(hotspots || []));
+        formData.append('lines', JSON.stringify(lines || []));
+        formData.append('textBoxes', JSON.stringify(textBoxes || []));
+
+        // Image file
+        const fileInput = document.getElementById('image-upload');
+        if (fileInput?.files[0]) {
+            formData.append('image', fileInput.files[0]);
+        }
+
+        // If Country, append extra fields
+        if (destination === 'Country') {
+            formData.append('displacement', additionalFields.displacement || '');
+            formData.append('year', additionalFields.year || '');
+            formData.append('modelCode', additionalFields.modelCode || '');
+            formData.append('colors', JSON.stringify(colors.filter(c => c !== '')));
+
+            for (let i = 0; i < colourImages.length; i++) {
+                if (colourImages[i]) {
+                    const blob = await fetch(colourImages[i]).then(r => r.blob());
+                    formData.append(`colourImage${i}`, blob, `colour${i}.jpg`);
+                }
+            }
+        }
+
+        // Submit product to backend
+        const response = await fetch('http://localhost:3002/api/products', {
+            method: 'POST',
+            body: formData,
+        });
+
+        const text = await response.text();
+        let data;
+        try {
+            data = JSON.parse(text);
+        } catch (e) {
+            throw new Error('Server error: ' + text);
+        }
+
+        if (!response.ok) {
+            let errorMsg = data.message || data.errors;
+            if (typeof errorMsg === 'object') {
+                errorMsg = JSON.stringify(errorMsg);
+            }
+            throw new Error(errorMsg || 'Failed to add product');
+        }
+
+        console.log('Success:', data);
+
+        setSnackbarMessage('Product added successfully!');
+        setSnackbarSeverity('success');
+        setSnackbarOpen(true);
+
+        // Reset form
+        setImage(null);
+        setTitle('');
+        setProductDestination('');
+        setHotspots([]);
+        setLines([]);
+        setTextBoxes([]);
+        setColors(['', '']);
+        setAdditionalFields({
+            displacement: '',
+            year: '',
+            modelCode: '',
+        });
+
+        // Optional: Refresh products list after adding
+        fetchProducts(destination);
+
+    } catch (error) {
+        console.error('Error:', error);
+        setSnackbarMessage(error.message || 'Error adding product');
+        setSnackbarSeverity('error');
+        setSnackbarOpen(true);
+    }
 
     const handleCloseSnackbar = (event, reason) => {
         if (reason === 'clickaway') return;
@@ -1692,5 +1747,6 @@ const AddProduct = () => {
         </Box >
     );
 };
+}
 
 export default AddProduct;

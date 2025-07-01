@@ -13,7 +13,7 @@ app.use(cors());
 app.use(express.json());
 
 // Serve static files from uploads directory
-app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
+app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // Logger
 app.use((req, res, next) => {
@@ -22,7 +22,8 @@ app.use((req, res, next) => {
 });
 
 // Mount routes
-//test
+const productRouter = require('./routes/Product');
+app.use('/api/products', productRouter);
 
 const dataRouter = require('./routes/data');
 app.use('/api', dataRouter);

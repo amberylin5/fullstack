@@ -7,7 +7,7 @@ const path = require('path');
 // Configure multer for file uploads
 const storage = multer.diskStorage({
     destination: (req, file, cb) => {
-        cb(null, 'uploads/'); // Make sure this directory exists
+        cb(null, path.join(__dirname, '..', 'uploads'));// Make sure this directory exists
     },
     filename: (req, file, cb) => {
         cb(null, Date.now() + '-' + file.originalname);
@@ -67,12 +67,22 @@ router.post('/', upload.single('image'), async (req, res) => {
             textBoxes
         } = req.body;
 
+        let parsedHotspots = null, parsedLines = null, parsedTextBoxes = null;
+
+        try {
+            parsedHotspots = hotspots ? JSON.parse(hotspots) : null;
+            parsedLines = lines ? JSON.parse(lines) : null;
+            parsedTextBoxes = textBoxes ? JSON.parse(textBoxes) : null;
+        } catch (err) {
+            return res.status(400).json({ error: 'Invalid JSON in one of the fields' });
+        }
+
         const productData = {
             title,
             description,
             price: price ? parseFloat(price) : null,
             destination,
-            hotspots: hotspots ? JSON.parse(hotspots) : null,
+            hotspots: parsedHotspots,
             lines: lines ? JSON.parse(lines) : null,
             textBoxes: textBoxes ? JSON.parse(textBoxes) : null,
             image: req.file ? req.file.filename : null
