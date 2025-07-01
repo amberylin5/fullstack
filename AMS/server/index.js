@@ -1,6 +1,7 @@
 const express = require('express');
 const cors = require('cors');
 const path = require('path');
+const multer = require('multer');
 const db = require('./models'); // loads from models/index.js
 require('dotenv').config();
 
