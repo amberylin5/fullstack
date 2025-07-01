@@ -512,7 +512,7 @@ const AddProduct = () => {
         }
     };
 
-    const confirmSubmit = async () => {
+const confirmSubmit = async () => {
         setConfirmDialogOpen(false);
         // Frontend validation for required fields
         if (!title.trim()) {
@@ -539,7 +539,19 @@ const AddProduct = () => {
             setSnackbarOpen(true);
             return;
         }
-        if (!price || isNaN(Number(price)) || Number(price) <= 0) {
+        // Only validate price for destinations that actually show the price field
+        if (
+            !(
+                productDestination === 'Year' ||
+                productDestination === 'Model' ||
+                productDestination === 'Country' ||
+                productDestination === 'Brands We Carry' ||
+                productDestination === "" ||
+                productDestination.startsWith('Displacement') ||
+                productDestination.startsWith('Parts Category')
+            )
+            && (!price || isNaN(Number(price)) || Number(price) <= 0)
+        ) {
             setSnackbarMessage('Price is required and must be a number greater than 0');
             setSnackbarSeverity('error');
             setSnackbarOpen(true);
@@ -845,15 +857,30 @@ const AddProduct = () => {
             />
 
             {/* Price Field */}
-            <TextField
-                fullWidth
-                label="Price"
-                value={price}
-                onChange={e => setPrice(e.target.value)}
-                type="number"
-                required
-                sx={{ mb: 4 }}
-            />
+            {(productDestination === 'Year' ||
+                productDestination === 'Model' ||
+                productDestination === 'Country' ||
+                productDestination === 'Brands We Carry'
+            ) ? null : (
+                // Only show price for destinations NOT: default (""), Brands We Carry, Year, Model, Country,
+                // Displacement options, or Parts Category options
+                !(
+                    productDestination === "" ||
+                    productDestination.startsWith('Displacement') ||
+                    productDestination.startsWith('Parts Category')
+                ) && (
+                    <TextField
+                        fullWidth
+                        label="Price"
+                        value={price}
+                        onChange={e => setPrice(e.target.value)}
+                        type="number"
+                        required
+                        sx={{ mb: 4 }}
+                    />
+                )
+            )}
+
 
             {/* Country-specific fields */}
             {
