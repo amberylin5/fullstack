@@ -16,6 +16,18 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
+// Helper to add imageUrl to product(s)
+function addImageUrl(product, req) {
+    if (!product) return product;
+    const plain = product.toJSON ? product.toJSON() : product;
+    if (plain.image) {
+        plain.imageUrl = `${req.protocol}://${req.get('host')}/uploads/${plain.image}`;
+    } else {
+        plain.imageUrl = '';
+    }
+    return plain;
+}
+
 // GET /api/products - Get all products or filter by destination
 router.get('/', async (req, res) => {
     try {
@@ -31,7 +43,9 @@ router.get('/', async (req, res) => {
             order: [['createdAt', 'DESC']]
         });
 
-        res.json(products);
+        // Add imageUrl to each product
+        const productsWithUrl = products.map(p => addImageUrl(p, req));
+        res.json(productsWithUrl);
     } catch (error) {
         console.error('Error fetching products:', error);
         res.status(500).json({ error: 'Failed to fetch products' });
@@ -47,7 +61,7 @@ router.get('/:id', async (req, res) => {
             return res.status(404).json({ error: 'Product not found' });
         }
 
-        res.json(product);
+        res.json(addImageUrl(product, req));
     } catch (error) {
         console.error('Error fetching product:', error);
         res.status(500).json({ error: 'Failed to fetch product' });
@@ -89,7 +103,7 @@ router.post('/', upload.single('image'), async (req, res) => {
         };
 
         const product = await Product.create(productData);
-        res.status(201).json(product);
+        res.status(201).json(addImageUrl(product, req));
     } catch (error) {
         console.error('Error creating product:', error);
         res.status(500).json({ error: 'Failed to create product' });
@@ -131,7 +145,7 @@ router.put('/:id', upload.single('image'), async (req, res) => {
         }
 
         await product.update(updateData);
-        res.json(product);
+        res.json(addImageUrl(product, req));
     } catch (error) {
         console.error('Error updating product:', error);
         res.status(500).json({ error: 'Failed to update product' });
@@ -155,4 +169,15 @@ router.delete('/:id', async (req, res) => {
     }
 });
 
+// POST /api/products/upload - Upload image and return URL
+router.post('/upload', upload.single('image'), (req, res) => {
+    if (!req.file) {
+        return res.status(400).json({ error: 'No file uploaded' });
+    }
+    // Return the accessible URL for the uploaded image
+    const imageUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
+    res.json({ imageUrl });
+});
+
 module.exports = router;
+// (No changes needed in this backend file for removing UI sections)

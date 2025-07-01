@@ -12,6 +12,7 @@ import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 // Drag and drop area component with preview
 function DragAndDropArea({ onFileDrop, imagePreview }) {
     const [dragActive, setDragActive] = useState(false);
+    const fileInputRef = React.useRef();
 
     const handleDragOver = (e) => {
         e.preventDefault();
@@ -31,12 +32,16 @@ function DragAndDropArea({ onFileDrop, imagePreview }) {
         setDragActive(false);
         if (e.dataTransfer.files && e.dataTransfer.files[0]) {
             onFileDrop(e.dataTransfer.files[0]);
+            // Reset file input so same file can be selected again
+            if (fileInputRef.current) fileInputRef.current.value = '';
         }
     };
 
     const handleFileChange = (e) => {
         if (e.target.files && e.target.files[0]) {
             onFileDrop(e.target.files[0]);
+            // Reset file input so same file can be selected again
+            e.target.value = '';
         }
     };
 
@@ -63,6 +68,7 @@ function DragAndDropArea({ onFileDrop, imagePreview }) {
                 style={{ display: 'none' }}
                 id="editproduct-drag-upload"
                 onChange={handleFileChange}
+                ref={fileInputRef}
             />
             <label htmlFor="editproduct-drag-upload" style={{ cursor: 'pointer' }}>
                 <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 1 }}>
@@ -132,11 +138,49 @@ const EditProduct = () => {
     // Image state for edit dialog
     const [imageFile, setImageFile] = useState(null);
     const [imagePreview, setImagePreview] = useState(null);
+    const [editLoading, setEditLoading] = useState(false); // Add loading state for save
+    const [uploadedImageUrl, setUploadedImageUrl] = useState(null); // Track uploaded image URL for preview
+    const imagePreviewUrlRef = React.useRef(null); // For revoking object URLs
 
     // Handle file drop for edit dialog (shows preview)
-    const handleEditImageDrop = (file) => {
+    const handleEditImageDrop = async (file) => {
         setImageFile(file);
-        setImagePreview(URL.createObjectURL(file));
+        // Revoke previous object URL if any
+        if (imagePreviewUrlRef.current) {
+            URL.revokeObjectURL(imagePreviewUrlRef.current);
+        }
+        // Show local preview immediately
+        const localUrl = URL.createObjectURL(file);
+        setImagePreview(localUrl);
+        imagePreviewUrlRef.current = localUrl;
+        setUploadedImageUrl(null); // Reset uploaded image url
+        console.log('Set local preview:', localUrl); // Debugging
+        // Upload image for server preview
+        try {
+            const formData = new FormData();
+            formData.append('image', file);
+            const uploadRes = await fetch('http://localhost:3001/api/products/upload', {
+                method: 'POST',
+                body: formData,
+            });
+            if (!uploadRes.ok) throw new Error('Image upload failed');
+            const uploadData = await uploadRes.json();
+            console.log('Image upload response:', uploadData); // Debugging
+            if (uploadData.imageUrl) {
+                setUploadedImageUrl(uploadData.imageUrl);
+                setImagePreview(uploadData.imageUrl); // Show server image as preview
+                console.log('Set server preview:', uploadData.imageUrl); // Debugging
+            } else {
+                setSnackbarMessage('Image upload did not return a valid URL.');
+                setSnackbarSeverity('error');
+                setSnackbarOpen(true);
+            }
+        } catch (err) {
+            console.error('Image upload error:', err); // Debugging
+            setSnackbarMessage('Image upload failed: ' + err.message);
+            setSnackbarSeverity('error');
+            setSnackbarOpen(true);
+        }
     };
 
     // Handle file drop for top search area (demo only)
@@ -155,8 +199,16 @@ const EditProduct = () => {
     useEffect(() => {
         if (editDialogOpen && selectedProduct) {
             setImageFile(null);
+            setUploadedImageUrl(null);
             setImagePreview(selectedProduct.imageUrl || null);
         }
+        // Clean up object URL on dialog close
+        return () => {
+            if (imagePreviewUrlRef.current) {
+                URL.revokeObjectURL(imagePreviewUrlRef.current);
+                imagePreviewUrlRef.current = null;
+            }
+        };
     }, [editDialogOpen, selectedProduct]);
 
     const fetchProducts = async () => {
@@ -209,22 +261,13 @@ const EditProduct = () => {
             setSnackbarOpen(true);
             return;
         }
+        setEditLoading(true);
         try {
             let imageUrl = selectedProduct.imageUrl;
-            // If user selected a new image, upload it
-            if (imageFile) {
-                const formData = new FormData();
-                formData.append('image', imageFile);
-                // Replace with your actual upload endpoint
-                const uploadRes = await fetch('http://localhost:3001/api/products/upload', {
-                    method: 'POST',
-                    body: formData,
-                });
-                if (!uploadRes.ok) throw new Error('Image upload failed');
-                const uploadData = await uploadRes.json();
-                imageUrl = uploadData.imageUrl;
+            // Use uploaded image URL if available
+            if (uploadedImageUrl) {
+                imageUrl = uploadedImageUrl;
             }
-
             const body = {
                 title,
                 destination: productDestination,
@@ -250,6 +293,8 @@ const EditProduct = () => {
             setSnackbarMessage(error.message || 'Failed to update product');
             setSnackbarSeverity('error');
             setSnackbarOpen(true);
+        } finally {
+            setEditLoading(false);
         }
     };
 
@@ -295,7 +340,7 @@ const EditProduct = () => {
             />
 
             {/* Drag and Drop Area below search bar */}
-            <DragAndDropArea onFileDrop={handleFileDrop} />
+            {/* <DragAndDropArea onFileDrop={handleFileDrop} /> */}
 
             {loading ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
@@ -319,9 +364,10 @@ const EditProduct = () => {
                                 <TableCell sx={{ fontWeight: 'bold' }}>Actions</TableCell>
                             </TableRow>
                         </TableHead>
+                        {/* TableBody with unique key for TableRow */}
                         <TableBody>
                             {filteredProducts.map((product) => (
-                                <TableRow key={product._id}>
+                                <TableRow key={product._id || product.id}>
                                     <TableCell>
                                         {product.imageUrl && (
                                             <img
@@ -364,19 +410,8 @@ const EditProduct = () => {
             >
                 <DialogTitle>Edit Product</DialogTitle>
                 <DialogContent>
-                    {/* Show current image if exists */}
-                    {imagePreview && (
-                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 2 }}>
-                            <img
-                                src={imagePreview}
-                                alt="Current Product"
-                                style={{ maxWidth: 180, maxHeight: 120, objectFit: 'contain', borderRadius: 6, border: '1px solid #ddd' }}
-                            />
-                            <Typography variant="caption" sx={{ mt: 1, color: '#888' }}>
-                                {imageFile ? 'Preview (new image)' : 'Current Image'}
-                            </Typography>
-                        </Box>
-                    )}
+                    {/* Drag and Drop Area inside dialog with preview (always shows preview) */}
+                    <DragAndDropArea onFileDrop={handleEditImageDrop} imagePreview={imagePreview} />
                     <TextField
                         fullWidth
                         label="Title"
@@ -438,8 +473,7 @@ const EditProduct = () => {
                         multiline
                         maxRows={3}
                     />
-                    {/* Drag and Drop Area inside dialog with preview */}
-                    <DragAndDropArea onFileDrop={handleEditImageDrop} imagePreview={imagePreview} />
+                    {/* Removed duplicate Drag and Drop Area here */}
                     {/* Price Field */}
                     {(productDestination === 'Year' ||
                         productDestination === 'Model' ||
@@ -492,8 +526,10 @@ const EditProduct = () => {
                     )}
                 </DialogContent>
                 <DialogActions>
-                    <Button onClick={() => setEditDialogOpen(false)}>Cancel</Button>
-                    <Button onClick={handleEditSave} variant="contained" color="primary">Save</Button>
+                    <Button onClick={() => setEditDialogOpen(false)} disabled={editLoading}>Cancel</Button>
+                    <Button onClick={handleEditSave} variant="contained" color="primary" disabled={editLoading}>
+                        {editLoading ? <CircularProgress size={22} sx={{ color: '#fff' }} /> : 'Save'}
+                    </Button>
                 </DialogActions>
             </Dialog>
 
