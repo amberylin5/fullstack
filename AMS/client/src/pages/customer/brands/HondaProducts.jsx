@@ -196,6 +196,9 @@ const ProductsPage = () => {
     const [quantity, setQuantity] = useState(1);
     const [posting, setPosting] = useState(false);
     const [cartDialogOpen, setCartDialogOpen] = useState(false);
+    const [productDestination, setProductDestination] = useState('');
+    const [products, setProducts] = useState([]);
+    const [loading, setLoading] = useState(false);
 
     const [successSnackbar, setSuccessSnackbar] = useState(false);
     const [errorSnackbar, setErrorSnackbar] = useState(false);
@@ -678,254 +681,461 @@ const ProductsPage = () => {
         </>
     );
 
-    const renderPartsCategoryStep = () => (
-        <>
-            <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
-                <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
-            </Typography>
-            <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
-                Choose the Parts Category of your Motorcycle
-            </Typography>
+    const renderPartsCategoryStep = () => {
 
-            <Box sx={{
-                width: '100%',
-                border: '1px solid #e0e0e0',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                mb: 4
-            }}>
-                {/* Engine Category */}
-                <Box sx={{ borderBottom: '1px solid #e0e0e0' }}>
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: '12px 16px',
-                            backgroundColor: '#f5f5f5',
-                            cursor: 'pointer',
-                            '&:hover': {
-                                backgroundColor: '#e0e0e0'
-                            }
-                        }}
-                        onClick={() => setSelectedPartsCategory(selectedPartsCategory === 'Engine' ? '' : 'Engine')}
-                    >
-                        <Typography>Engine</Typography>
-                        <Typography>{selectedPartsCategory === 'Engine' ? '▲' : '▼'}</Typography>
+        // Function to determine destination based on selected part
+        const getDestination = (partName) => {
+            // Engine parts
+            const engineParts = [
+                "CYLINDER HEAD COVER", "CYLINDER HEAD", "CAMSHAFT / VALVE", "CAM CHAIN / TENSIONER",
+                "RIGHT CRANKCASE COVER", "CLUTCH", "STARTING CLUTCH", "A.C. GENERATOR COVER",
+                "GENERATOR", "WATER PUMP", "STARTER MOTOR", "OIL PAN / OIL PUMP", "CRANKCASE",
+                "CRANKSHAFT / PISTON", "TRANSMISSION (MAINSHAFT)", "TRANSMISSION (COUNTERSHAFT)",
+                "GEARSHIFT DRUM", "THERMOSTAT", "THROTTLE BODY"
+            ];
+            
+            // Frame parts
+            const frameParts = [
+                "HEADLIGHT", "METER", "MIRROR", "HANDLE LEVER / SWITCH / CABLE",
+                "FRONT BRAKE MASTER CYLINDER", "ABS MODULATOR", "BRAKE PIPE", "HANDLE PIPE / TOP BRIDGE",
+                "STEERING STEM", "FRONT FENDER", "FRONT FORK", "FRONT BRAKE CALIPER", "FRONT WHEEL",
+                "REAR BRAKE CYLINDER (MASTER)", "REAR BRAKE CALIPER", "REAR WHEEL", "FUEL TANK / FUEL PUMP",
+                "SEAT", "REAR COWL", "SIDE COVER", "AIR CLEANER", "AIR INJECTION SOLENOID VALVE",
+                "CANISTER", "EXHAUST MUFFLER", "PEDAL", "STEP", "SIDE STAND", "SWINGARM",
+                "REAR CUSHION", "REAR FENDER", "WINKER", "TAILLIGHT", "BATTERY", "WIRE HARNESS",
+                "IGNITION COIL", "FRAME BODY", "RADIATOR", "UPPER COVER / WINDSCREEN", "MIDDLE COWL",
+                "TOOLS", "CAUTION LABEL", "MARK / STRIPE"
+            ];
+
+            if (engineParts.includes(partName)) {
+                return "Parts Category - Engine";
+            } else if (frameParts.includes(partName)) {
+                return "Parts Category - Frame";
+            }
+            return "Parts Category";
+        };
+
+        // Fetch products based on destination
+        const fetchProducts = async (destination) => {
+            setLoading(true);
+            try {
+                const response = await fetch(`http://localhost:3002/api/products?destination=${encodeURIComponent(destination)}`);
+                if (response.ok) {
+                    const data = await response.json();
+                    setProducts(data);
+                } else {
+                    console.error('Failed to fetch products');
+                    setProducts([]);
+                }
+            } catch (error) {
+                console.error('Error fetching products:', error);
+                setProducts([]);
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        // Update destination when part is selected and fetch products
+        const handlePartSelection = (partName) => {
+            setSelectedPart(partName);
+            const destination = getDestination(partName);
+            setProductDestination(destination);
+            fetchProducts(destination);
+        };
+
+        return (
+            <>
+                <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
+                    <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
+                </Typography>
+                <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
+                    Choose the Parts Category of your Motorcycle
+                </Typography>
+
+                <Box sx={{
+                    width: '100%',
+                    border: '1px solid #e0e0e0',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    mb: 4
+                }}>
+                    {/* Engine Category */}
+                    <Box sx={{ borderBottom: '1px solid #e0e0e0' }}>
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                padding: '12px 16px',
+                                backgroundColor: '#f5f5f5',
+                                cursor: 'pointer',
+                                '&:hover': {
+                                    backgroundColor: '#e0e0e0'
+                                }
+                            }}
+                            onClick={() => setSelectedPartsCategory(selectedPartsCategory === 'Engine' ? '' : 'Engine')}
+                        >
+                            <Typography>Engine</Typography>
+                            <Typography>{selectedPartsCategory === 'Engine' ? '▲' : '▼'}</Typography>
+                        </Box>
+
+                        {selectedPartsCategory === 'Engine' && (
+                            <Box sx={{
+                                padding: '16px',
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                justifyContent: 'space-between',
+                                gap: '16px'
+                            }}>
+                                {/* Each part item */}
+                                {[
+                                    { img: "/parts/engine/Cylinder_Head_Cover.png", name: "CYLINDER HEAD COVER" },
+                                    { img: "/parts/engine/Cylinder_Head.png", name: "CYLINDER HEAD" },
+                                    { img: "/parts/engine/Camshaft_Valve.png", name: "CAMSHAFT / VALVE" },
+                                    { img: "/parts/engine/Cam_Chain_Tensioner.png", name: "CAM CHAIN / TENSIONER" },
+                                    { img: "/parts/engine/Right_Crankcase_Cover.png", name: "RIGHT CRANKCASE COVER" },
+                                    { img: "/parts/engine/Clutch.png", name: "CLUTCH" },
+                                    { img: "/parts/engine/Starting_Clutch.png", name: "STARTING CLUTCH" },
+                                    { img: "/parts/engine/AC_Generator_Cover.png", name: "A.C. GENERATOR COVER" },
+                                    { img: "/parts/engine/Generator.png", name: "GENERATOR" },
+                                    { img: "/parts/engine/Water_Pump.png", name: "WATER PUMP" },
+                                    { img: "/parts/engine/Starter_Motor.png", name: "STARTER MOTOR" },
+                                    { img: "/parts/engine/Oil_Pan_Oil_Pump.png", name: "OIL PAN / OIL PUMP" },
+                                    { img: "/parts/engine/Crankcase.png", name: "CRANKCASE" },
+                                    { img: "/parts/engine/Crankshaft_Piston.png", name: "CRANKSHAFT / PISTON" },
+                                    { img: "/parts/engine/Transmission_Mainshaft.png", name: "TRANSMISSION (MAINSHAFT)" },
+                                    { img: "/parts/engine/Transmission_Countershaft.png", name: "TRANSMISSION (COUNTERSHAFT)" },
+                                    { img: "/parts/engine/Gearshift_Drum.png", name: "GEARSHIFT DRUM" },
+                                    { img: "/parts/engine/Thermostat.png", name: "THERMOSTAT" },
+                                    { img: "/parts/engine/Throttle_Body.png", name: "THROTTLE BODY" }
+                                ].map((part, index) => (
+                                    <Box
+                                        key={index}
+                                        sx={{
+                                            width: '30%',
+                                            border: selectedPart === part.name ? '2px solid #E21E27' : '1px solid #e0e0e0',
+                                            borderRadius: '8px',
+                                            overflow: 'hidden',
+                                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            cursor: 'pointer',
+                                            backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
+                                            transition: 'all 0.3s ease',
+                                        }}
+                                        onClick={() => handlePartSelection(part.name)}
+                                    >
+                                        <Box sx={{
+                                            padding: '8px',
+                                            display: 'flex',
+                                            justifyContent: 'center',
+                                            alignItems: 'center',
+                                            height: '120px',
+                                            backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
+                                        }}>
+                                            <img
+                                                src={part.img}
+                                                alt={part.name}
+                                                style={{
+                                                    maxWidth: '100%',
+                                                    maxHeight: '100%',
+                                                    objectFit: 'contain'
+                                                }}
+                                            />
+                                        </Box>
+                                        <Box sx={{
+                                            borderTop: '1px solid #000000',
+                                            padding: '12px',
+                                            backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#f9f9f9'
+                                        }}>
+                                            <Typography variant="body2" sx={{
+                                                textAlign: 'center',
+                                                fontWeight: '500',
+                                                color: selectedPart === part.name ? '#E21E27' : 'inherit',
+                                            }}>
+                                                {part.name}
+                                            </Typography>
+                                        </Box>
+                                    </Box>
+                                ))}
+                            </Box>
+                        )}
                     </Box>
 
-                    {selectedPartsCategory === 'Engine' && (
-                        <Box sx={{
-                            padding: '16px',
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            justifyContent: 'space-between',
-                            gap: '16px'
-                        }}>
-                            {/* Each part item */}
-                            {[
-                                { img: "/parts/engine/Cylinder_Head_Cover.png", name: "CYLINDER HEAD COVER" },
-                                { img: "/parts/engine/Cylinder_Head.png", name: "CYLINDER HEAD" },
-                                { img: "/parts/engine/Camshaft_Valve.png", name: "CAMSHAFT / VALVE" },
-                                { img: "/parts/engine/Cam_Chain_Tensioner.png", name: "CAM CHAIN / TENSIONER" },
-                                { img: "/parts/engine/Right_Crankcase_Cover.png", name: "RIGHT CRANKCASE COVER" },
-                                { img: "/parts/engine/Clutch.png", name: "CLUTCH" },
-                                { img: "/parts/engine/Starting_Clutch.png", name: "STARTING CLUTCH" },
-                                { img: "/parts/engine/AC_Generator_Cover.png", name: "A.C. GENERATOR COVER" },
-                                { img: "/parts/engine/Generator.png", name: "GENERATOR" },
-                                { img: "/parts/engine/Water_Pump.png", name: "WATER PUMP" },
-                                { img: "/parts/engine/Starter_Motor.png", name: "STARTER MOTOR" },
-                                { img: "/parts/engine/Oil_Pan_Oil_Pump.png", name: "OIL PAN / OIL PUMP" },
-                                { img: "/parts/engine/Crankcase.png", name: "CRANKCASE" },
-                                { img: "/parts/engine/Crankshaft_Piston.png", name: "CRANKSHAFT / PISTON" },
-                                { img: "/parts/engine/Transmission_Mainshaft.png", name: "TRANSMISSION (MAINSHAFT)" },
-                                { img: "/parts/engine/Transmission_Countershaft.png", name: "TRANSMISSION (COUNTERSHAFT)" },
-                                { img: "/parts/engine/Gearshift_Drum.png", name: "GEARSHIFT DRUM" },
-                                { img: "/parts/engine/Thermostat.png", name: "THERMOSTAT" },
-                                { img: "/parts/engine/Throttle_Body.png", name: "THROTTLE BODY" }
-                            ].map((part, index) => (
-                                <Box
-                                    key={index}
-                                    sx={{
-                                        width: '30%',
-                                        border: selectedPart === part.name ? '2px solid #E21E27' : '1px solid #e0e0e0',
-                                        borderRadius: '8px',
-                                        overflow: 'hidden',
-                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        cursor: 'pointer',
-                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
-                                        transition: 'all 0.3s ease',
-                                    }}
-                                    onClick={() => setSelectedPart(part.name)}
-                                >
-                                    <Box sx={{
-                                        padding: '8px',
-                                        display: 'flex',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        height: '120px',
-                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
-                                    }}>
-                                        <img
-                                            src={part.img}
-                                            alt={part.name}
-                                            style={{
-                                                maxWidth: '100%',
-                                                maxHeight: '100%',
-                                                objectFit: 'contain'
-                                            }}
-                                        />
-                                    </Box>
-                                    <Box sx={{
-                                        borderTop: '1px solid #000000',
-                                        padding: '12px',
-                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#f9f9f9'
-                                    }}>
-                                        <Typography variant="body2" sx={{
-                                            textAlign: 'center',
-                                            fontWeight: '500',
-                                            color: selectedPart === part.name ? '#E21E27' : 'inherit',
-                                        }}>
-                                            {part.name}
-                                        </Typography>
-                                    </Box>
-                                </Box>
-                            ))}
+                    {/* Frame Category */}
+                    <Box sx={{ borderBottom: '1px solid #e0e0e0' }}>
+                        <Box
+                            sx={{
+                                display: 'flex',
+                                justifyContent: 'space-between',
+                                alignItems: 'center',
+                                padding: '12px 16px',
+                                backgroundColor: '#f5f5f5',
+                                cursor: 'pointer',
+                                '&:hover': {
+                                    backgroundColor: '#e0e0e0'
+                                }
+                            }}
+                            onClick={() => setSelectedPartsCategory(selectedPartsCategory === 'Frame' ? '' : 'Frame')}
+                        >
+                            <Typography>Frame</Typography>
+                            <Typography>{selectedPartsCategory === 'Frame' ? '▲' : '▼'}</Typography>
                         </Box>
-                    )}
-                </Box>
 
-                {/* Frame Category */}
-                <Box sx={{ borderBottom: '1px solid #e0e0e0' }}>
-                    <Box
-                        sx={{
-                            display: 'flex',
-                            justifyContent: 'space-between',
-                            alignItems: 'center',
-                            padding: '12px 16px',
-                            backgroundColor: '#f5f5f5',
-                            cursor: 'pointer',
-                            '&:hover': {
-                                backgroundColor: '#e0e0e0'
-                            }
-                        }}
-                        onClick={() => setSelectedPartsCategory(selectedPartsCategory === 'Frame' ? '' : 'Frame')}
-                    >
-                        <Typography>Frame</Typography>
-                        <Typography>{selectedPartsCategory === 'Frame' ? '▲' : '▼'}</Typography>
+                        {selectedPartsCategory === 'Frame' && (
+                            <Box sx={{
+                                padding: '16px',
+                                display: 'flex',
+                                flexWrap: 'wrap',
+                                justifyContent: 'space-between',
+                                gap: '16px'
+                            }}>
+                                {/* Each part item */}
+                                {[
+                                    { img: "/parts/frame/Headlight.png", name: "HEADLIGHT" },
+                                    { img: "/parts/frame/Meter.png", name: "METER" },
+                                    { img: "/parts/frame/Mirror.png", name: "MIRROR" },
+                                    { img: "/parts/frame/Handle_Lever_Switch_Cable.png", name: "HANDLE LEVER / SWITCH / CABLE" },
+                                    { img: "/parts/frame/Front_Brake_Master_Cylinder.png", name: "FRONT BRAKE MASTER CYLINDER" },
+                                    { img: "/parts/frame/ABS_Modulator.png", name: "ABS MODULATOR" },
+                                    { img: "/parts/frame/Brake_Pipe.png", name: "BRAKE PIPE" },
+                                    { img: "/parts/frame/Handle_Pipe_Top_Bridge.png", name: "HANDLE PIPE / TOP BRIDGE" },
+                                    { img: "/parts/frame/Steering_Stem.png", name: "STEERING STEM" },
+                                    { img: "/parts/frame/Front_Fender.png", name: "FRONT FENDER" },
+                                    { img: "/parts/frame/Front_Fork.png", name: "FRONT FORK" },
+                                    { img: "/parts/frame/Front_Brake_Caliper.png", name: "FRONT BRAKE CALIPER" },
+                                    { img: "/parts/frame/Front_Wheel.png", name: "FRONT WHEEL" },
+                                    { img: "/parts/frame/Rear_Brake_Cylinder_Master.png", name: "REAR BRAKE CYLINDER (MASTER)" },
+                                    { img: "/parts/frame/Rear_Brake_Caliper.png", name: "REAR BRAKE CALIPER" },
+                                    { img: "/parts/frame/Rear_Wheel.png", name: "REAR WHEEL" },
+                                    { img: "/parts/frame/Fuel_Tank_Fuel_Pump.png", name: "FUEL TANK / FUEL PUMP" },
+                                    { img: "/parts/frame/Seat.png", name: "SEAT" },
+                                    { img: "/parts/frame/Rear_Cowl.png", name: "REAR COWL" },
+                                    { img: "/parts/frame/Side_Cover.png", name: "SIDE COVER" },
+                                    { img: "/parts/frame/Air_Cleaner.png", name: "AIR CLEANER" },
+                                    { img: "/parts/frame/Air_Injection_Solenoid_Valve.png", name: "AIR INJECTION SOLENOID VALVE" },
+                                    { img: "/parts/frame/Canister.png", name: "CANISTER" },
+                                    { img: "/parts/frame/Exhaust_Muffler.png", name: "EXHAUST MUFFLER" },
+                                    { img: "/parts/frame/Pedal.png", name: "PEDAL" },
+                                    { img: "/parts/frame/Step.png", name: "STEP" },
+                                    { img: "/parts/frame/Side_Stand.png", name: "SIDE STAND" },
+                                    { img: "/parts/frame/Swingarm.png", name: "SWINGARM" },
+                                    { img: "/parts/frame/Rear_Cushion.png", name: "REAR CUSHION" },
+                                    { img: "/parts/frame/Rear_Fender.png", name: "REAR FENDER" },
+                                    { img: "/parts/frame/Winker.png", name: "WINKER" },
+                                    { img: "/parts/frame/Taillight.png", name: "TAILLIGHT" },
+                                    { img: "/parts/frame/Battery.png", name: "BATTERY" },
+                                    { img: "/parts/frame/Wire_Harness.png", name: "WIRE HARNESS" },
+                                    { img: "/parts/frame/Ignition_Coil.png", name: "IGNITION COIL" },
+                                    { img: "/parts/frame/Frame_Body.png", name: "FRAME BODY" },
+                                    { img: "/parts/frame/Radiator.png", name: "RADIATOR" },
+                                    { img: "/parts/frame/Upper_Cover_Windscreen.png", name: "UPPER COVER / WINDSCREEN" },
+                                    { img: "/parts/frame/Middle_Cowl.png", name: "MIDDLE COWL" },
+                                    { img: "/parts/frame/Tools.png", name: "TOOLS" },
+                                    { img: "/parts/frame/Caution_Label.png", name: "CAUTION LABEL" },
+                                    { img: "/parts/frame/Mark_stripe.png", name: "MARK / STRIPE" }
+                                ].map((part, index) => (
+                                    <Box
+                                        key={index}
+                                        sx={{
+                                            width: '30%',
+                                            border: selectedPart === part.name ? '2px solid #E21E27' : '1px solid #e0e0e0',
+                                            borderRadius: '8px',
+                                            overflow: 'hidden',
+                                            boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                            display: 'flex',
+                                            flexDirection: 'column',
+                                            cursor: 'pointer',
+                                            backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
+                                            transition: 'all 0.3s ease',
+                                        }}
+                                        onClick={() => handlePartSelection(part.name)}
+                                    >
+                                        <Box sx={{
+                                            padding: '8px',
+                                            display: 'flex',
+                                            justifyContent: 'center',
+                                            alignItems: 'center',
+                                            height: '120px',
+                                            backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
+                                        }}>
+                                            <img
+                                                src={part.img}
+                                                alt={part.name}
+                                                style={{
+                                                    maxWidth: '100%',
+                                                    maxHeight: '100%',
+                                                    objectFit: 'contain'
+                                                }}
+                                            />
+                                        </Box>
+                                        <Box sx={{
+                                            borderTop: '1px solid #000000',
+                                            padding: '12px',
+                                            backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#f9f9f9'
+                                        }}>
+                                            <Typography variant="body2" sx={{
+                                                textAlign: 'center',
+                                                fontWeight: '500',
+                                                color: selectedPart === part.name ? '#E21E27' : 'inherit',
+                                            }}>
+                                                {part.name}
+                                            </Typography>
+                                        </Box>
+                                    </Box>
+                                ))}
+                            </Box>
+                        )}
                     </Box>
-
-                    {selectedPartsCategory === 'Frame' && (
-                        <Box sx={{
-                            padding: '16px',
-                            display: 'flex',
-                            flexWrap: 'wrap',
-                            justifyContent: 'space-between',
-                            gap: '16px'
-                        }}>
-                            {/* Each part item */}
-                            {[
-                                { img: "/parts/frame/Headlight.png", name: "HEADLIGHT" },
-                                { img: "/parts/frame/Meter.png", name: "METER" },
-                                { img: "/parts/frame/Mirror.png", name: "MIRROR" },
-                                { img: "/parts/frame/Handle_Lever_Switch_Cable.png", name: "HANDLE LEVER / SWITCH / CABLE" },
-                                { img: "/parts/frame/Front_Brake_Master_Cylinder.png", name: "FRONT BRAKE MASTER CYLINDER" },
-                                { img: "/parts/frame/ABS_Modulator.png", name: "ABS MODULATOR" },
-                                { img: "/parts/frame/Brake_Pipe.png", name: "BRAKE PIPE" },
-                                { img: "/parts/frame/Handle_Pipe_Top_Bridge.png", name: "HANDLE PIPE / TOP BRIDGE" },
-                                { img: "/parts/frame/Steering_Stem.png", name: "STEERING STEM" },
-                                { img: "/parts/frame/Front_Fender.png", name: "FRONT FENDER" },
-                                { img: "/parts/frame/Front_Fork.png", name: "FRONT FORK" },
-                                { img: "/parts/frame/Front_Brake_Caliper.png", name: "FRONT BRAKE CALIPER" },
-                                { img: "/parts/frame/Front_Wheel.png", name: "FRONT WHEEL" },
-                                { img: "/parts/frame/Rear_Brake_Cylinder_Master.png", name: "REAR BRAKE CYLINDER (MASTER)" },
-                                { img: "/parts/frame/Rear_Brake_Caliper.png", name: "REAR BRAKE CALIPER" },
-                                { img: "/parts/frame/Rear_Wheel.png", name: "REAR WHEEL" },
-                                { img: "/parts/frame/Fuel_Tank_Fuel_Pump.png", name: "FUEL TANK / FUEL PUMP" },
-                                { img: "/parts/frame/Seat.png", name: "SEAT" },
-                                { img: "/parts/frame/Rear_Cowl.png", name: "REAR COWL" },
-                                { img: "/parts/frame/Side_Cover.png", name: "SIDE COVER" },
-                                { img: "/parts/frame/Air_Cleaner.png", name: "AIR CLEANER" },
-                                { img: "/parts/frame/Air_Injection_Solenoid_Valve.png", name: "AIR INJECTION SOLENOID VALVE" },
-                                { img: "/parts/frame/Canister.png", name: "CANISTER" },
-                                { img: "/parts/frame/Exhaust_Muffler.png", name: "EXHAUST MUFFLER" },
-                                { img: "/parts/frame/Pedal.png", name: "PEDAL" },
-                                { img: "/parts/frame/Step.png", name: "STEP" },
-                                { img: "/parts/frame/Side_Stand.png", name: "SIDE STAND" },
-                                { img: "/parts/frame/Swingarm.png", name: "SWINGARM" },
-                                { img: "/parts/frame/Rear_Cushion.png", name: "REAR CUSHION" },
-                                { img: "/parts/frame/Rear_Fender.png", name: "REAR FENDER" },
-                                { img: "/parts/frame/Winker.png", name: "WINKER" },
-                                { img: "/parts/frame/Taillight.png", name: "TAILLIGHT" },
-                                { img: "/parts/frame/Battery.png", name: "BATTERY" },
-                                { img: "/parts/frame/Wire_Harness.png", name: "WIRE HARNESS" },
-                                { img: "/parts/frame/Ignition_Coil.png", name: "IGNITION COIL" },
-                                { img: "/parts/frame/Frame_Body.png", name: "FRAME BODY" },
-                                { img: "/parts/frame/Radiator.png", name: "RADIATOR" },
-                                { img: "/parts/frame/Upper_Cover_Windscreen.png", name: "UPPER COVER / WINDSCREEN" },
-                                { img: "/parts/frame/Middle_Cowl.png", name: "MIDDLE COWL" },
-                                { img: "/parts/frame/Tools.png", name: "TOOLS" },
-                                { img: "/parts/frame/Caution_Label.png", name: "CAUTION LABEL" },
-                                { img: "/parts/frame/Mark_stripe.png", name: "MARK / STRIPE" }
-                            ].map((part, index) => (
-                                <Box
-                                    key={index}
-                                    sx={{
-                                        width: '30%',
-                                        border: selectedPart === part.name ? '2px solid #E21E27' : '1px solid #e0e0e0',
-                                        borderRadius: '8px',
-                                        overflow: 'hidden',
-                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                                        display: 'flex',
-                                        flexDirection: 'column',
-                                        cursor: 'pointer',
-                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
-                                        transition: 'all 0.3s ease',
-                                    }}
-                                    onClick={() => setSelectedPart(part.name)}
-                                >
-                                    <Box sx={{
-                                        padding: '8px',
-                                        display: 'flex',
-                                        justifyContent: 'center',
-                                        alignItems: 'center',
-                                        height: '120px',
-                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#fbfbfb',
-                                    }}>
-                                        <img
-                                            src={part.img}
-                                            alt={part.name}
-                                            style={{
-                                                maxWidth: '100%',
-                                                maxHeight: '100%',
-                                                objectFit: 'contain'
-                                            }}
-                                        />
-                                    </Box>
-                                    <Box sx={{
-                                        borderTop: '1px solid #000000',
-                                        padding: '12px',
-                                        backgroundColor: selectedPart === part.name ? '#FFEBEE' : '#f9f9f9'
-                                    }}>
-                                        <Typography variant="body2" sx={{
-                                            textAlign: 'center',
-                                            fontWeight: '500',
-                                            color: selectedPart === part.name ? '#E21E27' : 'inherit',
-                                        }}>
-                                            {part.name}
-                                        </Typography>
-                                    </Box>
-                                </Box>
-                            ))}
-                        </Box>
-                    )}
                 </Box>
-            </Box>
-        </>
-    );
+
+                {/* Products Display Section */}
+                {selectedPart && (
+                    <Box sx={{ mt: 4 }}>
+                        <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+                            Products for {selectedPart}
+                        </Typography>
+                        
+                        {loading ? (
+                            <Box sx={{ display: 'flex', justifyContent: 'center', py: 4 }}>
+                                <Typography>Loading products...</Typography>
+                            </Box>
+                        ) : products.length === 0 ? (
+                            <Box sx={{ 
+                                textAlign: 'center', 
+                                py: 4, 
+                                backgroundColor: '#f5f5f5', 
+                                borderRadius: '8px' 
+                            }}>
+                                <Typography variant="body1" color="textSecondary">
+                                    No products found for this part category.
+                                </Typography>
+                            </Box>
+                        ) : (
+                            <Box sx={{
+                                display: 'grid',
+                                gridTemplateColumns: 'repeat(auto-fill, minmax(300px, 1fr))',
+                                gap: '24px',
+                                mt: 2
+                            }}>
+                                {products.map((product) => (
+                                    <Box
+                                        key={product._id}
+                                        sx={{
+                                            border: '1px solid #e0e0e0',
+                                            borderRadius: '12px',
+                                            overflow: 'hidden',
+                                            boxShadow: '0 4px 8px rgba(0,0,0,0.1)',
+                                            backgroundColor: '#fff',
+                                            transition: 'transform 0.3s ease, box-shadow 0.3s ease',
+                                            cursor: 'pointer',
+                                            '&:hover': {
+                                                transform: 'translateY(-4px)',
+                                                boxShadow: '0 8px 16px rgba(0,0,0,0.15)'
+                                            }
+                                        }}
+                                        onClick={() => {
+                                            // Handle product click - navigate to product detail page
+                                            console.log('Navigate to product:', product._id);
+                                        }}
+                                    >
+                                        {/* Product Image */}
+                                        <Box sx={{
+                                            height: '200px',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            backgroundColor: '#f8f8f8',
+                                            overflow: 'hidden'
+                                        }}>
+                                            {product.image ? (
+                                                <img
+                                                    src={`http://localhost:3002/uploads/${product.image}`}
+                                                    alt={product.title}
+                                                    style={{
+                                                        maxWidth: '100%',
+                                                        maxHeight: '100%',
+                                                        objectFit: 'contain'
+                                                    }}
+                                                />
+                                            ) : (
+                                                <Typography variant="body2" color="textSecondary">
+                                                    No Image
+                                                </Typography>
+                                            )}
+                                        </Box>
+
+                                        {/* Product Details */}
+                                        <Box sx={{ p: 2 }}>
+                                            <Typography 
+                                                variant="h6" 
+                                                sx={{ 
+                                                    fontWeight: 'bold',
+                                                    mb: 1,
+                                                    overflow: 'hidden',
+                                                    textOverflow: 'ellipsis',
+                                                    whiteSpace: 'nowrap'
+                                                }}
+                                            >
+                                                {product.title}
+                                            </Typography>
+                                            
+                                            {product.description && (
+                                                <Typography 
+                                                    variant="body2" 
+                                                    color="textSecondary" 
+                                                    sx={{ 
+                                                        mb: 2,
+                                                        overflow: 'hidden',
+                                                        textOverflow: 'ellipsis',
+                                                        display: '-webkit-box',
+                                                        WebkitLineClamp: 2,
+                                                        WebkitBoxOrient: 'vertical'
+                                                    }}
+                                                >
+                                                    {product.description}
+                                                </Typography>
+                                            )}
+
+                                            <Box sx={{ 
+                                                display: 'flex', 
+                                                justifyContent: 'space-between', 
+                                                alignItems: 'center',
+                                                mt: 'auto'
+                                            }}>
+                                                <Typography 
+                                                    variant="h6" 
+                                                    sx={{ 
+                                                        color: '#E21E27', 
+                                                        fontWeight: 'bold' 
+                                                    }}
+                                                >
+                                                    ${product.price}
+                                                </Typography>
+                                                
+                                                <Typography 
+                                                    variant="caption" 
+                                                    sx={{ 
+                                                        backgroundColor: '#f0f0f0',
+                                                        padding: '4px 8px',
+                                                        borderRadius: '4px',
+                                                        fontSize: '0.75rem'
+                                                    }}
+                                                >
+                                                    {product.destination.replace('Parts Category - ', '')}
+                                                </Typography>
+                                            </Box>
+                                        </Box>
+                                    </Box>
+                                ))}
+                            </Box>
+                        )}
+                    </Box>
+                )}
+            </>
+        );
+    };
 
     const renderYearStep = () => (
         <>

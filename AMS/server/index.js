@@ -1,5 +1,6 @@
 const express = require('express');
 const cors = require('cors');
+const path = require('path');
 const db = require('./models'); // loads from models/index.js
 require('dotenv').config();
 
@@ -7,9 +8,12 @@ const app = express();
 
 const { WebsiteContent } = require('./models');
 
-// Middleware
+// Middlewar
 app.use(cors());
 app.use(express.json());
+
+// Serve static files from uploads directory
+app.use('/uploads', express.static(path.join(__dirname, 'uploads')));
 
 // Logger
 app.use((req, res, next) => {
@@ -18,6 +22,10 @@ app.use((req, res, next) => {
 });
 
 // Mount routes
+
+const productRouter = require('./routes/Product');
+app.use('/api/products', productRouter);
+
 const dataRouter = require('./routes/data');
 app.use('/api', dataRouter);
 

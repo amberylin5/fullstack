@@ -1,0 +1,148 @@
+const express = require('express');
+const router = express.Router();
+const { Product } = require('../models'); // Adjust path based on your models location
+const multer = require('multer');
+const path = require('path');
+
+// Configure multer for file uploads
+const storage = multer.diskStorage({
+    destination: (req, file, cb) => {
+        cb(null, 'uploads/'); // Make sure this directory exists
+    },
+    filename: (req, file, cb) => {
+        cb(null, Date.now() + '-' + file.originalname);
+    }
+});
+
+const upload = multer({ storage: storage });
+
+// GET /api/products - Get all products or filter by destination
+router.get('/', async (req, res) => {
+    try {
+        const { destination } = req.query;
+        
+        let whereClause = {};
+        if (destination) {
+            whereClause.destination = destination;
+        }
+
+        const products = await Product.findAll({
+            where: whereClause,
+            order: [['createdAt', 'DESC']]
+        });
+
+        res.json(products);
+    } catch (error) {
+        console.error('Error fetching products:', error);
+        res.status(500).json({ error: 'Failed to fetch products' });
+    }
+});
+
+// GET /api/products/:id - Get single product by ID
+router.get('/:id', async (req, res) => {
+    try {
+        const product = await Product.findByPk(req.params.id);
+        
+        if (!product) {
+            return res.status(404).json({ error: 'Product not found' });
+        }
+
+        res.json(product);
+    } catch (error) {
+        console.error('Error fetching product:', error);
+        res.status(500).json({ error: 'Failed to fetch product' });
+    }
+});
+
+// POST /api/products - Create new product
+router.post('/', upload.single('image'), async (req, res) => {
+    try {
+        const {
+            title,
+            description,
+            price,
+            destination,
+            hotspots,
+            lines,
+            textBoxes
+        } = req.body;
+
+        const productData = {
+            title,
+            description,
+            price: price ? parseFloat(price) : null,
+            destination,
+            hotspots: hotspots ? JSON.parse(hotspots) : null,
+            lines: lines ? JSON.parse(lines) : null,
+            textBoxes: textBoxes ? JSON.parse(textBoxes) : null,
+            image: req.file ? req.file.filename : null
+        };
+
+        const product = await Product.create(productData);
+        res.status(201).json(product);
+    } catch (error) {
+        console.error('Error creating product:', error);
+        res.status(500).json({ error: 'Failed to create product' });
+    }
+});
+
+// PUT /api/products/:id - Update product
+router.put('/:id', upload.single('image'), async (req, res) => {
+    try {
+        const product = await Product.findByPk(req.params.id);
+        
+        if (!product) {
+            return res.status(404).json({ error: 'Product not found' });
+        }
+
+        const {
+            title,
+            description,
+            price,
+            destination,
+            hotspots,
+            lines,
+            textBoxes
+        } = req.body;
+
+        const updateData = {
+            title: title || product.title,
+            description: description || product.description,
+            price: price ? parseFloat(price) : product.price,
+            destination: destination || product.destination,
+            hotspots: hotspots ? JSON.parse(hotspots) : product.hotspots,
+            lines: lines ? JSON.parse(lines) : product.lines,
+            textBoxes: textBoxes ? JSON.parse(textBoxes) : product.textBoxes,
+        };
+
+        // Only update image if new file uploaded
+        if (req.file) {
+            updateData.image = req.file.filename;
+        }
+
+        await product.update(updateData);
+        res.json(product);
+    } catch (error) {
+        console.error('Error updating product:', error);
+        res.status(500).json({ error: 'Failed to update product' });
+    }
+});
+
+// DELETE /api/products/:id - Delete product
+router.delete('/:id', async (req, res) => {
+    try {
+        const product = await Product.findByPk(req.params.id);
+        
+        if (!product) {
+            return res.status(404).json({ error: 'Product not found' });
+        }
+
+        await product.destroy();
+        res.json({ message: 'Product deleted successfully' });
+    } catch (error) {
+        console.error('Error deleting product:', error);
+        res.status(500).json({ error: 'Failed to delete product' });
+    }
+});
+
+module.exports = router;
