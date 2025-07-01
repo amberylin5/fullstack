@@ -22,9 +22,7 @@ app.use((req, res, next) => {
 });
 
 // Mount routes
-
-const productRouter = require('./routes/Product');
-app.use('/api/products', productRouter);
+//test
 
 const dataRouter = require('./routes/data');
 app.use('/api', dataRouter);
