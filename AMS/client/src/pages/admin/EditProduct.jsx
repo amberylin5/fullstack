@@ -203,7 +203,12 @@ const EditProduct = () => {
             setSnackbarOpen(true);
             return;
         }
-
+        if (!selectedProduct || !(selectedProduct._id || selectedProduct.id)) {
+            setSnackbarMessage('No product selected for editing.');
+            setSnackbarSeverity('error');
+            setSnackbarOpen(true);
+            return;
+        }
         try {
             let imageUrl = selectedProduct.imageUrl;
             // If user selected a new image, upload it
@@ -228,7 +233,9 @@ const EditProduct = () => {
                 ...additionalFields,
                 imageUrl,
             };
-            const response = await fetch(`http://localhost:3001/api/products/${selectedProduct._id}`, {
+            // Use _id for MongoDB, id for SQL, fallback to either
+            const productId = selectedProduct._id || selectedProduct.id;
+            const response = await fetch(`http://localhost:3001/api/products/${productId}`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(body),
@@ -357,6 +364,19 @@ const EditProduct = () => {
             >
                 <DialogTitle>Edit Product</DialogTitle>
                 <DialogContent>
+                    {/* Show current image if exists */}
+                    {imagePreview && (
+                        <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', mb: 2 }}>
+                            <img
+                                src={imagePreview}
+                                alt="Current Product"
+                                style={{ maxWidth: 180, maxHeight: 120, objectFit: 'contain', borderRadius: 6, border: '1px solid #ddd' }}
+                            />
+                            <Typography variant="caption" sx={{ mt: 1, color: '#888' }}>
+                                {imageFile ? 'Preview (new image)' : 'Current Image'}
+                            </Typography>
+                        </Box>
+                    )}
                     <TextField
                         fullWidth
                         label="Title"
@@ -391,7 +411,7 @@ const EditProduct = () => {
                             MenuProps={{ PaperProps: { style: { zIndex: 1302 } } }}
                             onClose={() => setProductsMenuOpen(null)}
                         >
-                            <MenuItem value="Brands We Carry">Brands We Carry</MenuItem>
+                            <MenuItem value="Brands We Carry" key="Brands We Carry">Brands We Carry</MenuItem>
                             {/* Displacement options */}
                             {displacementOptions.map((option) => (
                                 <MenuItem key={option.value} value={option.value}>
@@ -404,9 +424,9 @@ const EditProduct = () => {
                                     {option.display}
                                 </MenuItem>
                             ))}
-                            <MenuItem value="Year">Year</MenuItem>
-                            <MenuItem value="Model">Model</MenuItem>
-                            <MenuItem value="Country">Country</MenuItem>
+                            <MenuItem value="Year" key="Year">Year</MenuItem>
+                            <MenuItem value="Model" key="Model">Model</MenuItem>
+                            <MenuItem value="Country" key="Country">Country</MenuItem>
                         </Select>
                     </FormControl>
                     <TextField
