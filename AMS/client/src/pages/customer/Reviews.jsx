@@ -207,9 +207,10 @@ const Reviews = () => {
           <Typography variant="h6" sx={{ mb: 1 }}>
             Reviews Summary
           </Typography>
-          <Typography variant="body1" sx={{ fontWeight: 'bold', fontSize: '1.3rem' }}>
+          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
             {getStars(Math.round(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length))}
-          </Typography>
+          </Box>
+
           <Typography variant="body2" sx={{ color: '#555' }}>
             {reviews.length} review{reviews.length > 1 ? 's' : ''}
           </Typography>
