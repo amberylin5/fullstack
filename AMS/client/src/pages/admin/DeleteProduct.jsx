@@ -63,7 +63,7 @@ const DeleteProduct = () => {
 
     const handleConfirmDelete = async () => {
         try {
-            const response = await fetch(`http://localhost:3001/api/products/${selectedProduct._id}`, {
+            const response = await fetch(`http://localhost:3001/api/products/${selectedProduct.id}`, {
                 method: 'DELETE'
             });
 
@@ -87,7 +87,9 @@ const DeleteProduct = () => {
         setSnackbarOpen(false);
     };
 
-    const filteredProducts = products.filter(product =>
+    const filteredProducts = products
+    .filter(product => product.destination)
+    .filter(product =>
         product.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
         product.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
         product.destination.toLowerCase().includes(searchTerm.toLowerCase())
