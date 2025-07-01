@@ -38,6 +38,10 @@ app.use('/api/accounts', accountsRouter);
 // cart
 app.use('/api/cart', require('./routes/cart'));
 
+// Dashboard routes
+const dashboardRouter = require('./routes/dashboard');
+app.use('/api/dashboard', dashboardRouter);
+
 async function initializeDefaultProducts() {
   const defaults = [
     {
@@ -133,6 +137,8 @@ app.get('/', (req, res) => {
 app.use((req, res) => {
     res.status(404).json({ error: 'Route not found' });
 });
+
+
 
 // Start server after DB is ready
 const port = process.env.APP_PORT || 3001;
