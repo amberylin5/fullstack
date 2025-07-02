@@ -8,6 +8,8 @@ import EditIcon from '@mui/icons-material/Edit';
 import SearchIcon from '@mui/icons-material/Search';
 import CloseIcon from '@mui/icons-material/Close';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
+import ExpandLessIcon from '@mui/icons-material/ExpandLess';
+import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 // Drag and drop area component with preview
 function DragAndDropArea({ onFileDrop, imagePreview }) {
@@ -419,6 +421,8 @@ const EditProduct = () => {
                         onChange={e => setTitle(e.target.value)}
                         sx={{ mb: 2 }}
                     />
+
+
                     <FormControl fullWidth sx={{ mb: 2, position: 'relative' }}>
                         <InputLabel id="product-destination-label">Destination</InputLabel>
                         <Select
@@ -446,22 +450,118 @@ const EditProduct = () => {
                             MenuProps={{ PaperProps: { style: { zIndex: 1302 } } }}
                             onClose={() => setProductsMenuOpen(null)}
                         >
-                            <MenuItem value="Brands We Carry" key="Brands We Carry">Brands We Carry</MenuItem>
-                            {/* Displacement options */}
-                            {displacementOptions.map((option) => (
-                                <MenuItem key={option.value} value={option.value}>
-                                    {option.display}
+                            <MenuItem value="Brands We Carry">Brands We Carry</MenuItem>
+
+                            {/* Displacement dropdown */}
+                            <Box
+                                onMouseEnter={() => setProductsMenuOpen('displacement')}
+                                onMouseLeave={() => setProductsMenuOpen(null)}
+                                sx={{ position: 'relative' }}
+                            >
+                                <MenuItem
+                                    sx={{
+                                        textDecoration: 'none',
+                                        color: 'inherit',
+                                        backgroundColor: productsMenuOpen === 'displacement' ? '#f5f5f5' : 'inherit'
+                                    }}
+                                >
+                                    Displacement
+                                    {productsMenuOpen === 'displacement' ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                                 </MenuItem>
-                            ))}
-                            {/* Parts Category options */}
-                            {partsCategoryOptions.map((option) => (
-                                <MenuItem key={option.value} value={option.value}>
-                                    {option.display}
+                                {productsMenuOpen === 'displacement' && (
+                                    <Box
+                                        sx={{
+                                            position: 'absolute',
+                                            left: 0,
+                                            right: 0,
+                                            zIndex: 1,
+                                            backgroundColor: '#f5f5f5',
+                                            boxShadow: '0px 4px 5px -2px rgba(0,0,0,0.2)'
+                                        }}
+                                        onMouseEnter={() => setProductsMenuOpen('displacement')}
+                                        onMouseLeave={() => setProductsMenuOpen(null)}
+                                    >
+                                        {displacementOptions.map((option) => (
+                                            <MenuItem
+                                                key={option.value}
+                                                onClick={() => {
+                                                    setProductDestination(option.value);
+                                                    setProductsMenuOpen(null);
+                                                }}
+                                                sx={{
+                                                    pl: 6,
+                                                    textDecoration: 'none',
+                                                    color: 'inherit',
+                                                    backgroundColor: '#f5f5f5',
+                                                    '&:hover': {
+                                                        backgroundColor: '#bdbdbd',
+                                                    }
+                                                }}
+                                            >
+                                                {option.display}
+                                            </MenuItem>
+                                        ))}
+                                    </Box>
+                                )}
+                            </Box>
+
+                            {/* Parts Category dropdown */}
+                            <Box
+                                onMouseEnter={() => setProductsMenuOpen('partsCategory')}
+                                onMouseLeave={() => setProductsMenuOpen(null)}
+                                sx={{ position: 'relative' }}
+                            >
+                                <MenuItem
+                                    sx={{
+                                        textDecoration: 'none',
+                                        color: 'inherit',
+                                        backgroundColor: productsMenuOpen === 'partsCategory' ? '#f5f5f5' : 'inherit'
+                                    }}
+                                >
+                                    Parts Category
+                                    {productsMenuOpen === 'partsCategory' ? <ExpandLessIcon /> : <ExpandMoreIcon />}
                                 </MenuItem>
-                            ))}
-                            <MenuItem value="Year" key="Year">Year</MenuItem>
-                            <MenuItem value="Model" key="Model">Model</MenuItem>
-                            <MenuItem value="Country" key="Country">Country</MenuItem>
+                                {productsMenuOpen === 'partsCategory' && (
+                                    <Box
+                                        sx={{
+                                            position: 'absolute',
+                                            left: 0,
+                                            right: 0,
+                                            zIndex: 1,
+                                            backgroundColor: '#f5f5f5',
+                                            boxShadow: '0px 4px 5px -2px rgba(0,0,0,0.2)'
+                                        }}
+                                        onMouseEnter={() => setProductsMenuOpen('partsCategory')}
+                                        onMouseLeave={() => setProductsMenuOpen(null)}
+                                    >
+                                        {partsCategoryOptions.map((option) => (
+                                            <MenuItem
+                                                key={option.value}
+                                                onClick={() => {
+                                                    setProductDestination(option.value);
+                                                    setProductsMenuOpen(null);
+                                                }}
+                                                sx={{
+                                                    pl: 6,
+                                                    textDecoration: 'none',
+                                                    color: 'inherit',
+                                                    backgroundColor: '#f5f5f5',
+                                                    '&:hover': {
+                                                        backgroundColor: '#bdbdbd',
+                                                    }
+                                                }}
+                                            >
+                                                {option.display}
+                                            </MenuItem>
+                                        ))}
+                                    </Box>
+                                )}
+                            </Box>
+
+                            {/* Other options */}
+                            <MenuItem value="Year">Year</MenuItem>
+                            <MenuItem value="Model">Model</MenuItem>
+                            <MenuItem value="Country">Country</MenuItem>
                         </Select>
                     </FormControl>
                     <TextField
