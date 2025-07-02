@@ -41,6 +41,18 @@ const Profile = () => {
       >
         Login (New Tab)
       </Button>
+      {/* Log Out Button */}
+      <Button
+        variant="outlined"
+        color="secondary"
+        sx={{ ml: 2 }}
+        onClick={() => {
+          localStorage.clear();
+          window.open('/', '_blank', 'noopener,noreferrer');
+        }}
+      >
+        Log Out
+      </Button>
     </Box>
   );
 };
