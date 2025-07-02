@@ -88,12 +88,12 @@ const DeleteProduct = () => {
     };
 
     const filteredProducts = products
-    .filter(product => product.destination)
-    .filter(product =>
-        product.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
-        product.destination.toLowerCase().includes(searchTerm.toLowerCase())
-    );
+        .filter(product => product.destination)
+        .filter(product =>
+            product.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            product.description.toLowerCase().includes(searchTerm.toLowerCase()) ||
+            product.destination.toLowerCase().includes(searchTerm.toLowerCase())
+        );
 
     return (
         <Box sx={{ maxWidth: 1200, margin: 'auto', padding: 4 }}>
@@ -105,7 +105,7 @@ const DeleteProduct = () => {
             <TextField
                 fullWidth
                 variant="outlined"
-                placeholder="Search products..."
+                placeholder="Search product name, description, or destination..."
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
                 sx={{ mb: 3 }}
@@ -151,7 +151,7 @@ const DeleteProduct = () => {
                                     <TableCell>
                                         {product.imageUrl && (
                                             <img
-                                                src={product.imageUrl}
+                                                src={product.imageUrl ? `${product.imageUrl}?v=${product.updatedAt || Date.now()}` : ''}
                                                 alt={product.title}
                                                 style={{ width: 80, height: 60, objectFit: 'contain' }}
                                             />
