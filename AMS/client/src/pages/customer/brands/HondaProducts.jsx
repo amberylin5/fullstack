@@ -339,10 +339,10 @@ const ProductsPage = () => {
             year: "2024",
             modelCode: "CB400XAR",
             color: "NHB53 / NH436",
-            mainImage: "/models_images/NX/CB400XAR - Singapore (NHB53).png",
+            mainImage: "/models_images/NX/CB400XAR-Singapore(NHB53).png",
             colorOptions: [
-                "/models_images/NX/CB400XAR - Singapore (NHB53).png",
-                "/models_images/NX/CB400XAR - Singapore (NHA56).png"
+                "/models_images/NX/CB400XAR-Singapore(NHB53).png",
+                "/models_images/NX/CB400XAR-Singapore(NHA56).png"
             ],
             country: "Singapore",
             flag: "/flags/Singapore.png"
@@ -354,10 +354,10 @@ const ProductsPage = () => {
             year: "2024",
             modelCode: "CB500XAR",
             color: "R380 / NHB61",
-            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
             colorOptions: [
-                "/models_images/NX/CB500XAR - Chile (R380).png",
-                "/models_images/NX/CB500XAR - Chile (NHB61).png"
+                "/models_images/NX/CB500XAR-Chile(R380).png",
+                "/models_images/NX/CB500XAR-Chile(NHB61).png"
             ],
             country: "Chile",
             flag: "/flags/Chile.png"
@@ -369,11 +369,11 @@ const ProductsPage = () => {
             year: "2024",
             modelCode: "CB500XAR",
             color: "R380 / NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
             colorOptions: [
-                "/models_images/NX/CB500XAR - Chile (R380).png",
-                "/models_images/NX/CB500XAR - Chile (NHB61).png",
-                "models_images/NX/CB500XAR - Europe (NH436).png"
+                "/models_images/NX/CB500XAR-Chile(R380).png",
+                "/models_images/NX/CB500XAR-Chile(NHB61).png",
+                "/models_images/NX/CB500XAR-Europe(NH436).png"
             ],
             country: "Europe",
             flag: "/flags/Europe.png"
@@ -386,11 +386,11 @@ const ProductsPage = () => {
             year: "2024",
             modelCode: "CB500XAR",
             color: "R380 / NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
             colorOptions: [
-                "/models_images/NX/CB500XAR - Chile (R380).png",
-                "/models_images/NX/CB500XAR - Chile (NHB61).png",
-                "models_images/NX/CB500XAR - Europe (NH436).png"
+                "/models_images/NX/CB500XAR-Chile(R380).png",
+                "/models_images/NX/CB500XAR-Chile(NHB61).png",
+                "/models_images/NX/CB500XAR-Europe(NH436).png"
             ],
             country: "Indonesia",
             flag: "/flags/Indonesia.png"
@@ -402,11 +402,11 @@ const ProductsPage = () => {
             year: "2024",
             modelCode: "CB500XAR",
             color: "NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
             colorOptions: [
-                "/models_images/NX/CB500XAR - Chile (R380).png",
-                "/models_images/NX/CB500XAR - Chile (NHB61).png",
-                "models_images/NX/CB500XAR - Europe (NH436).png"
+                "/models_images/NX/CB500XAR-Chile(R380).png",
+                "/models_images/NX/CB500XAR-Chile(NHB61).png",
+                "/models_images/NX/CB500XAR-Europe(NH436).png"
             ],
             country: "Korea",
             flag: "/flags/Korea.png"
@@ -418,11 +418,11 @@ const ProductsPage = () => {
             year: "2024",
             modelCode: "CB500XAR",
             color: "R380 / NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
             colorOptions: [
-                "/models_images/NX/CB500XAR - Chile (R380).png",
-                "/models_images/NX/CB500XAR - Chile (NHB61).png",
-                "models_images/NX/CB500XAR - Europe (NH436).png"
+                "/models_images/NX/CB500XAR-Chile(R380).png",
+                "/models_images/NX/CB500XAR-Chile(NHB61).png",
+                "/models_images/NX/CB500XAR-Europe(NH436).png"
             ],
             country: "Malaysia",
             flag: "/flags/Malaysia.png"
@@ -435,10 +435,10 @@ const ProductsPage = () => {
             year: "2024",
             modelCode: "CB500XAR",
             color: "NHB61 / NH436",
-            mainImage: "/models_images/NX/CB400XAR - Singapore (NHB53).png",
+            mainImage: "/models_images/NX/CB400XAR-Singapore(NHB53).png",
             colorOptions: [
-                "/models_images/NX/CB400XAR - Singapore (NHB53).png",
-                "/models_images/NX/CB400XAR - Singapore (NHA56).png"
+                "/models_images/NX/CB400XAR-Singapore(NHB53).png",
+                "/models_images/NX/CB400XAR-Singapore(NHA56).png"
             ],
             country: "Philippines",
             flag: "/flags/Philippines.png"
@@ -450,11 +450,11 @@ const ProductsPage = () => {
             year: "2024",
             modelCode: "CB500XAR",
             color: "R380 / NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
             colorOptions: [
-                "/models_images/NX/CB500XAR - Chile (R380).png",
-                "/models_images/NX/CB500XAR - Chile (NHB61).png",
-                "models_images/NX/CB500XAR - Europe (NH436).png"
+                "/models_images/NX/CB500XAR-Chile(R380).png",
+                "/models_images/NX/CB500XAR-Chile(NHB61).png",
+                "/models_images/NX/CB500XAR-Europe(NH436).png"
             ],
             country: "Australia",
             flag: "/flags/Australia.png"
@@ -466,11 +466,11 @@ const ProductsPage = () => {
             year: "2024",
             modelCode: "CB500XAR",
             color: "NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR - Chile (R380).png",
+            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
             colorOptions: [
-                "/models_images/NX/CB500XAR - Chile (R380).png",
-                "/models_images/NX/CB500XAR - Chile (NHB61).png",
-                "models_images/NX/CB500XAR - Europe (NH436).png"
+                "/models_images/NX/CB500XAR-Chile(R380).png",
+                "/models_images/NX/CB500XAR-Chile(NHB61).png",
+                "/models_images/NX/CB500XAR-Europe(NH436).png"
             ],
             country: "Vietnam",
             flag: "/flags/Vietnam.png"
