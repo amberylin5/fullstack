@@ -512,7 +512,7 @@ const AddProduct = () => {
         }
     };
 
-const confirmSubmit = async () => {
+    const confirmSubmit = async () => {
         setConfirmDialogOpen(false);
         // Frontend validation for required fields
         if (!title.trim()) {
@@ -1156,38 +1156,75 @@ const confirmSubmit = async () => {
                                     }}
                                 />
 
-                                {/* Render hotspots */}
-                                {productDestination.startsWith('Parts Category') && hotspots.map((hotspot) => (
-                                    <Box
-                                        key={hotspot.id}
-                                        sx={{
-                                            position: 'absolute',
-                                            left: `${hotspot.x}%`,
-                                            top: `${hotspot.y}%`,
-                                            transform: 'translate(-50%, -50%)',
-                                            width: 30,
-                                            height: 30,
-                                            borderRadius: '50%',
-                                            display: 'flex',
-                                            alignItems: 'center',
-                                            justifyContent: 'center',
-                                            cursor: 'move',
-                                            backgroundColor: hotspot.style.backgroundColor,
-                                            color: hotspot.style.color,
-                                            fontWeight: 'bold',
-                                            '&:hover': {
-                                                transform: 'translate(-50%, -50%) scale(1.2)'
-                                            }
-                                        }}
-                                        onClick={(e) => {
-                                            e.stopPropagation();
-                                            handleHotspotEdit(hotspot);
-                                        }}
-                                        onMouseDown={(e) => startDraggingHotspot(hotspot, e)}
-                                    >
-                                        {hotspot.number}
-                                    </Box>
-                                ))}
+                                {/* Render automated lines connecting hotspots to their text boxes */}
+                                {productDestination.startsWith('Parts Category') && hotspots.map((hotspot) => {
+                                    const textBox = textBoxes.find(tb => String(tb.hotspotNumber) === String(hotspot.number));
+                                    if (!textBox) return null;
+                                    const startX = hotspot.x;
+                                    const startY = hotspot.y;
+                                    const textBoxWidth = 280; // px
+                                    const textBoxHeight = 80; // px (estimate)
+                                    const centerX = textBox.x + (textBoxWidth / 2 / scaledWidth) * 100;
+                                    const centerY = textBox.y + (textBoxHeight / 2 / scaledHeight) * 100;
+                                    const midX = (startX + centerX) / 2;
+                                    const midY = (startY + centerY) / 2;
+
+                                    return (
+                                        <svg
+                                            key={`auto-line-${hotspot.id}-${textBox.id}`}
+                                            style={{
+                                                position: 'absolute',
+                                                top: 0,
+                                                left: 0,
+                                                width: '100%',
+                                                height: '100%',
+                                                pointerEvents: 'none',
+                                                zIndex: 0 // Send to back
+                                            }}
+                                        >
+                                            <line
+                                                x1={`${startX}%`}
+                                                y1={`${startY}%`}
+                                                x2={`${centerX}%`}
+                                                y2={`${centerY}%`}
+                                                stroke="#E21E27"
+                                                strokeWidth="2"
+                                            />
+                                            {/* Delete button at midpoint */}
+                                            <foreignObject
+                                                x={`${midX - 1}%`}
+                                                y={`${midY - 1}%`}
+                                                width="20"
+                                                height="20"
+                                                style={{ pointerEvents: 'all' }}
+                                            >
+                                                <Box
+                                                    sx={{
+                                                        width: 20,
+                                                        height: 20,
+                                                        backgroundColor: 'white',
+                                                        borderRadius: '50%',
+                                                        display: 'flex',
+                                                        alignItems: 'center',
+                                                        justifyContent: 'center',
+                                                        cursor: 'pointer',
+                                                        border: '1px solid #E21E27'
+                                                    }}
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setTextBoxes(textBoxes.map(tb =>
+                                                            tb.id === textBox.id
+                                                                ? { ...tb, hotspotNumber: '' }
+                                                                : tb
+                                                        ));
+                                                    }}
+                                                >
+                                                    <DeleteIcon sx={{ fontSize: 14, color: '#E21E27' }} />
+                                                </Box>
+                                            </foreignObject>
+                                        </svg>
+                                    );
+                                })}
 
                                 {/* Render lines */}
                                 {productDestination.startsWith('Parts Category') && lines.map((line) => (
@@ -1265,6 +1302,40 @@ const confirmSubmit = async () => {
                                         />
                                     </svg>
                                 )}
+
+
+                                {/* Render hotspots */}
+                                {productDestination.startsWith('Parts Category') && hotspots.map((hotspot) => (
+                                    <Box
+                                        key={hotspot.id}
+                                        sx={{
+                                            position: 'absolute',
+                                            left: `${hotspot.x}%`,
+                                            top: `${hotspot.y}%`,
+                                            transform: 'translate(-50%, -50%)',
+                                            width: 30,
+                                            height: 30,
+                                            borderRadius: '50%',
+                                            display: 'flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                            cursor: 'move',
+                                            backgroundColor: hotspot.style.backgroundColor,
+                                            color: hotspot.style.color,
+                                            fontWeight: 'bold',
+                                            '&:hover': {
+                                                transform: 'translate(-50%, -50%) scale(1.2)'
+                                            }
+                                        }}
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            handleHotspotEdit(hotspot);
+                                        }}
+                                        onMouseDown={(e) => startDraggingHotspot(hotspot, e)}
+                                    >
+                                        {hotspot.number}
+                                    </Box>
+                                ))}
 
                                 {/* Render text boxes */}
                                 {productDestination.startsWith('Parts Category') && textBoxes.map((textBox) => (
