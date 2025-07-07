@@ -208,6 +208,7 @@ const ProductsPage = () => {
 
     const [engineProducts, setEngineProducts] = useState([]);
     const [frameProducts, setFrameProducts] = useState([]);
+    const [selectedFramePart, setSelectedFramePart] = useState('');
 
     const fetchProductsByCategory = async (category) => {
         try {
@@ -924,67 +925,70 @@ const ProductsPage = () => {
                         {selectedPartsCategory === 'Frame' && (
                             <>
                                 {/* Fetched Products from DB - Frame */}
-{frameProducts.length > 0 && (
-    <Box sx={{ padding: '16px', borderBottom: '1px solid #ddd' }}>
-        <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>Available Products</Typography>
-        <Box sx={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            justifyContent: 'space-between',
-            gap: '16px'
-        }}>
-            {frameProducts.map((product) => (
-                <Box
-                    key={product.id}
-                    sx={{
-                        width: '30%',
-                        border: '1px solid #e0e0e0',
-                        borderRadius: '8px',
-                        overflow: 'hidden',
-                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-                        display: 'flex',
-                        flexDirection: 'column',
-                        cursor: 'pointer',
-                        backgroundColor: '#f9f9f9',
-                        transition: 'all 0.3s ease',
-                        mb: 2,
-                    }}
-                >
-                    <Box sx={{
-                        padding: '8px',
-                        display: 'flex',
-                        justifyContent: 'center',
-                        alignItems: 'center',
-                        height: '120px',
-                        backgroundColor: '#f9f9f9',
-                    }}>
-                        <img
-                            src={`http://localhost:3001/uploads/${product.image}`}
-                            alt={product.title}
-                            style={{
-                                maxWidth: '100%',
-                                maxHeight: '100%',
-                                objectFit: 'contain'
-                            }}
-                        />
-                    </Box>
-                    <Box sx={{
-                        borderTop: '1px solid #000000',
-                        padding: '12px',
-                        backgroundColor: '#f9f9f9'
-                    }}>
-                        <Typography variant="body2" sx={{
-                            textAlign: 'center',
-                            fontWeight: 500,
-                        }}>
-                            {product.title}
-                        </Typography>
-                    </Box>
-                </Box>
-            ))}
-        </Box>
-    </Box>
-)}
+                                {frameProducts.length > 0 && (
+                                    <Box sx={{ padding: '16px', borderBottom: '1px solid #ddd' }}>
+                                        <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>Available Products</Typography>
+                                        <Box sx={{
+                                            display: 'flex',
+                                            flexWrap: 'wrap',
+                                            justifyContent: 'space-between',
+                                            gap: '16px'
+                                        }}>
+                                            
+                                            {frameProducts.map((product) => (
+                                                <Box
+                                                    key={product.id}
+                                                    sx={{
+                                                        width: '30%',
+                                                        border: selectedPart === product.title ? '2px solid #E21E27' : '1px solid #e0e0e0',
+                                                        borderRadius: '8px',
+                                                        overflow: 'hidden',
+                                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                                        display: 'flex',
+                                                        flexDirection: 'column',
+                                                        cursor: 'pointer',
+                                                        backgroundColor: selectedPart === product.title ? '#FFEBEE' : '#fbfbfb',
+                                                        transition: 'all 0.3s ease',
+                                                        mb: 2,
+                                                    }}
+                                                    onClick={() => handlePartSelection(product.title)}
+                                                >
+                                                    <Box sx={{
+                                                        padding: '8px',
+                                                        display: 'flex',
+                                                        justifyContent: 'center',
+                                                        alignItems: 'center',
+                                                        height: '120px',
+                                                        backgroundColor: selectedPart === product.title ? '#FFEBEE' : '#fbfbfb',
+                                                    }}>
+                                                        <img
+                                                            src={`http://localhost:3001/uploads/${product.image}`}
+                                                            alt={product.title}
+                                                            style={{
+                                                                maxWidth: '100%',
+                                                                maxHeight: '100%',
+                                                                objectFit: 'contain'
+                                                            }}
+                                                        />
+                                                    </Box>
+                                                    <Box sx={{
+                                                        borderTop: '1px solid #000000',
+                                                        padding: '12px',
+                                                        backgroundColor: selectedPart === product.title ? '#FFEBEE' : '#f9f9f9'
+                                                    }}>
+                                                        <Typography variant="body2" sx={{
+                                                            textAlign: 'center',
+                                                            fontWeight: '500',
+                                                            color: selectedPart === product.title ? '#E21E27' : 'inherit',
+                                                        }}>
+                                                            {product.title}
+                                                        </Typography>
+                                                    </Box>
+                                                </Box>
+                                            ))}
+                                        </Box>
+                                    </Box>
+                                )}
 
                                 {/* Hardcoded frame parts below */}
                                 <Box sx={{
