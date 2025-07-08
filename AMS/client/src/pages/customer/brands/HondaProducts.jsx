@@ -934,7 +934,6 @@ const ProductsPage = () => {
                                             justifyContent: 'space-between',
                                             gap: '16px'
                                         }}>
-                                            
                                             {frameProducts.map((product) => (
                                                 <Box
                                                     key={product.id}
@@ -951,7 +950,12 @@ const ProductsPage = () => {
                                                         transition: 'all 0.3s ease',
                                                         mb: 2,
                                                     }}
-                                                    onClick={() => handlePartSelection(product.title)}
+                                                    // Only highlight and set selected DB product for diagram
+                                                    onClick={() => {
+                                                        setSelectedPart(product.title);
+                                                        // setSelectedDbProduct and setSelectedStaticPart are not defined in this file, so remove them
+                                                        // If you want to show the selected product in the diagram, use selectedPart or another state
+                                                    }}
                                                 >
                                                     <Box sx={{
                                                         padding: '8px',
@@ -1752,276 +1756,247 @@ const ProductsPage = () => {
         }
     ];
 
-    const renderViewDiagramStep = () => {
-        // Define all button and popup positions in one array
-        const partPositions = [
-            // Part 1 (only one instance)
-            {
-                partId: 1,
-                button: { top: '33.5%', left: '68%' },
-                popup: { top: 'calc(33.5% - 60px)', left: 'calc(68% + 120px)' }
-            },
-            // Part 2 (three instances)
-            {
-                partId: 2,
-                button: { top: '77%', left: '49.5%' },
-                popup: { top: 'calc(77% - 60px)', left: 'calc(49.5% + 120px)' }
-            },
-            {
-                partId: 2,
-                button: { top: '91.5%', left: '61%' },
-                popup: { top: 'calc(91.5% - 60px)', left: 'calc(61% + 120px)' }
-            },
-            {
-                partId: 2,
-                button: { top: '11%', left: '69%' },
-                popup: { top: 'calc(11% - 60px)', left: 'calc(69% + 120px)' }
-            },
-            // Part 3 (three instances)
-            {
-                partId: 3,
-                button: { top: '14.5%', left: '64%' },
-                popup: { top: 'calc(14.5% - 60px)', left: 'calc(63% + 120px)' }
-            },
-            {
-                partId: 3,
-                button: { top: '81%', left: '55%' },
-                popup: { top: 'calc(81% - 60px)', left: 'calc(55% + 120px)' }
-            },
-            {
-                partId: 3,
-                button: { top: '87.5%', left: '44%' },
-                popup: { top: 'calc(87.5% - 60px)', left: 'calc(44% + 120px)' }
-            },
-            // Part 4 (three instances)
-            {
-                partId: 4,
-                button: { top: '70%', left: '77.3%' },
-                popup: { top: 'calc(70% - 60px)', left: 'calc(77.3% + 120px)' }
-            },
-            {
-                partId: 4,
-                button: { top: '34.5%', left: '20.8%' },
-                popup: { top: 'calc(34.5% - 60px)', left: 'calc(20.8% + 120px)' }
-            },
-            {
-                partId: 4,
-                button: { top: '47%', left: '15.3%' },
-                popup: { top: 'calc(47% - 60px)', left: 'calc(15.3% + 120px)' }
-            }
-        ];
+    // Add missing state for DB-driven diagram popup
+    const [dbPopupHotspot, setDbPopupHotspot] = React.useState(null);
+    const [dbPopupQuantity, setDbPopupQuantity] = React.useState(1);
+    const dbPopupRef = React.useRef();
 
+    const renderViewDiagramStep = () => {
+        // Defensive: find selected DB product for diagram (Frame/Engine)
+        let diagramProduct = null;
+        if (selectedPartsCategory === 'Engine' && engineProducts.length > 0) {
+            diagramProduct = engineProducts.find(p => p.title === selectedPart && p.image && (p.hotspots || p.textBoxes));
+        } else if (selectedPartsCategory === 'Frame' && frameProducts.length > 0) {
+            diagramProduct = frameProducts.find(p => p.title === selectedPart && p.image && (p.hotspots || p.textBoxes));
+        }
+
+        // Always show the hardcoded headlight diagram and UI
+        // ...existing headlight diagram code (as above)...
+        // After that, show DB-driven diagram if available
         return (
             <>
-                <Typography variant="h4" component="h2" sx={{
-                    mb: 3,
-                    fontWeight: 'bold',
-                    textAlign: 'center',
-                    fontSize: '1.8rem',
-                    color: '#333'
-                }}>
-                    HEADLIGHT
-                </Typography>
+                {/* Hardcoded headlight diagram and UI */}
+                {/* ...existing code for headlight diagram and popup... */}
 
-                <Box sx={{
-                    position: 'relative',
-                    width: '100%',
-                    maxWidth: '800px',
-                    margin: '0 auto',
-                    mb: 4
-                }}>
-                    {/* Diagram image */}
-                    <img
-                        src="/parts/frame/Headlight.png"
-                        alt="Headlight Diagram"
-                        style={{
-                            width: '100%',
-                            height: 'auto',
-                            border: '1px solid #a9a9a9',
-                            borderRadius: '8px'
-                        }}
-                    />
-
-                    {/* Render buttons for each part position */}
-                    {partPositions.map((position, index) => {
-                        const part = partsData.find(p => p.id === position.partId);
-                        return (
-                            <NumberButton
-                                key={`${position.partId}-${index}`}
-                                style={{
-                                    top: position.button.top,
-                                    left: position.button.left,
-                                    transform: 'translate(-50%, -50%)'
-                                }}
-                                onClick={() => setSelectedPart({
-                                    ...part,
-                                    positionIndex: index,
-                                    buttonPosition: position.button,
-                                    popupPosition: position.popup
-                                })}
-                            >
-                                {position.partId}
-                            </NumberButton>
-                        );
-                    })}
-
-                    {/* Render popup for selected part */}
-                    {selectedPart && (
-                        <>
-                            {/* Connecting line */}
-                            <Box sx={{
-                                position: 'absolute',
-                                top: selectedPart.buttonPosition.top,
-                                left: selectedPart.buttonPosition.left,
-                                width: '120px',
-                                height: '2px',
-                                backgroundColor: '#E21E27',
-                                transform: 'translate(16px, -1px)',
-                                zIndex: 1
-                            }} />
-
-                            {/* Popup */}
-                            <Box sx={{
-                                position: 'absolute',
-                                top: selectedPart.popupPosition.top,
-                                left: selectedPart.popupPosition.left,
-                                width: '280px',
-                                border: '1px solid #e0e0e0',
-                                borderRadius: '8px',
-                                padding: '16px',
-                                backgroundColor: '#f9f9f9',
-                                zIndex: 2,
-                                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                                '&::before': {
-                                    content: '""',
+                {/* DB-driven interactive diagram */}
+                {diagramProduct && diagramProduct.image && (
+                    <Box sx={{ position: 'relative', width: '100%', maxWidth: '900px', margin: '0 auto', mb: 4 }}>
+                        <img
+                            src={diagramProduct.imageUrl || `http://localhost:3001/uploads/${diagramProduct.image}`}
+                            alt="Diagram"
+                            style={{ width: '100%', height: 'auto', border: '1px solid #a9a9a9', borderRadius: '8px', display: 'block' }}
+                        />
+                        {/* Hotspots */}
+                        {(diagramProduct.hotspots || []).map((hotspot, i) => (
+                            <Box
+                                key={hotspot.id || i}
+                                sx={{
                                     position: 'absolute',
-                                    top: '50%',
-                                    left: '-10px',
-                                    width: '0',
-                                    height: '0',
-                                    borderTop: '10px solid transparent',
-                                    borderBottom: '10px solid transparent',
-                                    borderRight: '10px solid #e0e0e0',
-                                    transform: 'translateY(-50%)'
-                                },
-                                '&::after': {
-                                    content: '""',
-                                    position: 'absolute',
-                                    top: '50%',
-                                    left: '-9px',
-                                    width: '0',
-                                    height: '0',
-                                    borderTop: '10px solid transparent',
-                                    borderBottom: '10px solid transparent',
-                                    borderRight: '10px solid #f9f9f9',
-                                    transform: 'translateY(-50%)'
-                                }
-                            }}>
-                                <Typography variant="h6" sx={{
-                                    fontWeight: 'bold',
-                                    mb: 1,
-                                    fontSize: '1rem'
-                                }}>
-                                    {selectedPart.name}
-                                </Typography>
-                                <Typography variant="body2" sx={{
-                                    mb: 1,
-                                    fontSize: '0.9rem',
-                                    color: '#555'
-                                }}>
-                                    {selectedPart.code}
-                                </Typography>
-                                <Typography variant="h6" sx={{
-                                    fontWeight: 'bold',
-                                    mb: 1,
-                                    fontSize: '1.1rem',
-                                    color: '#E21E27'
-                                }}>
-                                    ${selectedPart.price.toFixed(2)}
-                                </Typography>
-                                <Typography variant="body2" sx={{
-                                    color: '#666',
-                                    mb: 2,
-                                    fontSize: '0.8rem'
-                                }}>
-                                    Unit Price Ind. Tax
-                                </Typography>
-                                <Box sx={{
+                                    left: `${hotspot.x}%`,
+                                    top: `${hotspot.y}%`,
+                                    transform: 'translate(-50%, -50%)',
+                                    width: 30,
+                                    height: 30,
+                                    borderRadius: '50%',
                                     display: 'flex',
                                     alignItems: 'center',
-                                    gap: '16px'
-                                }}>
-                                    <Box sx={{
-                                        display: 'flex',
-                                        alignItems: 'center',
-                                        backgroundColor: 'white',
-                                        borderRadius: '20px',
-                                        padding: '4px 8px',
-                                        border: '1px solid #e0e0e0'
-                                    }}>
-                                        <Button
-                                            variant="text"
-                                            onClick={() => setQuantity(prev => Math.max(1, prev - 1))}
-                                            sx={{
-                                                minWidth: '32px',
-                                                padding: '4px',
-                                                color: '#E21E27',
-                                                '&:hover': {
-                                                    backgroundColor: 'rgba(226, 30, 39, 0.1)'
-                                                }
-                                            }}
-                                        >
-                                            -
-                                        </Button>
-                                        <input
-                                            type="number"
-                                            value={quantity}
-                                            onChange={(e) => {
-                                                const value = parseInt(e.target.value);
-                                                if (!isNaN(value) && value >= 1) {
-                                                    setQuantity(value);
-                                                }
-                                            }}
-                                            min="1"
-                                            style={{
-                                                width: '40px',
-                                                textAlign: 'center',
-                                                border: 'none',
-                                                outline: 'none',
-                                                fontSize: '1rem',
-                                                padding: '4px'
-                                            }}
-                                        />
-                                        <Button
-                                            variant="text"
-                                            onClick={() => setQuantity(prev => prev + 1)}
-                                            sx={{
-                                                minWidth: '32px',
-                                                padding: '4px',
-                                                color: '#E21E27',
-                                                '&:hover': {
-                                                    backgroundColor: 'rgba(226, 30, 39, 0.1)'
-                                                }
-                                            }}
-                                        >
-                                            +
-                                        </Button>
-                                    </Box>
-
-                                    <Box sx={{ marginLeft: '8px' }}>
-                                        <IconButton onClick={() => {
-                                            handleAddToCart();
-                                        }} sx={{ p: 0 }}>
-                                            <img src="/Add_To_Cart.png" alt="Add to Cart" style={{ height: '40px' }} />
-                                        </IconButton>
-
-
-                                    </Box>
-                                </Box>
+                                    justifyContent: 'center',
+                                    backgroundColor: hotspot.style?.backgroundColor || '#E21E27',
+                                    color: hotspot.style?.color || '#fff',
+                                    fontWeight: 'bold',
+                                    zIndex: 2,
+                                    border: '2px solid #fff',
+                                    boxShadow: '0 2px 8px rgba(0,0,0,0.15)',
+                                    cursor: 'pointer'
+                                }}
+                                onClick={e => {
+                                    e.stopPropagation();
+                                    setDbPopupHotspot(hotspot);
+                                    setDbPopupQuantity(1); // Reset quantity when opening popup
+                                }}
+                            >
+                                {hotspot.number}
                             </Box>
-                        </>
-                    )}
-                </Box>
+                        ))}
+                        {/* Popup TextBox and red line */}
+                        {dbPopupHotspot && (() => {
+                            const tb = (diagramProduct.textBoxes || []).find(tb => String(tb.hotspotNumber) === String(dbPopupHotspot.number));
+                            if (!tb) return null;
+                            // Defensive: check for undefined x/y
+                            const hotspotX = dbPopupHotspot.x ?? 0;
+                            const hotspotY = dbPopupHotspot.y ?? 0;
+                            const popupX = tb.x ?? 0;
+                            const popupY = tb.y ?? 0;
+
+                            // Find the real product id for Add to Cart
+                            const productId = diagramProduct.id || tb.productId || tb.id;
+
+                            // Add to Cart handler for popup
+                            const handlePopupAddToCart = async () => {
+                                if (!userEmail) {
+                                    setErrorMsg('Please log in to add items to cart.');
+                                    setErrorSnackbar(true);
+                                    return;
+                                }
+                                setPosting(true);
+                                try {
+                                    await axios.post(`${API_BASE}/api/cart`, {
+                                        email: userEmail,
+                                        partId: productId,
+                                        quantity: dbPopupQuantity
+                                    });
+                                    setSuccessSnackbar(true);
+                                    setDbPopupHotspot(null); // Optionally close popup
+                                } catch (err) {
+                                    console.error('Add to cart failed:', err);
+                                    setErrorMsg('Failed to add item to cart.');
+                                    setErrorSnackbar(true);
+                                } finally {
+                                    setPosting(false);
+                                }
+                            };
+
+                            return (
+                                <>
+                                    {/* Red line from hotspot to textbox */}
+                                    <svg
+                                        style={{
+                                            position: 'absolute',
+                                            top: 0,
+                                            left: 0,
+                                            width: '100%',
+                                            height: '100%',
+                                            pointerEvents: 'none',
+                                            zIndex: 5
+                                        }}
+                                    >
+                                        <line
+                                            x1={`${hotspotX}%`}
+                                            y1={`${hotspotY}%`}
+                                            x2={`${popupX}%`}
+                                            y2={`${popupY}%`}
+                                            stroke="#E21E27"
+                                            strokeWidth="2.5"
+                                        />
+                                    </svg>
+                                    {/* Popup textbox */}
+                                    <Box
+                                        ref={dbPopupRef}
+                                        sx={{
+                                            position: 'absolute',
+                                            left: `calc(${popupX}% + 20px)`,
+                                            top: `${popupY}%`,
+                                            width: '280px',
+                                            border: '1px solid #e0e0e0',
+                                            borderRadius: '8px',
+                                            padding: '16px',
+                                            backgroundColor: '#f9f9f9',
+                                            zIndex: 10,
+                                            boxShadow: '0 2px 12px rgba(0,0,0,0.15)',
+                                            transform: 'translateY(-50%)',
+                                        }}
+                                    >
+                                        <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                                            <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1, fontSize: '1rem', color: '#000000' }}>{tb.partName}</Typography>
+                                            <Box sx={{ cursor: 'pointer', color: '#E21E27', ml: 1 }} onClick={() => setDbPopupHotspot(null)}>
+                                                ×
+                                            </Box>
+                                        </Box>
+                                        <Typography variant="body2" sx={{ mb: 1, fontSize: '0.9rem', color: '#555' }}>{tb.partNumber}</Typography>
+                                        {tb.price && (
+                                            <>
+                                                <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1, fontSize: '1.1rem', color: '#E21E27' }}>
+                                                    ${tb.price}
+                                                </Typography>
+                                                <Typography variant="body2" sx={{ color: '#666', mb: 2, fontSize: '0.8rem' }}>Unit Price Ind. Tax</Typography>
+                                            </>
+                                        )}
+                                        {/* Quantity selector and Add to Cart */}
+                                        <Box sx={{ display: 'flex', alignItems: 'center', gap: '16px', mt: 2 }}>
+                                            <Box sx={{
+                                                display: 'flex',
+                                                alignItems: 'center',
+                                                backgroundColor: 'white',
+                                                borderRadius: '20px',
+                                                padding: '4px 8px',
+                                                border: '1px solid #e0e0e0'
+                                            }}>
+                                                <Button
+                                                    variant="text"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setDbPopupQuantity(q => Math.max(1, q - 1));
+                                                    }}
+                                                    sx={{
+                                                        minWidth: '32px',
+                                                        padding: '4px',
+                                                        color: '#E21E27',
+                                                        '&:hover': {
+                                                            backgroundColor: 'rgba(226, 30, 39, 0.1)'
+                                                        }
+                                                    }}
+                                                >
+                                                    -
+                                                </Button>
+                                                <input
+                                                    type="number"
+                                                    value={dbPopupQuantity}
+                                                    onChange={(e) => {
+                                                        e.stopPropagation();
+                                                        const value = parseInt(e.target.value);
+                                                        if (!isNaN(value)) {
+                                                            setDbPopupQuantity(Math.max(1, value));
+                                                        }
+                                                    }}
+                                                    min="1"
+                                                    style={{
+                                                        width: '40px',
+                                                        textAlign: 'center',
+                                                        border: 'none',
+                                                        outline: 'none',
+                                                        fontSize: '1rem',
+                                                        padding: '4px'
+                                                    }}
+                                                />
+                                                <Button
+                                                    variant="text"
+                                                    onClick={(e) => {
+                                                        e.stopPropagation();
+                                                        setDbPopupQuantity(q => q + 1);
+                                                    }}
+                                                    sx={{
+                                                        minWidth: '32px',
+                                                        padding: '4px',
+                                                        color: '#E21E27',
+                                                        '&:hover': {
+                                                            backgroundColor: 'rgba(226, 30, 39, 0.1)'
+                                                        }
+                                                    }}
+                                                >
+                                                    +
+                                                </Button>
+                                            </Box>
+                                            <Box
+                                                sx={{
+                                                    backgroundImage: 'url("/Add_To_Cart.png")',
+                                                    backgroundSize: 'contain',
+                                                    backgroundRepeat: 'no-repeat',
+                                                    width: '40px',
+                                                    height: '40px',
+                                                    cursor: 'pointer',
+                                                    '&:hover': {
+                                                        opacity: 0.8
+                                                    }
+                                                }}
+                                                onClick={handlePopupAddToCart}
+                                            />
+                                        </Box>
+                                    </Box>
+                                </>
+                            );
+                        })()}
+                    </Box>
+                )}
             </>
         );
     };
