@@ -12,7 +12,7 @@ import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 
 // Drag and drop area component with preview
-function DragAndDropArea({ onFileDrop, imagePreview }) {
+function DragAndDropArea({ onFileDrop, imagePreview, onCancel }) {
     const [dragActive, setDragActive] = useState(false);
     const fileInputRef = React.useRef();
 
@@ -90,11 +90,33 @@ function DragAndDropArea({ onFileDrop, imagePreview }) {
                         <img
                             src={imagePreview}
                             alt="Preview"
-                            style={{ maxWidth: 180, maxHeight: 120, objectFit: 'contain', borderRadius: 6, border: '1px solid #ddd' }}
+                            style={{
+                                maxWidth: 400,
+                                maxHeight: 300,
+                                objectFit: 'contain',
+                                borderRadius: 6,
+                                border: '1px solid #ddd'
+                            }}
                         />
                         <Typography variant="caption" sx={{ mt: 1, color: '#888' }}>
                             Preview
                         </Typography>
+                        {/* Cancel button to revert image */}
+                        <Button
+                            variant="outlined"
+                            color="error"
+                            size="small"
+                            sx={{ mt: 1 }}
+                            onClick={(e) => {
+                                e.stopPropagation();
+                                if (typeof window !== "undefined" && imagePreview && imagePreview.startsWith("blob:")) {
+                                    URL.revokeObjectURL(imagePreview);
+                                }
+                                if (typeof onCancel === "function") onCancel();
+                            }}
+                        >
+                            Cancel Upload
+                        </Button>
                     </Box>
                 )}
             </label>
@@ -144,6 +166,11 @@ const EditProduct = () => {
     const [uploadedImageUrl, setUploadedImageUrl] = useState(null); // Track uploaded image URL for preview
     const imagePreviewUrlRef = React.useRef(null); // For revoking object URLs
 
+    // Search image states
+    const [searchImageFile, setSearchImageFile] = useState(null);
+    const [searchImagePreview, setSearchImagePreview] = useState(null);
+    const searchImagePreviewUrlRef = React.useRef(null);
+
     // Handle file drop for edit dialog (shows preview)
     const handleEditImageDrop = async (file) => {
         setImageFile(file);
@@ -185,8 +212,16 @@ const EditProduct = () => {
         }
     };
 
-    // Handle file drop for top search area (demo only)
-    const handleFileDrop = (file) => {
+    // Handler for drag/drop area under search bar
+    const handleSearchImageDrop = (file) => {
+        setSearchImageFile(file);
+        // Revoke previous object URL if any
+        if (searchImagePreviewUrlRef.current) {
+            URL.revokeObjectURL(searchImagePreviewUrlRef.current);
+        }
+        const localUrl = URL.createObjectURL(file);
+        setSearchImagePreview(localUrl);
+        searchImagePreviewUrlRef.current = localUrl;
         setSnackbarMessage(`Image "${file.name}" uploaded (demo only)`);
         setSnackbarSeverity('info');
         setSnackbarOpen(true);
@@ -212,6 +247,16 @@ const EditProduct = () => {
             }
         };
     }, [editDialogOpen, selectedProduct]);
+
+    // Clean up object URL when component unmounts
+    useEffect(() => {
+        return () => {
+            if (searchImagePreviewUrlRef.current) {
+                URL.revokeObjectURL(searchImagePreviewUrlRef.current);
+                searchImagePreviewUrlRef.current = null;
+            }
+        };
+    }, []);
 
     const fetchProducts = async () => {
         try {
@@ -342,7 +387,14 @@ const EditProduct = () => {
             />
 
             {/* Drag and Drop Area below search bar */}
-            {/* <DragAndDropArea onFileDrop={handleFileDrop} /> */}
+            <DragAndDropArea
+                onFileDrop={handleSearchImageDrop}
+                imagePreview={searchImagePreview}
+                onCancel={() => {
+                    setSearchImageFile(null);
+                    setSearchImagePreview(null);
+                }}
+            />
 
             {loading ? (
                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
@@ -413,7 +465,15 @@ const EditProduct = () => {
                 <DialogTitle>Edit Product</DialogTitle>
                 <DialogContent>
                     {/* Drag and Drop Area inside dialog with preview (always shows preview) */}
-                    <DragAndDropArea onFileDrop={handleEditImageDrop} imagePreview={imagePreview} />
+                    <DragAndDropArea
+                        onFileDrop={handleEditImageDrop}
+                        imagePreview={imagePreview}
+                        onCancel={() => {
+                            setImageFile(null);
+                            setUploadedImageUrl(null);
+                            setImagePreview(selectedProduct?.imageUrl || null);
+                        }}
+                    />
                     <TextField
                         fullWidth
                         label="Title"
@@ -562,6 +622,7 @@ const EditProduct = () => {
                             <MenuItem value="Year">Year</MenuItem>
                             <MenuItem value="Model">Model</MenuItem>
                             <MenuItem value="Country">Country</MenuItem>
+                            <MenuItem value="Brands We Carry">Brands We Carry</MenuItem>
                         </Select>
                     </FormControl>
                     <TextField

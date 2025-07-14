@@ -976,7 +976,7 @@ const AddProduct = () => {
                                         ) : (
                                             <>
                                                 <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-                                                    <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
+                                                    <CloudUploadIcon sx={{ fontSize: 60, color: '#225095', mb: 1 }} />
                                                 </Box>
                                                 <Typography variant="body1" gutterBottom>
                                                     Drag and drop an image here or
@@ -1041,7 +1041,7 @@ const AddProduct = () => {
                                 </Typography>
                             ) : (
                                 <>
-                                    <CloudUploadIcon sx={{ fontSize: 60, color: 'action.active', mb: 1 }} />
+                                    <CloudUploadIcon sx={{ fontSize: 60, color: '#225095', mb: 1 }} />
                                     <Typography variant="body1" gutterBottom>
                                         Drag and drop an image here or
                                     </Typography>
