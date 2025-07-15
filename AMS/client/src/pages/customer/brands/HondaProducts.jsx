@@ -793,31 +793,68 @@ const ProductsPage = () => {
                                 {engineProducts.length > 0 && (
                                     <Box sx={{ padding: '16px', borderBottom: '1px solid #ddd' }}>
                                         <Typography variant="subtitle2" sx={{ mb: 1, fontWeight: 'bold' }}>Available Products</Typography>
-                                        <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 2 }}>
+                                        <Box sx={{
+                                            display: 'flex',
+                                            flexWrap: 'wrap',
+                                            justifyContent: 'space-between',
+                                            gap: '16px'
+                                        }}>
                                             {engineProducts.map((product) => (
                                                 <Box
                                                     key={product.id}
                                                     sx={{
-                                                        border: '1px solid #ccc',
+                                                        width: '30%',
+                                                        border: selectedPart === product.title ? '2px solid #E21E27' : '1px solid #e0e0e0',
                                                         borderRadius: '8px',
-                                                        padding: '12px',
-                                                        width: '200px',
-                                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)'
+                                                        overflow: 'hidden',
+                                                        boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
+                                                        display: 'flex',
+                                                        flexDirection: 'column',
+                                                        cursor: 'pointer',
+                                                        backgroundColor: selectedPart === product.title ? '#FFEBEE' : '#fbfbfb',
+                                                        transition: 'all 0.3s ease',
+                                                        mb: 2,
+                                                    }}
+                                                    onClick={() => {
+                                                        setSelectedPart(product.title);
                                                     }}
                                                 >
-                                                    <img
-                                                        src={`http://localhost:3001/uploads/${product.image}`}
-                                                        alt={product.title}
-                                                        style={{ width: '100%', height: 'auto', objectFit: 'contain' }}
-                                                    />
-                                                    <Typography sx={{ fontWeight: 'bold', mt: 1 }}>{product.title}</Typography>
-                                                    <Typography>${product.price?.toFixed(2)}</Typography>
+                                                    <Box sx={{
+                                                        padding: '8px',
+                                                        display: 'flex',
+                                                        justifyContent: 'center',
+                                                        alignItems: 'center',
+                                                        height: '120px',
+                                                        backgroundColor: selectedPart === product.title ? '#FFEBEE' : '#fbfbfb',
+                                                    }}>
+                                                        <img
+                                                            src={`http://localhost:3001/uploads/${product.image}`}
+                                                            alt={product.title}
+                                                            style={{
+                                                                maxWidth: '100%',
+                                                                maxHeight: '100%',
+                                                                objectFit: 'contain'
+                                                            }}
+                                                        />
+                                                    </Box>
+                                                    <Box sx={{
+                                                        borderTop: '1px solid #000000',
+                                                        padding: '12px',
+                                                        backgroundColor: selectedPart === product.title ? '#FFEBEE' : '#f9f9f9'
+                                                    }}>
+                                                        <Typography variant="body2" sx={{
+                                                            textAlign: 'center',
+                                                            fontWeight: '500',
+                                                            color: selectedPart === product.title ? '#E21E27' : 'inherit',
+                                                        }}>
+                                                            {product.title}
+                                                        </Typography>
+                                                    </Box>
                                                 </Box>
                                             ))}
                                         </Box>
                                     </Box>
                                 )}
-
 
                                 {/* Static Engine Parts Grid */}
                                 <Box sx={{
