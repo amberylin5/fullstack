@@ -35,15 +35,16 @@ router.get('/:email', async (req, res) => {
     const items = await db.CartItem.findAll({
       where: { email },
       include: [{
-        model: db.Product,
-        as: 'part',
-        attributes: ['id', 'title', 'description', 'price']
+        model: db.Part,
+        as: 'part',  // This is required because the association uses an alias
+        attributes: ['id', 'partName', 'partNumber', 'price']
       }]
     });
 
     res.json(items);
   } catch (err) {
     console.error('Error fetching cart:', err);
+    console.error('Available models:', Object.keys(db));
     res.status(500).json({ error: 'Failed to fetch cart items' });
   }
 });

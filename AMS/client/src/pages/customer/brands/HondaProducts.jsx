@@ -1880,7 +1880,8 @@ const ProductsPage = () => {
                                     await axios.post(`${API_BASE}/api/cart`, {
                                         email: userEmail,
                                         partId: productId,
-                                        quantity: dbPopupQuantity
+                                        quantity: dbPopupQuantity,
+                                        subPartPrice: tb.price
                                     });
                                     setSuccessSnackbar(true);
                                     setDbPopupHotspot(null); // Optionally close popup

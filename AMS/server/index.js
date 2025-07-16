@@ -9,7 +9,7 @@ const app = express();
 
 const { WebsiteContent } = require('./models');
 
-// Middlewar
+// Middleware
 app.use(cors());
 app.use(express.json());
 
@@ -23,6 +23,9 @@ app.use((req, res, next) => {
 });
 
 // Mount routes
+const partsRouter = require('./routes/Part');
+app.use('/api/parts', partsRouter);
+
 const productRouter = require('./routes/Product');
 app.use('/api/products', productRouter);
 
@@ -42,42 +45,6 @@ app.use('/api/cart', require('./routes/cart'));
 // Dashboard routes
 const dashboardRouter = require('./routes/dashboard');
 app.use('/api/dashboard', dashboardRouter);
-
-async function initializeDefaultProducts() {
-  const defaults = [
-    {
-      title: 'HEADLIGHT ASSY',
-      description: '',
-      price: 241.60,
-    },
-    {
-      title: 'COLLAR',
-      description: '',
-      price: 162.00,
-    },
-    // add more products if you want
-  ];
-
-  for (const entry of defaults) {
-    try {
-      const [product, created] = await db.Product.findOrCreate({
-        where: { title: entry.title },
-        defaults: {
-          description: entry.description,
-          price: entry.price
-        }
-      });
-
-      if (created) {
-        console.log(`✅ Product "${entry.title}" inserted.`);
-      } else {
-        console.log(`ℹ️ Product "${entry.title}" already exists.`);
-      }
-    } catch (err) {
-      console.error(`❌ Error inserting product "${entry.title}":`, err);
-    }
-  }
-}
 
 // website-content
 const websiteContentRouter = require('./routes/website-content');
@@ -102,12 +69,12 @@ async function initializeDefaultContent() {
       subtitle: '',
       description: '',
       featuredText: '',
-      aboutText: 'At Auto Machinery Singapore, we believe in keeping vehicles running at their best with reliable, high-performance parts. Our commitment to quality, affordability, and customer service has made us a trusted name in Singapore’s automotive parts industry.',
-      missionText: 'Our mission is to be Singapore’s go-to source for reliable, competitively priced automotive parts. Whether you are performing routine maintenance or a complete overhaul, we are committed to delivering the right parts at the right time without compromising on quality.',
+      aboutText: 'At Auto Machinery Singapore, we believe in keeping vehicles running at their best with reliable, high-performance parts. Our commitment to quality, affordability, and customer service has made us a trusted name in Singapores automotive parts industry.',
+      missionText: 'Our mission is to be Singapores go-to source for reliable, competitively priced automotive parts. Whether you are performing routine maintenance or a complete overhaul, we are committed to delivering the right parts at the right time without compromising on quality.',
       contact:'',
     },
     {
-    page: 'contact',
+      page: 'contact',
       title: '',
       subtitle: '',
       description: '',
@@ -139,15 +106,12 @@ app.use((req, res) => {
     res.status(404).json({ error: 'Route not found' });
 });
 
-
-
 // Start server after DB is ready
 const port = process.env.APP_PORT || 3001;
 db.sequelize.sync({ alter: true })
   .then(() => {
       console.log('Database synced!');
       initializeDefaultContent();
-      initializeDefaultProducts();
       app.listen(port, () => {
           console.log(`Server running on http://localhost:${port}`);
       });

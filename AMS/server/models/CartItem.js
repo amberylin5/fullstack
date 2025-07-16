@@ -18,7 +18,7 @@ module.exports = (sequelize, DataTypes) => {
     name: {
       type: DataTypes.VIRTUAL,
       get() {
-        return this.part ? this.part.title : null;
+        return this.part ? this.part.partName : null;
       }
     },
     discount: {
@@ -32,17 +32,19 @@ module.exports = (sequelize, DataTypes) => {
   });
 
   CartItem.associate = (models) => {
-    CartItem.belongsTo(models.Product, {
-      foreignKey: 'partId',
-      as: 'part'
+    // Association with Part
+    CartItem.belongsTo(models.Part, { 
+      foreignKey: 'partId', 
+      as: 'part' 
     });
+
+    // Association with Account
     CartItem.belongsTo(models.Account, {
       foreignKey: 'email',
       targetKey: 'email',
       as: 'user'
     });
   };
-
 
   return CartItem;
 };

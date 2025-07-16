@@ -37,12 +37,11 @@ module.exports = (sequelize, DataTypes) => {
     });
 
     Product.associate = (models) => {
-        Product.hasMany(models.CartItem, {
-            foreignKey: 'partId',
-            as: 'cartItems'
-        });
+    Product.hasMany(models.Part, {
+        foreignKey: 'productId',
+        as: 'parts'
+    });
     };
-
 
     return Product;
 };

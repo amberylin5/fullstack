@@ -226,7 +226,9 @@ const Cart = () => {
             cartItems.map((item, index) => (
               <Box key={index} sx={{ display: 'flex', p: 2, alignItems: 'center', borderBottom: '1px solid #ddd' }}>
                 <Box sx={{ flex: 3, display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-                  <Typography>{item.part?.title || 'Part Name'}</Typography>
+                  <Typography>
+                    {item.part?.partName || 'Part Name'}
+                  </Typography>
                   <Button
                     size="small"
                     sx={{ minWidth: 0, padding: 0, ml: 1, color: 'red', pr: 8 }}
@@ -235,9 +237,15 @@ const Cart = () => {
                     <DeleteIcon fontSize="small" />
                   </Button>
                 </Box>
-                <Typography sx={{ flex: 1 }}>${item.part?.price?.toFixed(2) || '0.00'}</Typography>
+
+                <Typography sx={{ flex: 1 }}>
+                  {item.part?.price !== undefined
+                    ? `$${Number(item.part.price).toFixed(2)}`
+                    : '0.00'}
+                </Typography>
 
                 <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+                  {/* ...quantity controls unchanged... */}
                   <Button
                     variant="outlined"
                     size="small"
@@ -253,10 +261,9 @@ const Cart = () => {
                           quantity: newQuantity
                         };
 
-                        // If discount was applied, recalculate it for new quantity
                         if (hasDiscount) {
                           const itemTotal = item.part?.price * newQuantity;
-                          const discountAmount = itemTotal * 0.10; // 10% discount
+                          const discountAmount = itemTotal * 0.10;
                           updateData.discount = discountAmount;
                         }
 
@@ -295,10 +302,9 @@ const Cart = () => {
                         quantity: newQuantity
                       };
 
-                      // If discount was applied, recalculate it for new quantity
                       if (hasDiscount) {
                         const itemTotal = item.part?.price * newQuantity;
-                        const discountAmount = itemTotal * 0.10; // 10% discount
+                        const discountAmount = itemTotal * 0.10;
                         updateData.discount = discountAmount;
                       }
 
@@ -322,7 +328,9 @@ const Cart = () => {
                 </Box>
 
                 <Typography sx={{ flex: 1 }}>
-                  ${(item.part?.price * item.quantity).toFixed(2)}
+                  {item.part?.price !== undefined
+                    ? `$${(Number(item.part.price) * item.quantity).toFixed(2)}`
+                    : '0.00'}
                 </Typography>
               </Box>
             ))
@@ -357,6 +365,7 @@ const Cart = () => {
                 </Typography>
               )}
             </Box>
+
             {appliedCoupon && (
               <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
                 <Typography variant="body2" sx={{ color: 'green', fontWeight: 'bold' }}>
@@ -364,12 +373,17 @@ const Cart = () => {
                 </Typography>
               </Box>
             )}
+
             <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
-              Subtotal: ${cartItems.reduce((total, item) => total + item.quantity * item.part?.price - item.discount, 0).toFixed(2)}
+              Subtotal: ${cartItems.reduce((total, item) => {
+                const price = item.part?.price || 0;
+                return total + item.quantity * price - (item.discount || 0);
+              }, 0).toFixed(2)}
             </Typography>
           </Box>
         </Box>
       </Box>
+
 
       {/* Bottom Buttons */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>

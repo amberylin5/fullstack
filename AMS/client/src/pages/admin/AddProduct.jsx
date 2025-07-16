@@ -561,62 +561,90 @@ const AddProduct = () => {
         try {
             const formData = new FormData();
 
-            // Append basic fields
+            // Append basic product fields
             formData.append('title', title);
             formData.append('destination', productDestination);
-
-            // Append additional fields for country destination
-            if (productDestination === 'Country') {
-                formData.append('displacement', additionalFields.displacement);
-                formData.append('year', additionalFields.year);
-                formData.append('modelCode', additionalFields.modelCode);
-                formData.append('colors', JSON.stringify(colors.filter(c => c !== '')));
-
-                // Append all color images
-                for (let i = 0; i < colourImages.length; i++) {
-                    if (colourImages[i]) {
-                        const blob = await fetch(colourImages[i]).then(r => r.blob());
-                        formData.append(`colourImage${i}`, blob, `colour${i}.jpg`);
-                    }
-                }
-            }
-
-            const fileInput = document.getElementById('image-upload');
-            if (fileInput.files[0]) {
-                formData.append('image', fileInput.files[0]);
-            }
-
-            // Always send all possible fields, even if empty
-            formData.append('price', Number(price));
-            formData.append('description', '');
             formData.append('hotspots', JSON.stringify(hotspots));
             formData.append('lines', JSON.stringify(lines));
             formData.append('textBoxes', JSON.stringify(textBoxes));
 
+            // Append additional fields for country destination
+            if (productDestination === 'Country') {
+            formData.append('displacement', additionalFields.displacement);
+            formData.append('year', additionalFields.year);
+            formData.append('modelCode', additionalFields.modelCode);
+            formData.append('colors', JSON.stringify(colors.filter(c => c !== '')));
+
+            for (let i = 0; i < colourImages.length; i++) {
+                if (colourImages[i]) {
+                const blob = await fetch(colourImages[i]).then(r => r.blob());
+                formData.append(`colourImage${i}`, blob, `colour${i}.jpg`);
+                }
+            }
+            }
+
+            // Append image if present
+            const fileInput = document.getElementById('image-upload');
+            if (fileInput.files[0]) {
+            formData.append('image', fileInput.files[0]);
+            }
+
+            // Append other fields
+            formData.append('price', Number(price));
+            formData.append('description', '');
+
+            // Send product creation request
             const response = await fetch('http://localhost:3002/api/products', {
-                method: 'POST',
-                body: formData,
+            method: 'POST',
+            body: formData,
             });
 
             const text = await response.text();
             let data;
             try {
-                data = JSON.parse(text);
+            data = JSON.parse(text);
             } catch (e) {
-                throw new Error('Server error: ' + text);
+            throw new Error('Server error: ' + text);
             }
 
             if (!response.ok) {
-                let errorMsg = data.message || data.errors;
-                if (typeof errorMsg === 'object') {
-                    errorMsg = JSON.stringify(errorMsg);
-                }
-                throw new Error(errorMsg || 'Network response was not ok');
+            let errorMsg = data.message || data.errors;
+            if (typeof errorMsg === 'object') {
+                errorMsg = JSON.stringify(errorMsg);
+            }
+            throw new Error(errorMsg || 'Network response was not ok');
             }
 
-            console.log('Success:', data);
+            const productId = data.id; // Assumes backend returns new product ID here
 
-            setSnackbarMessage('Product added successfully!');
+            // Now submit each hotspot as a part linked to this product
+            for (const hs of hotspots) {
+            const partPayload = {
+                productId,
+                partName: hs.partName,
+                partNumber: hs.partNumber,
+                price: Number(hs.price),
+                quantity: Number(hs.quantity),
+                number: hs.number,
+            };
+
+            const partResponse = await fetch('http://localhost:3002/api/parts', {
+                method: 'POST',
+                headers: {
+                'Content-Type': 'application/json',
+                },
+                body: JSON.stringify(partPayload),
+            });
+
+            if (!partResponse.ok) {
+                const errorText = await partResponse.text();
+                throw new Error('Failed to save part: ' + errorText);
+            }
+            }
+
+            console.log('Success: Product and parts saved', data);
+
+            setSnackbarMessage('Product and parts added successfully!');
             setSnackbarSeverity('success');
             setSnackbarOpen(true);
 
@@ -629,10 +657,11 @@ const AddProduct = () => {
             setTextBoxes([]);
             setColors(['', '']);
             setAdditionalFields({
-                displacement: '',
-                year: '',
-                modelCode: '',
+            displacement: '',
+            year: '',
+            modelCode: '',
             });
+
         } catch (error) {
             console.error('Error:', error);
             setSnackbarMessage(error.message || 'Error adding product');
