@@ -161,8 +161,16 @@ router.delete('/:id', async (req, res) => {
             return res.status(404).json({ error: 'Product not found' });
         }
 
+        const { Part } = require('../models'); // Make sure this is imported at the top
+
+        // Delete all parts linked to this product
+        await Part.destroy({ where: { productId: product.id } });
+
+        // Then delete the product
         await product.destroy();
-        res.json({ message: 'Product deleted successfully' });
+
+        res.json({ message: 'Product and associated parts deleted successfully' });
+
     } catch (error) {
         console.error('Error deleting product:', error);
         res.status(500).json({ error: 'Failed to delete product' });
