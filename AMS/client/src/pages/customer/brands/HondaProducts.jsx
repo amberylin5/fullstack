@@ -1877,9 +1877,12 @@ const ProductsPage = () => {
                                 }
                                 setPosting(true);
                                 try {
+                                    const res = await axios.get(`${API_BASE}/api/parts/by-number/${tb.partNumber}`);
+                                    const part = res.data;
+
                                     await axios.post(`${API_BASE}/api/cart`, {
                                         email: userEmail,
-                                        partId: productId,
+                                        partId: part.id,
                                         quantity: dbPopupQuantity,
                                         subPartPrice: tb.price
                                     });

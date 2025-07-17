@@ -5,7 +5,7 @@ const { Part, Product } = require('../models');
 // Create a new part linked to a product
 router.post('/', async (req, res) => {
   try {
-    const { productId, partName, price, quantity } = req.body;
+    const { productId, partName, partNumber, price, quantity } = req.body;
 
     // Validate product exists
     const product = await Product.findByPk(productId);
@@ -14,12 +14,7 @@ router.post('/', async (req, res) => {
     }
 
     // Create the part
-    const newPart = await Part.create({
-      productId,
-      partName,
-      price,
-      quantity
-    });
+    const newPart = await Part.create({ productId, partName, partNumber, price, quantity});
 
     res.status(201).json(newPart);
   } catch (error) {
@@ -29,21 +24,20 @@ router.post('/', async (req, res) => {
 });
 
 // Get all parts for a given product
-router.get('/product/:productId', async (req, res) => {
+router.get('/by-number/:partNumber', async (req, res) => {
   try {
-    const { productId } = req.params;
+    const { partNumber } = req.params;
 
-    // Optional: Validate product exists
-    const product = await Product.findByPk(productId);
-    if (!product) {
-      return res.status(404).json({ error: 'Product not found' });
+    const part = await Part.findOne({ where: { partNumber } });
+
+    if (!part) {
+      return res.status(404).json({ error: 'Part not found' });
     }
 
-    const parts = await Part.findAll({ where: { productId } });
-    res.json(parts);
+    res.json(part);
   } catch (error) {
-    console.error('Error fetching parts:', error);
-    res.status(500).json({ error: 'Failed to fetch parts' });
+    console.error('Error fetching part by number:', error);
+    res.status(500).json({ error: 'Failed to fetch part by number' });
   }
 });
 

@@ -622,7 +622,7 @@ const AddProduct = () => {
             const partPayload = {
                 productId,
                 partName: hs.partName,
-                partNumber: hs.partNumber,
+                partNumber: hs.partNumber || '',
                 price: Number(hs.price),
                 quantity: Number(hs.quantity),
                 number: hs.number,
