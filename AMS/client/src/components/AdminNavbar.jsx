@@ -4,17 +4,9 @@ import {
   Search as SearchIcon,
   ShoppingCartOutlined as ShoppingCartIcon,
   PersonOutline as PersonIcon,
-  Menu as MenuIcon,
-  Home as HomeIcon,
-  People as UsersIcon,
-  RateReview as ReviewsIcon,
-  ViewList as ViewOrdersIcon,
-  FileUpload as PdfUploadIcon,
   Add as AddIcon,
   Edit as EditIcon,
-  Delete as DeleteIcon,
-  ExpandMore as ExpandMoreIcon,
-  ExpandLess as ExpandLessIcon
+  Delete as DeleteIcon
 } from '@mui/icons-material';
 import {
   AppBar,
@@ -26,37 +18,81 @@ import {
   Menu,
   MenuItem,
   ListItemIcon,
-  ListItemText,
-  Divider,
-  Collapse
+  ListItemText
 } from '@mui/material';
 import { Link } from 'react-router-dom';
+import Popper from '@mui/material/Popper';
+import Paper from '@mui/material/Paper';
 
 const Navbar = () => {
   const [searchQuery, setSearchQuery] = useState('');
-  const [anchorEl, setAnchorEl] = useState(null);
-  const [productsMenuOpen, setProductsMenuOpen] = useState(false);
-  const open = Boolean(anchorEl);
+  const [mainAnchorEl, setMainAnchorEl] = useState(null);
+  const [productsAnchorEl, setProductsAnchorEl] = useState(null);
 
-  const handleSearch = (e) => {
-    e.preventDefault();
-    console.log('Searching for:', searchQuery);
+  // Timeout references for delayed closing
+  const [mainTimeout, setMainTimeout] = useState(null);
+  const [productsTimeout, setProductsTimeout] = useState(null);
+
+  // Main dropdown handlers
+  const handleMainOpen = (e) => {
+    if (mainTimeout) {
+      clearTimeout(mainTimeout);
+      setMainTimeout(null);
+    }
+    setMainAnchorEl(e.currentTarget);
   };
 
-  const handleMenuClick = (event) => {
-    setAnchorEl(event.currentTarget);
+  const handleMainClose = () => {
+    const timeout = setTimeout(() => {
+      setMainAnchorEl(null);
+    }, 100); // Small delay to allow mouse movement to menu
+    setMainTimeout(timeout);
   };
 
-  const handleMenuClose = () => {
-    setAnchorEl(null);
+  const handleMainMenuEnter = () => {
+    if (mainTimeout) {
+      clearTimeout(mainTimeout);
+      setMainTimeout(null);
+    }
   };
 
-  const handleProductsMenuOpen = () => {
-    setProductsMenuOpen(true);
+  const handleMainMenuLeave = () => {
+    setMainAnchorEl(null);
+    if (mainTimeout) {
+      clearTimeout(mainTimeout);
+      setMainTimeout(null);
+    }
   };
 
-  const handleProductsMenuClose = () => {
-    setProductsMenuOpen(false);
+  // Products dropdown handlers
+  const handleProductsOpen = (e) => {
+    if (productsTimeout) {
+      clearTimeout(productsTimeout);
+      setProductsTimeout(null);
+    }
+    setProductsAnchorEl(e.currentTarget);
+  };
+
+  const handleProductsClose = () => {
+    const timeout = setTimeout(() => {
+      setProductsAnchorEl(null);
+    }, 100); // Small delay to allow mouse movement to menu
+    setProductsTimeout(timeout);
+  };
+
+  const handleProductsMenuEnter = () => {
+    if (productsTimeout) {
+      clearTimeout(productsTimeout);
+      setProductsTimeout(null);
+    }
+  };
+
+  const handleProductsMenuLeave = () => {
+    setProductsAnchorEl(null);
+    if (productsTimeout) {
+      clearTimeout(productsTimeout);
+      setProductsTimeout(null);
+    }
   };
 
   const SearchContainer = styled('div')({
@@ -66,16 +102,13 @@ const Navbar = () => {
     margin: '0 auto',
   });
 
-  const SearchInput = styled(InputBase)(({ theme }) => ({
-    backgroundColor: '#ebebeb',
+  const SearchInput = styled(InputBase)({
+    backgroundColor: '#eeeeee',
     borderRadius: '20px',
     width: '100%',
     padding: '10px 50px 10px 15px',
     fontSize: '1rem',
     border: '1.5px solid #bdbdbd',
-    '& .MuiInputBase-input': {
-      padding: 0,
-    },
     '&:hover': {
       backgroundColor: '#e0e0e0',
     },
@@ -83,66 +116,44 @@ const Navbar = () => {
       borderColor: '#e0e0e0',
       boxShadow: '0 0 0 1px #bdbdbd',
     },
-  }));
+  });
 
-  const SearchButton = styled(IconButton)(({ theme }) => ({
+  const SearchButton = styled(IconButton)({
     position: 'absolute',
     right: '8px',
     top: '50%',
     transform: 'translateY(-50%)',
     color: '#666',
-    padding: '5px',
     '&:hover': {
       color: '#e21e27',
       backgroundColor: 'transparent',
     },
-  }));
+  });
 
-  const StyledMenu = styled(Menu)(({ theme }) => ({
-    '& .MuiPaper-root': {
-      backgroundColor: '#225095',
-      color: 'white',
-      minWidth: '200px',
-      marginTop: '8px',
-      '& .MuiMenuItem-root': {
-        padding: '12px 16px',
-        fontSize: '1.1rem',
-        '&:hover': {
-          backgroundColor: '#1a4080',
-        },
-        '& .MuiListItemIcon-root': {
-          color: 'white',
-          minWidth: '40px',
-        },
-      },
-    },
-  }));
-
-  const navItems = [
+  const mainMenuItems = [
     { name: 'Home', path: '/admin/home' },
-    { name: 'About Us', path: '/admin/about' },
-    { name: 'Our Products', path: '/admin/ourproducts' },
-    { name: 'Our Partners', path: '/admin/ourpartners' },
-    { name: 'Contact Us', path: '/admin/contact' },
-    { name: 'Reviews', path: '/admin/reviews' }
-  ];
-
-  const adminMenuItems = [
-    { name: 'Dashboard', path: '/admin/dashboard', icon: <HomeIcon /> },
-    { name: 'Users', path: '/admin/users', icon: <UsersIcon /> },
-    { name: 'Reviews', path: '/admin/reviews-manage', icon: <ReviewsIcon /> },
-    { name: 'View Orders', path: '/admin/orders', icon: <ViewOrdersIcon /> },
-    { name: 'PDF Upload', path: '/admin/pdf-upload', icon: <PdfUploadIcon /> },
+    { name: 'About Us', path: '/admin/about-us' },
+    { name: 'Our Products', path: '/admin/our-products' },
+    { name: 'Our Partners', path: '/admin/our-partners' },
+    { name: 'Contact Us', path: '/admin/contact-us' }
   ];
 
   const productMenuItems = [
     { name: 'Add Products', path: '/admin/products/add', icon: <AddIcon /> },
-    { name: 'Edit Products', path: '/admin/products/edit/:id', icon: <EditIcon /> },
-    { name: 'Delete Products', path: '/admin/products/delete/:id', icon: <DeleteIcon /> },
+    { name: 'Edit Products', path: '/admin/products/edit/1', icon: <EditIcon /> },
+    { name: 'Delete Products', path: '/admin/products/delete/1', icon: <DeleteIcon /> }
+  ];
+
+  const staticTabs = [
+    { name: 'Dashboard', path: '/admin/dashboard' },
+    { name: 'Users', path: '/admin/users' },
+    { name: 'Orders', path: '/admin/orders' },
+    { name: 'Reviews', path: '/admin/reviews' }
   ];
 
   return (
     <>
+      {/* Top white navbar */}
       <AppBar
         position="static"
         color="inherit"
@@ -151,13 +162,12 @@ const Navbar = () => {
           borderBottom: '1px solid #e0e0e0',
           height: '80px',
           display: 'flex',
-          justifyContent: 'center'
+          justifyContent: 'center',
+          backgroundColor: '#fff'
         }}
       >
-        <Toolbar sx={{
-          padding: '0 24px',
-          position: 'relative'
-        }}>
+        <Toolbar sx={{ padding: '0 24px', position: 'relative' }}>
+          {/* Logo */}
           <Box
             component={Link}
             to="/"
@@ -173,97 +183,43 @@ const Navbar = () => {
               component="img"
               src="/logo.png"
               alt="Logo"
-              sx={{
-                height: 70,
-                width: 'auto',
-              }}
+              sx={{ height: 70, width: 'auto' }}
             />
           </Box>
 
-          <Box sx={{
-            width: '100%',
-            maxWidth: '600px',
-            margin: '0 auto',
-            padding: '0 120px'
-          }}>
+          {/* Search */}
+          <Box sx={{ width: '100%', maxWidth: '600px', margin: '0 auto', padding: '0 120px' }}>
             <SearchContainer>
               <SearchInput
                 placeholder="Search by part number, model"
                 inputProps={{ 'aria-label': 'search' }}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                onKeyPress={(e) => e.key === 'Enter' && handleSearch(e)}
+                onKeyPress={(e) => e.key === 'Enter' && e.preventDefault()}
               />
-              <SearchButton
-                onClick={handleSearch}
-                aria-label="search"
-              >
+              <SearchButton onClick={() => console.log('Search:', searchQuery)}>
                 <SearchIcon />
               </SearchButton>
             </SearchContainer>
           </Box>
 
-          <Box sx={{
-            display: 'flex',
-            position: 'absolute',
-            right: '24px',
-            gap: '8px'
-          }}>
-            <IconButton
-              component={Link}
-              to="/cart"
-              color="inherit"
-              sx={{
-                p: '18px',
-                '&:hover': {
-                  backgroundColor: 'transparent',
-                  '& .MuiSvgIcon-root': {
-                    color: '#e21e27',
-                    stroke: '#e21e27',
-                  }
-                }
-              }}
-            >
-              <ShoppingCartIcon sx={{
-                fontSize: 30,
-                color: 'rgba(0, 0, 0, 0.54)',
-                stroke: 'currentColor',
-                strokeWidth: 0.1,
-                transition: 'color 0.3s, stroke 0.3s'
-              }} />
+          {/* Icons */}
+          <Box sx={{ display: 'flex', position: 'absolute', right: '24px', gap: '8px' }}>
+            <IconButton component={Link} to="/cart" color="inherit">
+              <ShoppingCartIcon />
             </IconButton>
-
-            <IconButton
-              component={Link}
-              to="/profile"
-              color="inherit"
-              sx={{
-                p: '18px',
-                '&:hover': {
-                  backgroundColor: 'transparent',
-                  '& .MuiSvgIcon-root': {
-                    color: '#e21e27',
-                    stroke: '#e21e27',
-                  }
-                }
-              }}
-            >
-              <PersonIcon sx={{
-                fontSize: 30,
-                color: 'rgba(0, 0, 0, 0.54)',
-                stroke: 'currentColor',
-                strokeWidth: 0.1,
-                transition: 'color 0.3s, stroke 0.3s'
-              }} />
+            <IconButton component={Link} to="/profile" color="inherit">
+              <PersonIcon />
             </IconButton>
           </Box>
         </Toolbar>
       </AppBar>
 
+      {/* Bottom blue navbar with dropdowns */}
       <AppBar
         position="static"
         sx={{
-          backgroundColor: '#225095',
+          backgroundColor: '#e21e27',
           height: '60px',
           display: 'flex',
           justifyContent: 'center'
@@ -273,106 +229,68 @@ const Navbar = () => {
         <Toolbar sx={{
           justifyContent: 'center',
           padding: 0,
-          minHeight: '60px !important',
-          position: 'relative'
+          minHeight: '60px !important'
         }}>
-          {/* Hamburger Menu Button */}
-          <IconButton
-            onClick={handleMenuClick}
-            sx={{
-              position: 'absolute',
-              left: '16px',
-              color: 'white',
-              '&:hover': {
-                backgroundColor: 'rgba(255, 255, 255, 0.1)',
-              }
-            }}
-          >
-            <MenuIcon sx={{ fontSize: 28 }} />
-          </IconButton>
 
-          {/* Dropdown Menu */}
-          <StyledMenu
-            anchorEl={anchorEl}
-            open={open}
-            onClose={handleMenuClose}
-            anchorOrigin={{
-              vertical: 'bottom',
-              horizontal: 'left',
-            }}
-            transformOrigin={{
-              vertical: 'top',
-              horizontal: 'left',
-            }}
+          {/* Main Dropdown */}
+          <Box
+            onMouseEnter={handleMainOpen}
+            onMouseLeave={handleMainClose}
+            sx={{ display: 'inline-block' }}
           >
-            {adminMenuItems.map((item) => (
-              <MenuItem
-                key={item.name}
-                component={Link}
-                to={item.path}
-                onClick={handleMenuClose}
-                sx={{
-                  textDecoration: 'none',
-                  color: 'inherit'
-                }}
-              >
-                <ListItemIcon>
-                  {item.icon}
-                </ListItemIcon>
-                <ListItemText primary={item.name} />
-              </MenuItem>
-            ))}
-
-            {/* Products Menu Item with Dropdown */}
-            <MenuItem
-              onMouseEnter={handleProductsMenuOpen}
-              onMouseLeave={handleProductsMenuClose}
+            <Button
               sx={{
-                textDecoration: 'none',
-                color: 'inherit'
+                px: 8,
+                py: 2,
+                height: '100%',
+                fontSize: '1.2rem',
+                fontWeight: 'medium',
+                textTransform: 'none',
+                color: 'white',
+                borderRadius: 0,
+                '&:hover': {
+                  backgroundColor: '#b71c1c',
+                }
               }}
             >
-              <ListItemIcon>
-                <ViewOrdersIcon />
-              </ListItemIcon>
-              <ListItemText primary="Products" />
-              {productsMenuOpen ? <ExpandLessIcon /> : <ExpandMoreIcon />}
-            </MenuItem>
+              Main
+            </Button>
 
-            <Collapse
-              in={productsMenuOpen}
-              timeout="auto"
-              unmountOnExit
-              onMouseEnter={handleProductsMenuOpen}
-              onMouseLeave={handleProductsMenuClose}
+            <Popper
+              open={Boolean(mainAnchorEl)}
+              anchorEl={mainAnchorEl}
+              placement="bottom-start"
+              disablePortal
+              modifiers={[{ name: 'offset', options: { offset: [0, 0] } }]}
+              style={{ zIndex: 1300 }}
             >
-              {productMenuItems.map((item) => (
-                <MenuItem
-                  key={item.name}
-                  component={Link}
-                  to={item.path}
-                  onClick={handleMenuClose}
-                  sx={{
-                    pl: 6,
-                    textDecoration: 'none',
-                    color: 'inherit',
-                    backgroundColor: '#1a4080',
-                    '&:hover': {
-                      backgroundColor: '#153570',
-                    }
-                  }}
-                >
-                  <ListItemIcon>
-                    {item.icon}
-                  </ListItemIcon>
-                  <ListItemText primary={item.name} />
-                </MenuItem>
-              ))}
-            </Collapse>
-          </StyledMenu>
+              <Paper
+                sx={{
+                  backgroundColor: '#e21e27',
+                  color: 'white',
+                  px: 2,
+                  py: 1,
+                }}
+                onMouseEnter={handleMainMenuEnter}
+                onMouseLeave={handleMainMenuLeave}
+              >
+                {mainMenuItems.map((item) => (
+                  <MenuItem
+                    key={item.name}
+                    component={Link}
+                    to={item.path}
+                    onClick={() => setMainAnchorEl(null)}
+                    sx={{ '&:hover': { backgroundColor: '#b71c1c' } }}
+                  >
+                    {item.name}
+                  </MenuItem>
+                ))}
+              </Paper>
+            </Popper>
+          </Box>
 
-          {/* Navigation Items */}
-          {navItems.map((item) => (
+          {/* Static Tabs */}
+          {staticTabs.map((item) => (
             <Button
               key={item.name}
               component={Link}
@@ -385,19 +303,78 @@ const Navbar = () => {
                 fontSize: '1.2rem',
                 fontWeight: 'medium',
                 textTransform: 'none',
+                color: 'white',
                 borderRadius: 0,
                 '&:hover': {
-                  backgroundColor: '#e21e27',
+                  backgroundColor: '#b71c1c',
                 }
               }}
             >
               {item.name}
             </Button>
           ))}
+
+          {/* Products Dropdown */}
+          <Box
+            onMouseEnter={handleProductsOpen}
+            onMouseLeave={handleProductsClose}
+            sx={{ display: 'inline-block' }}
+          >
+            <Button
+              sx={{
+                px: 8,
+                py: 2,
+                height: '100%',
+                fontSize: '1.2rem',
+                fontWeight: 'medium',
+                textTransform: 'none',
+                color: 'white',
+                borderRadius: 0,
+                '&:hover': {
+                  backgroundColor: '#b71c1c',
+                }
+              }}
+            >
+              Products
+            </Button>
+
+            <Menu
+              anchorEl={productsAnchorEl}
+              open={Boolean(productsAnchorEl)}
+              onClose={() => setProductsAnchorEl(null)}
+              anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+              transformOrigin={{ vertical: 'top', horizontal: 'center' }}
+              MenuListProps={{
+                sx: {
+                  backgroundColor: '#e21e27',
+                  color: 'white',
+                  paddingTop: 0,
+                  paddingBottom: 0
+                },
+                onMouseEnter: handleProductsMenuEnter,
+                onMouseLeave: handleProductsMenuLeave
+              }}
+            >
+              {productMenuItems.map((item) => (
+                <MenuItem
+                  key={item.name}
+                  component={Link}
+                  to={item.path}
+                  onClick={() => setProductsAnchorEl(null)}
+                  sx={{ '&:hover': { backgroundColor: '#b71c1c' } }}
+                >
+                  <ListItemIcon sx={{ color: 'white' }}>{item.icon}</ListItemIcon>
+                  <ListItemText>{item.name}</ListItemText>
+                </MenuItem>
+              ))}
+            </Menu>
+          </Box>
+
         </Toolbar>
       </AppBar>
     </>
   );
 };
+
 
 export default Navbar;
