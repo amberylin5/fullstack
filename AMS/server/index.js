@@ -23,6 +23,9 @@ app.use((req, res, next) => {
 });
 
 // Mount routes
+const orderRoutes = require('./routes/orders');
+app.use('/orders', orderRoutes);
+
 const partsRouter = require('./routes/Part');
 app.use('/api/parts', partsRouter);
 

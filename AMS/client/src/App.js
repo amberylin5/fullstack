@@ -22,6 +22,7 @@ import DeleteAccount from './pages/admin/DeleteAccount';
 import AddProduct from './pages/admin/AddProduct';
 import EditProduct from './pages/admin/EditProduct';
 import DeleteProduct from './pages/admin/DeleteProduct';
+import Orders from './pages/admin/Orders';
 //import AdminOurPartners from './pages/admin/AdminOurPartners';
 import AdminContactUs from './pages/admin/AdminContactUs';
 //import AdminReviews from './pages/admin/AdminReviews';
@@ -92,6 +93,7 @@ function MainLayout() {
           <Route path="/admin/accounts/delete/:id" element={<DeleteAccount />} />
           <Route path="/admin/about" element={<AdminAbout />} />
           <Route path="/admin/contact" element={<AdminContactUs />} />
+          <Route path="/admin/orders" element={<Orders />} />
           {/* Uncomment and add the component if you want to enable this route: */}
           {/* <Route path="/admin/ourproducts" element={<AdminOurProducts />} /> */}
 

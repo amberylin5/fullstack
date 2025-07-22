@@ -50,36 +50,31 @@ const Cart = () => {
   }, [userEmail]);
 
   useEffect(() => {
-    const applyDiscountToNewItems = async () => {
-      if (!appliedCoupon || !userEmail) return;
+    if (!appliedCoupon || !userEmail) return;
 
-      // Find items without discount
-      const itemsWithoutDiscount = cartItems.filter(item => !item.discount || item.discount === 0);
+    const undiscounted = cartItems.filter(item => !item.discount || item.discount === 0);
+    if (undiscounted.length === 0) return;
 
-      if (itemsWithoutDiscount.length > 0) {
-        try {
-          // Apply discount to items that don't have it
-          for (const item of itemsWithoutDiscount) {
-            const itemTotal = item.part?.price * item.quantity;
-            const discountAmount = itemTotal * 0.10; // 10% discount
-
-            await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, {
-              quantity: item.quantity,
-              discount: discountAmount
-            });
-          }
-
-          // Refetch cart items to update UI
-          const updated = await axios.get(`${API_BASE}/api/cart/${userEmail}`);
-          setCartItems(updated.data);
-        } catch (err) {
-          console.error('Error applying discount to new items:', err);
+    const applyDiscount = async () => {
+      try {
+        for (const item of undiscounted) {
+          const itemTotal = item.part?.price * item.quantity;
+          const discountAmount = itemTotal * 0.10;
+          await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, {
+            quantity: item.quantity,
+            discount: discountAmount
+          });
         }
+        const updated = await axios.get(`${API_BASE}/api/cart/${userEmail}`);
+        setCartItems(updated.data);
+      } catch (err) {
+        console.error('Error applying discount to new items:', err);
       }
     };
 
-    applyDiscountToNewItems();
-  }, [cartItems.length, appliedCoupon, userEmail]);
+    applyDiscount();
+  }, [appliedCoupon, userEmail, cartItems]);
+
 
   const handleApplyCoupon = async () => {
     if (coupon === 'DISCOUNT123') {

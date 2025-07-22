@@ -61,6 +61,20 @@ router.delete('/:email/:partId', async (req, res) => {
   }
 });
 
+// DELETE /api/cart/:email - Remove all cart items for a user
+router.delete('/:email', async (req, res) => {
+  const { email } = req.params;
+
+  try {
+    await db.CartItem.destroy({ where: { email } });
+    res.json({ success: true });
+  } catch (err) {
+    console.error('Error clearing cart:', err);
+    res.status(500).json({ error: 'Internal server error' });
+  }
+});
+
+
 // ✅ PUT to update quantity
 router.put('/:email/:partId', async (req, res) => {
   const { email, partId } = req.params;
