@@ -322,15 +322,6 @@ const ProductsPage = () => {
         'VF', 'VT', 'XBR', 'XL', 'XR'
     ];
 
-    const stepLabels = [
-        'Displacement',
-        'Parts Category',
-        'Year',
-        'Model',
-        'Country',
-        'View Diagram'
-    ];
-
     const motorcycleModels = [
         // First row
         {
@@ -532,183 +523,226 @@ const ProductsPage = () => {
                 width: '100%',
                 position: 'relative',
             }}>
+                {/* Dotted line - modified to be shorter and dotted */}
                 <Box sx={{
                     position: 'absolute',
                     top: '20px',
-                    left: '50px',
-                    right: '50px',
+                    left: '200px',  // Adjusted to start after first step
+                    right: '200px', // Adjusted to end before last step
                     height: '2px',
-                    backgroundImage: 'linear-gradient(to right, #6D6D6D 50%, transparent 50%)',
-                    backgroundSize: '10px 2px',
+                    backgroundImage: 'repeating-linear-gradient(to right, #6D6D6D 0, #6D6D6D 4px, transparent 4px, transparent 8px)',
                     zIndex: 0,
                 }} />
 
                 <Box sx={{
                     display: 'flex',
+                    justifyContent: 'center',
                     position: 'relative',
                     width: '100%',
                     alignItems: 'flex-start',
+                    gap: '300px' // Add gap between steps
                 }}>
-                    <Box sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        position: 'relative',
-                        flex: '0 0 auto',
-                        mr: 'auto'
-                    }}>
-                        <ProgressIndicatorButton
-                            active={activeStep === 1}
-                            onClick={() => setActiveStep(1)}
-                        >
-                            1
-                        </ProgressIndicatorButton>
-                        <Typography
-                            variant="subtitle2"
+                    {[1, 2, 3].map((step) => (
+                        <Box
+                            key={step}
                             sx={{
-                                fontWeight: 'bold',
-                                color: activeStep === 1 ? '#E21E27' : '#6D6D6D',
-                                textAlign: 'center',
-                                mt: '15px',
-                                whiteSpace: 'nowrap',
+                                display: 'flex',
+                                flexDirection: 'column',
+                                alignItems: 'center', // Align items to the left
+                                position: 'relative',
+                                flex: '0 0 auto'
                             }}
                         >
-                            {stepLabels[0]}
-                        </Typography>
-                    </Box>
-
-                    <Box sx={{
-                        display: 'flex',
-                        flex: 1,
-                        justifyContent: 'space-between',
-                        mx: 5
-                    }}>
-                        {[2, 3, 4, 5].map((step) => (
-                            <Box
-                                key={step}
+                            <ProgressIndicatorButton
+                                active={activeStep === step}
+                                onClick={() => setActiveStep(step)}
+                            >
+                                {step}
+                            </ProgressIndicatorButton>
+                            <Typography
+                                variant="subtitle2"
                                 sx={{
-                                    display: 'flex',
-                                    flexDirection: 'column',
-                                    alignItems: 'center',
-                                    position: 'relative',
-                                    flex: 1
+                                    fontWeight: 'bold',
+                                    color: activeStep === step ? '#E21E27' : '#6D6D6D',
+                                    textAlign: 'center', 
+                                    mt: '15px',
+                                    whiteSpace: 'nowrap',
                                 }}
                             >
-                                <ProgressIndicatorButton
-                                    active={activeStep === step}
-                                    onClick={() => setActiveStep(step)}
-                                >
-                                    {step}
-                                </ProgressIndicatorButton>
-                                <Typography
-                                    variant="subtitle2"
-                                    sx={{
-                                        fontWeight: 'bold',
-                                        color: activeStep === step ? '#E21E27' : '#6D6D6D',
-                                        textAlign: 'center',
-                                        mt: '15px',
-                                        whiteSpace: 'nowrap',
-                                    }}
-                                >
-                                    {stepLabels[step - 1]}
-                                </Typography>
-                            </Box>
-                        ))}
-                    </Box>
-
-                    <Box sx={{
-                        display: 'flex',
-                        flexDirection: 'column',
-                        alignItems: 'center',
-                        position: 'relative',
-                        flex: '0 0 auto',
-                        ml: 'auto'
-                    }}>
-                        <ProgressIndicatorButton
-                            active={activeStep === 6}
-                            onClick={() => setActiveStep(6)}
-                        >
-                            6
-                        </ProgressIndicatorButton>
-                        <Typography
-                            variant="subtitle2"
-                            sx={{
-                                fontWeight: 'bold',
-                                color: activeStep === 6 ? '#E21E27' : '#6D6D6D',
-                                textAlign: 'center',
-                                mt: '15px',
-                                whiteSpace: 'nowrap',
-                            }}
-                        >
-                            {stepLabels[5]}
-                        </Typography>
-                    </Box>
+                                {step === 1 && "Motor Details"}
+                                {step === 2 && "Parts Category"}
+                                {step === 3 && "View Diagram"}
+                            </Typography>
+                        </Box>
+                    ))}
                 </Box>
             </Box>
         );
     };
 
-    const renderDisplacementStep = () => (
-        <>
-            <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
-                <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
-            </Typography>
-            <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
-                Choose the Displacement of your Motorcycle
-            </Typography>
+    const renderCombinedStep = () => {
+        // Separate handlers for each selection type
+        const handleDisplacementSelect = (option) => {
+            setSelectedDisplacement(option);
+        };
 
-            <Box sx={{
-                width: '100%',
-                border: '1px solid #e0e0e0',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                mb: 4
-            }}>
-                {Object.keys(displacementOptions).map((range) => (
-                    <Box key={range} sx={{ borderBottom: '1px solid #e0e0e0' }}>
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                padding: '12px 16px',
-                                backgroundColor: '#f5f5f5',
-                                cursor: 'pointer',
-                                '&:hover': {
-                                    backgroundColor: '#e0e0e0'
-                                }
-                            }}
-                            onClick={() => toggleRange(range)}
-                        >
-                            <Typography>Displacement: {range}</Typography>
-                            <Typography>{expandedRange === range ? '▲' : '▼'}</Typography>
-                        </Box>
+        const handleYearSelect = (option) => {
+            setSelectedYear(option);
+        };
 
-                        {expandedRange === range && (
-                            <Box sx={{
-                                padding: '16px',
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                maxHeight: '300px',
-                                overflowY: 'auto'
-                            }}>
-                                {displacementOptions[range].map((option) => (
-                                    <OptionButton
-                                        key={option}
-                                        selected={selectedDisplacement === option}
-                                        onClick={() => handleOptionSelect(option)}
-                                    >
-                                        {formatOption(option)}
-                                    </OptionButton>
-                                ))}
+        const handleModelSelect = (option) => {
+            setSelectedModel(option);
+        };
+
+        return (
+            <>
+                <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
+                    <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
+                </Typography>
+                <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
+                    Select your motorcycle specifications
+                </Typography>
+
+                {/* Engine Size Section */}
+                <Typography variant="h6" component="h3" sx={{ mb: 2, fontWeight: 'bold', textAlign: 'left' }}>
+                    1. Select Engine Size (Displacement)
+                </Typography>
+                <Box sx={{
+                    width: '100%',
+                    border: '1px solid #e0e0e0',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    mb: 4
+                }}>
+                    {Object.keys(displacementOptions).map((range) => (
+                        <Box key={range} sx={{ borderBottom: '1px solid #e0e0e0' }}>
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    padding: '12px 16px',
+                                    backgroundColor: '#f5f5f5',
+                                    cursor: 'pointer',
+                                    '&:hover': {
+                                        backgroundColor: '#e0e0e0'
+                                    }
+                                }}
+                                onClick={() => toggleRange(range)}
+                            >
+                                <Typography>Engine Size Range: {range}</Typography>
+                                <Typography>{expandedRange === range ? '▲' : '▼'}</Typography>
                             </Box>
-                        )}
-                    </Box>
-                ))}
-            </Box>
-        </>
-    );
+
+                            {expandedRange === range && (
+                                <Box sx={{
+                                    padding: '16px',
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    maxHeight: '300px',
+                                    overflowY: 'auto'
+                                }}>
+                                    {displacementOptions[range].map((option) => (
+                                        <OptionButton
+                                            key={option}
+                                            selected={selectedDisplacement === option}
+                                            onClick={() => handleDisplacementSelect(option)}
+                                        >
+                                            {formatOption(option)}
+                                        </OptionButton>
+                                    ))}
+                                </Box>
+                            )}
+                        </Box>
+                    ))}
+                </Box>
+
+                {/* Year Section */}
+                <Typography variant="h6" component="h3" sx={{ mb: 2, fontWeight: 'bold', textAlign: 'left' }}>
+                    2. Select Manufacturing Year
+                </Typography>
+                <Box sx={{
+                    width: '100%',
+                    border: '1px solid #e0e0e0',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    mb: 4
+                }}>
+                    {Object.keys(yearOptions).map((decade) => (
+                        <Box key={decade} sx={{ borderBottom: '1px solid #e0e0e0' }}>
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    justifyContent: 'space-between',
+                                    alignItems: 'center',
+                                    padding: '12px 16px',
+                                    backgroundColor: '#f5f5f5',
+                                    cursor: 'pointer',
+                                    '&:hover': {
+                                        backgroundColor: '#e0e0e0'
+                                    }
+                                }}
+                                onClick={() => toggleDecade(decade)}
+                            >
+                                <Typography>Year Range: {decade}</Typography>
+                                <Typography>{expandedDecade === decade ? '▲' : '▼'}</Typography>
+                            </Box>
+
+                            {expandedDecade === decade && (
+                                <Box sx={{
+                                    padding: '16px',
+                                    display: 'flex',
+                                    flexWrap: 'wrap',
+                                    maxHeight: '300px',
+                                    overflowY: 'auto'
+                                }}>
+                                    {yearOptions[decade].map((year) => (
+                                        <OptionButton
+                                            key={year}
+                                            selected={selectedYear === year}
+                                            onClick={() => handleYearSelect(year)}
+                                        >
+                                            {year}
+                                        </OptionButton>
+                                    ))}
+                                </Box>
+                            )}
+                        </Box>
+                    ))}
+                </Box>
+
+                {/* Model Section */}
+                <Typography variant="h6" component="h3" sx={{ mb: 2, fontWeight: 'bold', textAlign: 'left' }}>
+                    3. Select Model Series
+                </Typography>
+                <Box sx={{
+                    width: '100%',
+                    border: '1px solid #e0e0e0',
+                    borderRadius: '8px',
+                    overflow: 'hidden',
+                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
+                    mb: 4,
+                    padding: '16px',
+                    display: 'flex',
+                    flexWrap: 'wrap',
+                    justifyContent: 'center'
+                }}>
+                    {modelOptions.map((model) => (
+                        <OptionButton
+                            key={model}
+                            selected={selectedModel === model}
+                            onClick={() => handleModelSelect(model)}
+                            sx={{ minWidth: '100px', margin: '8px' }}
+                        >
+                            {model}
+                        </OptionButton>
+                    ))}
+                </Box>
+            </>
+        );
+    };
 
     const renderPartsCategoryStep = () => {
 
@@ -849,6 +883,22 @@ const ProductsPage = () => {
                                                         }}>
                                                             {product.title}
                                                         </Typography>
+                                                        <ViewDiagramButton
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setSelectedPart(product.title);
+                                                                setActiveStep(3);
+                                                            }}
+                                                            sx={{
+                                                                mt: 2,
+                                                                backgroundColor: selectedPart === product.title ? '#E21E27' : '#225095',
+                                                                '&:hover': {
+                                                                    backgroundColor: selectedPart === product.title ? '#C00E17' : '#1a407a',
+                                                                }
+                                                            }}
+                                                        >
+                                                            View Diagram
+                                                        </ViewDiagramButton>
                                                     </Box>
                                                 </Box>
                                             ))}
@@ -1024,6 +1074,22 @@ const ProductsPage = () => {
                                                         }}>
                                                             {product.title}
                                                         </Typography>
+                                                        <ViewDiagramButton
+                                                            onClick={(e) => {
+                                                                e.stopPropagation();
+                                                                setSelectedPart(product.title);
+                                                                setActiveStep(3);
+                                                            }}
+                                                            sx={{
+                                                                mt: 2,
+                                                                backgroundColor: selectedPart === product.title ? '#E21E27' : '#225095',
+                                                                '&:hover': {
+                                                                    backgroundColor: selectedPart === product.title ? '#C00E17' : '#1a407a',
+                                                                }
+                                                            }}
+                                                        >
+                                                            View Diagram
+                                                        </ViewDiagramButton>
                                                     </Box>
                                                 </Box>
                                             ))}
@@ -1141,613 +1207,6 @@ const ProductsPage = () => {
         );
     };
 
-    const renderYearStep = () => (
-        <>
-            <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
-                <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
-            </Typography>
-            <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
-                Choose the Year of your Motorcycle
-            </Typography>
-
-            <Box sx={{
-                width: '100%',
-                border: '1px solid #e0e0e0',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                mb: 4
-            }}>
-                {Object.keys(yearOptions).map((decade) => (
-                    <Box key={decade} sx={{ borderBottom: '1px solid #e0e0e0' }}>
-                        <Box
-                            sx={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                alignItems: 'center',
-                                padding: '12px 16px',
-                                backgroundColor: '#f5f5f5',
-                                cursor: 'pointer',
-                                '&:hover': {
-                                    backgroundColor: '#e0e0e0'
-                                }
-                            }}
-                            onClick={() => toggleDecade(decade)}
-                        >
-                            <Typography>Year: {decade}</Typography>
-                            <Typography>{expandedDecade === decade ? '▲' : '▼'}</Typography>
-                        </Box>
-
-                        {expandedDecade === decade && (
-                            <Box sx={{
-                                padding: '16px',
-                                display: 'flex',
-                                flexWrap: 'wrap',
-                                maxHeight: '300px',
-                                overflowY: 'auto'
-                            }}>
-                                {yearOptions[decade].map((year) => (
-                                    <OptionButton
-                                        key={year}
-                                        selected={selectedYear === year}
-                                        onClick={() => handleOptionSelect(year)}
-                                    >
-                                        {year}
-                                    </OptionButton>
-                                ))}
-                            </Box>
-                        )}
-                    </Box>
-                ))}
-            </Box>
-        </>
-    );
-
-    const renderModelStep = () => (
-        <>
-            <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
-                <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
-            </Typography>
-            <Typography variant="subtitle1" sx={{ mb: 3, textAlign: 'center' }}>
-                Choose the Model of your Motorcycle
-            </Typography>
-
-            <Box sx={{
-                width: '100%',
-                border: '1px solid #e0e0e0',
-                borderRadius: '8px',
-                overflow: 'hidden',
-                boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                mb: 4,
-                padding: '16px',
-                display: 'flex',
-                flexWrap: 'wrap',
-                justifyContent: 'center'
-            }}>
-                {modelOptions.map((model) => (
-                    <OptionButton
-                        key={model}
-                        selected={selectedModel === model}
-                        onClick={() => handleOptionSelect(model)}
-                        sx={{ minWidth: '100px', margin: '8px' }}
-                    >
-                        {model}
-                    </OptionButton>
-                ))}
-            </Box>
-        </>
-    );
-
-    const renderCountryStep = () => (
-        <>
-            <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
-                <span style={{ color: '#E21E27' }}>HONDA</span> Motorcycle
-            </Typography>
-            <Typography variant="subtitle1" sx={{
-                mb: 3, textAlign: 'center', paddingBottom: '16px', // Add some padding
-                borderBottom: '1px solid #000000' // Add the border line }}> 
-            }}>
-                Born in a post- war garage, Honda turned simple dreams into legendary bikes. The Super Cub put the world on two wheels, while
-                the CB750 rewrote the rules. Today, from bulletproof commuters to track weapons, every Honda carries the same promise: <br></br>
-                Ride harder, ride longer.
-            </Typography>
-
-            <Box sx={{
-                display: 'flex',
-                justifyContent: 'flex-end',
-                mb: 2,
-                alignItems: 'center',
-                width: '100%',
-                paddingRight: '28px' // Add some right padding for better spacing
-            }}>
-                <Box sx={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: '16px' // Adds consistent spacing between elements
-                }}>
-                    <Typography variant="body2" sx={{
-                        fontWeight: 500,
-                        color: 'text.secondary'
-                    }}>
-                        Filters
-                    </Typography>
-                    <Box sx={{
-                        display: 'flex',
-                        alignItems: 'center',
-                        border: '1px solid',
-                        borderColor: 'divider',
-                        borderRadius: '4px',
-                        padding: '6px 12px',
-                        '&:hover': {
-                            borderColor: 'text.primary'
-                        }
-                    }}>
-                        <Typography variant="body2" sx={{
-                            mr: 1,
-                            color: 'text.secondary'
-                        }}>
-                            Sort by:
-                        </Typography>
-                        <select
-                            value={sortOption}
-                            onChange={(e) => setSortOption(e.target.value)}
-                            style={{
-                                border: 'none',
-                                outline: 'none',
-                                backgroundColor: 'transparent',
-                                cursor: 'pointer',
-                                color: 'inherit',
-                                fontSize: '0.875rem',
-                                fontFamily: 'inherit'
-                            }}
-                        >
-                            <option value="default">Default</option>
-                            <option value="price-low">Price: Low to High</option>
-                            <option value="price-high">Price: High to Low</option>
-                            <option value="name-asc">Name: A-Z</option>
-                            <option value="name-desc">Name: Z-A</option>
-                        </select>
-                    </Box>
-                </Box>
-            </Box>
-
-            {/* First row */}
-            <Box sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                width: '100%',
-                mb: 3
-            }}>
-                {motorcycleModels.slice(0, 3).map((model, index) => (
-                    <ModelCard key={index}>
-                        {/* Add this Box at the beginning of each ModelCard */}
-                        <Box sx={{
-                            position: 'absolute',
-                            top: '5px',
-                            right: '5px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            zIndex: 1
-                        }}>
-                            <Box sx={{
-                                width: '33px',
-                                height: '33px',
-                                borderRadius: '50%',
-                                backgroundColor: 'white',
-                                border: '1px solid #a9a9a9',
-                                display: 'flex',
-                                justifyContent: 'center',
-                                alignItems: 'center',
-                                overflow: 'hidden'
-                            }}>
-                                <img
-                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
-                                    alt={model.country}
-                                    style={{
-                                        width: '100%',
-                                        height: '100%',
-                                        objectFit: 'cover'
-                                    }}
-                                />
-                            </Box>
-                            <Typography variant="caption" sx={{
-                                fontSize: '0.6rem',
-                                fontWeight: 'bold',
-                                color: '#000000',
-                                textAlign: 'center',
-                                mt: '2px'
-                            }}>
-                                {model.country}
-                            </Typography>
-                        </Box>
-
-                        <Box sx={{
-                            width: '100%',
-                            height: '180px',
-                            mb: 2,
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            overflow: 'hidden'
-                        }}>
-                            <img
-                                src={model.mainImage}
-                                alt={model.name}
-                                style={{
-                                    maxWidth: '100%',
-                                    maxHeight: '100%',
-                                    objectFit: 'contain'
-                                }}
-                            />
-                        </Box>
-                        <Box sx={{
-                            display: 'flex',
-                            width: '100%',
-                            mb: 2,
-                            justifyContent: model.colorOptions.length === 2 ? 'center' : 'space-between',
-                            gap: '5%'
-                        }}>
-                            {model.colorOptions.map((colorImg, idx) => (
-                                <React.Fragment key={idx}>
-                                    <ColorOption onClick={() => setExpandedColorImage(colorImg)}>
-                                        <img
-                                            src={colorImg}
-                                            alt={`Color ${idx + 1}`}
-                                            style={{
-                                                width: '100%',
-                                                height: '100%',
-                                                objectFit: 'cover'
-                                            }}
-                                        />
-                                    </ColorOption>
-                                    {expandedColorImage === colorImg && (
-                                        <ExpandedColorPopup>
-                                            <PopupContent>
-                                                <CloseButton onClick={() => setExpandedColorImage(null)}>
-                                                    <CloseIcon />
-                                                </CloseButton>
-                                                <img
-                                                    src={colorImg}
-                                                    alt={`Expanded Color ${idx + 1}`}
-                                                    style={{
-                                                        maxWidth: '100%',
-                                                        maxHeight: 'calc(80vh - 60px)',
-                                                        objectFit: 'contain'
-                                                    }}
-                                                />
-                                            </PopupContent>
-                                        </ExpandedColorPopup>
-                                    )}
-                                </React.Fragment>
-                            ))}
-                        </Box>
-                        <Typography variant="h6" sx={{
-                            fontWeight: 'bold',
-                            mb: -1, // Reduced margin bottom to close gap with Honda NX
-                            textAlign: 'left',
-                            fontSize: '1.05rem' // Slightly smaller than default h6
-                        }}>
-                            {model.name}
-                        </Typography>
-                        <Typography variant="body2" sx={{
-                            fontWeight: 'bold', // Made bold
-                            mb: 1.5, // Increased margin bottom to create space before displacement
-                            textAlign: 'left',
-                            fontSize: '1.05rem' // Same size as model name
-                        }}>
-                            {model.model}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 0.5 }}>
-                            Displacement: {model.displacement}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 0.5 }}>
-                            Year: {model.year}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 0.5 }}>
-                            Model code: {model.modelCode}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 2 }}>
-                            Colour: {model.color}
-                        </Typography>
-                        <ViewDiagramButton onClick={() => setActiveStep(6)}>
-                            View Diagram
-                        </ViewDiagramButton>
-                    </ModelCard>
-                ))}
-            </Box>
-
-            {/* Second row */}
-            <Box sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                width: '100%',
-                mb: 3
-            }}>
-                {motorcycleModels.slice(3, 6).map((model, index) => (
-                    <ModelCard key={index + 3}>
-                        {/* Add this Box at the beginning of each ModelCard */}
-                        <Box sx={{
-                            position: 'absolute',
-                            top: '5px',
-                            right: '5px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            zIndex: 1
-                        }}>
-                            <Box sx={{
-                                width: '33px',
-                                height: '33px',
-                                borderRadius: '50%',
-                                backgroundColor: 'white',
-                                border: '1px solid #a9a9a9',
-                                display: 'flex',
-                                justifyContent: 'center',
-                                alignItems: 'center',
-                                overflow: 'hidden'
-                            }}>
-                                <img
-                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
-                                    alt={model.country}
-                                    style={{
-                                        width: '100%',
-                                        height: '100%',
-                                        objectFit: 'cover'
-                                    }}
-                                />
-                            </Box>
-                            <Typography variant="caption" sx={{
-                                fontSize: '0.6rem',
-                                fontWeight: 'bold',
-                                color: '#000000',
-                                textAlign: 'center',
-                                mt: '2px'
-                            }}>
-                                {model.country}
-                            </Typography>
-                        </Box>
-                        <Box sx={{
-                            width: '100%',
-                            height: '180px',
-                            mb: 2,
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            overflow: 'hidden'
-                        }}>
-                            <img
-                                src={model.mainImage}
-                                alt={model.name}
-                                style={{
-                                    maxWidth: '100%',
-                                    maxHeight: '100%',
-                                    objectFit: 'contain'
-                                }}
-                            />
-                        </Box>
-                        <Box sx={{
-                            display: 'flex',
-                            width: '100%',
-                            mb: 2,
-                            justifyContent: model.colorOptions.length === 2 ? 'center' : 'space-between',
-                            gap: '5%'
-                        }}>
-                            {model.colorOptions.map((colorImg, idx) => (
-                                <React.Fragment key={idx}>
-                                    <ColorOption onClick={() => setExpandedColorImage(colorImg)}>
-                                        <img
-                                            src={colorImg}
-                                            alt={`Color ${idx + 1}`}
-                                            style={{
-                                                width: '100%',
-                                                height: '100%',
-                                                objectFit: 'cover'
-                                            }}
-                                        />
-                                    </ColorOption>
-                                    {expandedColorImage === colorImg && (
-                                        <ExpandedColorPopup>
-                                            <PopupContent>
-                                                <CloseButton onClick={() => setExpandedColorImage(null)}>
-                                                    <CloseIcon />
-                                                </CloseButton>
-                                                <img
-                                                    src={colorImg}
-                                                    alt={`Expanded Color ${idx + 1}`}
-                                                    style={{
-                                                        maxWidth: '100%',
-                                                        maxHeight: 'calc(80vh - 60px)',
-                                                        objectFit: 'contain'
-                                                    }}
-                                                />
-                                            </PopupContent>
-                                        </ExpandedColorPopup>
-                                    )}
-                                </React.Fragment>
-                            ))}
-                        </Box>
-                        <Typography variant="h6" sx={{
-                            fontWeight: 'bold',
-                            mb: -1,
-                            textAlign: 'left',
-                            fontSize: '1.05rem'
-                        }}>
-                            {model.name}
-                        </Typography>
-                        <Typography variant="body2" sx={{
-                            fontWeight: 'bold',
-                            mb: 1.5,
-                            textAlign: 'left',
-                            fontSize: '1.05rem'
-                        }}>
-                            {model.model}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 0.5 }}>
-                            Displacement: {model.displacement}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 0.5 }}>
-                            Year: {model.year}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 0.5 }}>
-                            Model code: {model.modelCode}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 2 }}>
-                            Colour: {model.color}
-                        </Typography>
-                        <ViewDiagramButton onClick={() => setActiveStep(6)}>
-                            View Diagram
-                        </ViewDiagramButton>
-                    </ModelCard>
-                ))}
-            </Box>
-
-            {/* Third row */}
-            <Box sx={{
-                display: 'flex',
-                justifyContent: 'space-between',
-                width: '100%',
-                mb: 3
-            }}>
-                {motorcycleModels.slice(6, 9).map((model, index) => (
-                    <ModelCard key={index + 6}>
-                        {/* Add this Box at the beginning of each ModelCard */}
-                        <Box sx={{
-                            position: 'absolute',
-                            top: '5px',
-                            right: '5px',
-                            display: 'flex',
-                            flexDirection: 'column',
-                            alignItems: 'center',
-                            zIndex: 1
-                        }}>
-                            <Box sx={{
-                                width: '33px',
-                                height: '33px',
-                                borderRadius: '50%',
-                                backgroundColor: 'white',
-                                border: '1px solid #a9a9a9',
-                                display: 'flex',
-                                justifyContent: 'center',
-                                alignItems: 'center',
-                                overflow: 'hidden'
-                            }}>
-                                <img
-                                    src={`/flags/${model.country}.png`} // Assuming you add countryCode to your model data
-                                    alt={model.country}
-                                    style={{
-                                        width: '100%',
-                                        height: '100%',
-                                        objectFit: 'cover'
-                                    }}
-                                />
-                            </Box>
-                            <Typography variant="caption" sx={{
-                                fontSize: '0.6rem',
-                                fontWeight: 'bold',
-                                color: '#000000',
-                                textAlign: 'center',
-                                mt: '2px'
-                            }}>
-                                {model.country}
-                            </Typography>
-                        </Box>
-                        <Box sx={{
-                            width: '100%',
-                            height: '180px',
-                            mb: 2,
-                            display: 'flex',
-                            justifyContent: 'center',
-                            alignItems: 'center',
-                            overflow: 'hidden'
-                        }}>
-                            <img
-                                src={model.mainImage}
-                                alt={model.name}
-                                style={{
-                                    maxWidth: '100%',
-                                    maxHeight: '100%',
-                                    objectFit: 'contain'
-                                }}
-                            />
-                        </Box>
-                        <Box sx={{
-                            display: 'flex',
-                            width: '100%',
-                            mb: 2,
-                            justifyContent: model.colorOptions.length === 2 ? 'center' : 'space-between',
-                            gap: '5%'
-                        }}>
-                            {model.colorOptions.map((colorImg, idx) => (
-                                <React.Fragment key={idx}>
-                                    <ColorOption onClick={() => setExpandedColorImage(colorImg)}>
-                                        <img
-                                            src={colorImg}
-                                            alt={`Color ${idx + 1}`}
-                                            style={{
-                                                width: '100%',
-                                                height: '100%',
-                                                objectFit: 'cover'
-                                            }}
-                                        />
-                                    </ColorOption>
-                                    {expandedColorImage === colorImg && (
-                                        <ExpandedColorPopup>
-                                            <PopupContent>
-                                                <CloseButton onClick={() => setExpandedColorImage(null)}>
-                                                    <CloseIcon />
-                                                </CloseButton>
-                                                <img
-                                                    src={colorImg}
-                                                    alt={`Expanded Color ${idx + 1}`}
-                                                    style={{
-                                                        maxWidth: '100%',
-                                                        maxHeight: 'calc(80vh - 60px)',
-                                                        objectFit: 'contain'
-                                                    }}
-                                                />
-                                            </PopupContent>
-                                        </ExpandedColorPopup>
-                                    )}
-                                </React.Fragment>
-                            ))}
-                        </Box>
-                        <Typography variant="h6" sx={{
-                            fontWeight: 'bold',
-                            mb: -1,
-                            textAlign: 'left',
-                            fontSize: '1.05rem'
-                        }}>
-                            {model.name}
-                        </Typography>
-                        <Typography variant="body2" sx={{
-                            fontWeight: 'bold',
-                            mb: 1.5,
-                            textAlign: 'left',
-                            fontSize: '1.05rem'
-                        }}>
-                            {model.model}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 0.5 }}>
-                            Displacement: {model.displacement}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 0.5 }}>
-                            Year: {model.year}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 0.5 }}>
-                            Model code: {model.modelCode}
-                        </Typography>
-                        <Typography variant="body2" sx={{ mb: 2 }}>
-                            Colour: {model.color}
-                        </Typography>
-                        <ViewDiagramButton onClick={() => setActiveStep(6)}>
-                            View Diagram
-                        </ViewDiagramButton>
-                    </ModelCard>
-                ))}
-            </Box>
-        </>
-    );
 
     // Move this array outside of the JSX to avoid syntax errors
     const buttonAndPopupPositions = [
@@ -2045,19 +1504,13 @@ const ProductsPage = () => {
     const renderCurrentStep = () => {
         switch (activeStep) {
             case 1:
-                return renderDisplacementStep();
+                return renderCombinedStep();
             case 2:
                 return renderPartsCategoryStep();
             case 3:
-                return renderYearStep();
-            case 4:
-                return renderModelStep();
-            case 5:
-                return renderCountryStep();
-            case 6:
                 return renderViewDiagramStep();
             default:
-                return renderDisplacementStep();
+                return renderCombinedStep();
         }
     };
 
@@ -2083,7 +1536,7 @@ const ProductsPage = () => {
             }}>
                 {renderCurrentStep()}
 
-                {activeStep < 6 && (
+                {activeStep < 3 && (
                     <Box sx={{
                         position: { xs: 'static', sm: 'absolute' },
                         right: { sm: '-20px', md: '-40px', lg: '-60px' },
@@ -2098,18 +1551,17 @@ const ProductsPage = () => {
                                 Back
                             </BackButton>
                         )}
-                        {(activeStep >= 1 && activeStep <= 4) && (
-                            <NextButton
-                                onClick={() => setActiveStep(activeStep + 1)}
-                                sx={{ ml: activeStep > 1 ? 2 : 0 }}
-                            >
-                                Next
-                            </NextButton>
-                        )}
+                        <NextButton
+                            onClick={() => setActiveStep(activeStep + 1)}
+                            sx={{ ml: activeStep > 1 ? 2 : 0 }}
+                            disabled={activeStep === 1 && (!selectedDisplacement || !selectedYear || !selectedModel)}
+                        >
+                            Next
+                        </NextButton>
                     </Box>
                 )}
 
-                {activeStep === 6 && (
+                {activeStep === 3 && (
                     <Box sx={{
                         position: { xs: 'static', sm: 'absolute' },
                         right: { sm: '-20px', md: '-40px', lg: '-60px' },
