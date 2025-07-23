@@ -141,7 +141,8 @@ const Navbar = () => {
   const productMenuItems = [
     { name: 'Add Products', path: '/admin/products/add', icon: <AddIcon /> },
     { name: 'Edit Products', path: '/admin/products/edit/1', icon: <EditIcon /> },
-    { name: 'Delete Products', path: '/admin/products/delete/1', icon: <DeleteIcon /> }
+    { name: 'Delete Products', path: '/admin/products/delete/1', icon: <DeleteIcon /> },
+    { name: 'Upload PDF', path: '/admin/pdfuploader', icon: <AddIcon /> }
   ];
 
   const staticTabs = [
