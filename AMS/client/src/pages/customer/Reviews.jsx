@@ -267,7 +267,7 @@ const Reviews = () => {
         </Alert>
       )}
 
-      {/* Add Review Dialog */}
+      {/* Add Review Dialog */}/
       <Dialog open={open} onClose={handleClose}>
         <DialogTitle>Add a Review</DialogTitle>
         <form onSubmit={handleSubmit}>
