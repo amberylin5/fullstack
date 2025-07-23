@@ -46,30 +46,6 @@ const AddProduct = () => {
     const [confirmDialogOpen, setConfirmDialogOpen] = useState(false);
     const [anchorEl, setAnchorEl] = useState(null);
     const [productsMenuOpen, setProductsMenuOpen] = useState(null);
-    const [country, setCountry] = useState('');
-    const countryList = [
-        "Afghanistan", "Albania", "Algeria", "Andorra", "Angola", "Antigua and Barbuda", "Argentina", "Armenia", "Australia", "Austria",
-        "Azerbaijan", "Bahamas", "Bahrain", "Bangladesh", "Barbados", "Belarus", "Belgium", "Belize", "Benin", "Bhutan", "Bolivia",
-        "Bosnia and Herzegovina", "Botswana", "Brazil", "Brunei", "Bulgaria", "Burkina Faso", "Burundi", "Cabo Verde", "Cambodia",
-        "Cameroon", "Canada", "Central African Republic", "Chad", "Chile", "China", "Colombia", "Comoros", "Congo (Congo-Brazzaville)",
-        "Costa Rica", "Croatia", "Cuba", "Cyprus", "Czechia", "Democratic Republic of the Congo", "Denmark", "Djibouti", "Dominica",
-        "Dominican Republic", "Ecuador", "Egypt", "El Salvador", "Equatorial Guinea", "Eritrea", "Estonia", "Eswatini", "Ethiopia",
-        "Fiji", "Finland", "France", "Gabon", "Gambia", "Georgia", "Germany", "Ghana", "Greece", "Grenada", "Guatemala", "Guinea",
-        "Guinea-Bissau", "Guyana", "Haiti", "Honduras", "Hungary", "Iceland", "India", "Indonesia", "Iran", "Iraq", "Ireland",
-        "Israel", "Italy", "Jamaica", "Japan", "Jordan", "Kazakhstan", "Kenya", "Kiribati", "Kuwait", "Kyrgyzstan", "Laos",
-        "Latvia", "Lebanon", "Lesotho", "Liberia", "Libya", "Liechtenstein", "Lithuania", "Luxembourg", "Madagascar", "Malawi",
-        "Malaysia", "Maldives", "Mali", "Malta", "Marshall Islands", "Mauritania", "Mauritius", "Mexico", "Micronesia", "Moldova",
-        "Monaco", "Mongolia", "Montenegro", "Morocco", "Mozambique", "Myanmar (Burma)", "Namibia", "Nauru", "Nepal", "Netherlands",
-        "New Zealand", "Nicaragua", "Niger", "Nigeria", "North Korea", "North Macedonia", "Norway", "Oman", "Pakistan", "Palau",
-        "Palestine State", "Panama", "Papua New Guinea", "Paraguay", "Peru", "Philippines", "Poland", "Portugal", "Qatar",
-        "Romania", "Russia", "Rwanda", "Saint Kitts and Nevis", "Saint Lucia", "Saint Vincent and the Grenadines", "Samoa",
-        "San Marino", "Sao Tome and Principe", "Saudi Arabia", "Senegal", "Serbia", "Seychelles", "Sierra Leone", "Singapore",
-        "Slovakia", "Slovenia", "Solomon Islands", "Somalia", "South Africa", "South Korea", "South Sudan", "Spain", "Sri Lanka",
-        "Sudan", "Suriname", "Sweden", "Switzerland", "Syria", "Tajikistan", "Tanzania", "Thailand", "Timor-Leste", "Togo",
-        "Tonga", "Trinidad and Tobago", "Tunisia", "Turkey", "Turkmenistan", "Tuvalu", "Uganda", "Ukraine", "United Arab Emirates",
-        "United Kingdom", "United States", "Uruguay", "Uzbekistan", "Vanuatu", "Vatican City", "Venezuela", "Vietnam", "Yemen",
-        "Zambia", "Zimbabwe"
-    ];
     const [colors, setColors] = useState(['', '', '']); // For country destination colors
     const [colourImages, setColourImages] = useState([null, null, null]); // For all colour images
     const [mainColourImage, setMainColourImage] = useState(null);
@@ -570,23 +546,23 @@ const AddProduct = () => {
 
             // Append additional fields for country destination
             if (productDestination === 'Country') {
-            formData.append('displacement', additionalFields.displacement);
-            formData.append('year', additionalFields.year);
-            formData.append('modelCode', additionalFields.modelCode);
-            formData.append('colors', JSON.stringify(colors.filter(c => c !== '')));
+                formData.append('displacement', additionalFields.displacement);
+                formData.append('year', additionalFields.year);
+                formData.append('modelCode', additionalFields.modelCode);
+                formData.append('colors', JSON.stringify(colors.filter(c => c !== '')));
 
-            for (let i = 0; i < colourImages.length; i++) {
-                if (colourImages[i]) {
-                const blob = await fetch(colourImages[i]).then(r => r.blob());
-                formData.append(`colourImage${i}`, blob, `colour${i}.jpg`);
+                for (let i = 0; i < colourImages.length; i++) {
+                    if (colourImages[i]) {
+                        const blob = await fetch(colourImages[i]).then(r => r.blob());
+                        formData.append(`colourImage${i}`, blob, `colour${i}.jpg`);
+                    }
                 }
-            }
             }
 
             // Append image if present
             const fileInput = document.getElementById('image-upload');
             if (fileInput.files[0]) {
-            formData.append('image', fileInput.files[0]);
+                formData.append('image', fileInput.files[0]);
             }
 
             // Append other fields
@@ -595,51 +571,51 @@ const AddProduct = () => {
 
             // Send product creation request
             const response = await fetch('http://localhost:3002/api/products', {
-            method: 'POST',
-            body: formData,
+                method: 'POST',
+                body: formData,
             });
 
             const text = await response.text();
             let data;
             try {
-            data = JSON.parse(text);
+                data = JSON.parse(text);
             } catch (e) {
-            throw new Error('Server error: ' + text);
+                throw new Error('Server error: ' + text);
             }
 
             if (!response.ok) {
-            let errorMsg = data.message || data.errors;
-            if (typeof errorMsg === 'object') {
-                errorMsg = JSON.stringify(errorMsg);
-            }
-            throw new Error(errorMsg || 'Network response was not ok');
+                let errorMsg = data.message || data.errors;
+                if (typeof errorMsg === 'object') {
+                    errorMsg = JSON.stringify(errorMsg);
+                }
+                throw new Error(errorMsg || 'Network response was not ok');
             }
 
             const productId = data.id; // Assumes backend returns new product ID here
 
             // Now submit each hotspot as a part linked to this product
             for (const hs of hotspots) {
-            const partPayload = {
-                productId,
-                partName: hs.partName,
-                partNumber: hs.partNumber || '',
-                price: Number(hs.price),
-                quantity: Number(hs.quantity),
-                number: hs.number,
-            };
+                const partPayload = {
+                    productId,
+                    partName: hs.partName,
+                    partNumber: hs.partNumber || '',
+                    price: Number(hs.price),
+                    quantity: Number(hs.quantity),
+                    number: hs.number,
+                };
 
-            const partResponse = await fetch('http://localhost:3002/api/parts', {
-                method: 'POST',
-                headers: {
-                'Content-Type': 'application/json',
-                },
-                body: JSON.stringify(partPayload),
-            });
+                const partResponse = await fetch('http://localhost:3002/api/parts', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(partPayload),
+                });
 
-            if (!partResponse.ok) {
-                const errorText = await partResponse.text();
-                throw new Error('Failed to save part: ' + errorText);
-            }
+                if (!partResponse.ok) {
+                    const errorText = await partResponse.text();
+                    throw new Error('Failed to save part: ' + errorText);
+                }
             }
 
             console.log('Success: Product and parts saved', data);
@@ -657,9 +633,9 @@ const AddProduct = () => {
             setTextBoxes([]);
             setColors(['', '']);
             setAdditionalFields({
-            displacement: '',
-            year: '',
-            modelCode: '',
+                displacement: '',
+                year: '',
+                modelCode: '',
             });
 
         } catch (error) {
@@ -855,7 +831,6 @@ const AddProduct = () => {
                     {/* Other options */}
                     <MenuItem value="Year">Year</MenuItem>
                     <MenuItem value="Model">Model</MenuItem>
-                    <MenuItem value="Country">Country</MenuItem>
                 </Select>
             </FormControl>
 
@@ -888,10 +863,9 @@ const AddProduct = () => {
             {/* Price Field */}
             {(productDestination === 'Year' ||
                 productDestination === 'Model' ||
-                productDestination === 'Country' ||
                 productDestination === 'Brands We Carry'
             ) ? null : (
-                // Only show price for destinations NOT: default (""), Brands We Carry, Year, Model, Country,
+                // Only show price for destinations NOT: default (""), Brands We Carry, Year, Model,
                 // Displacement options, or Parts Category options
                 !(
                     productDestination === "" ||
@@ -910,137 +884,9 @@ const AddProduct = () => {
                 )
             )}
 
-
-            {/* Country-specific fields */}
-            {
-                productDestination === 'Country' && (
-                    <>
-                        <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                            Additional Information
-                        </Typography>
-                        <TextField
-                            fullWidth
-                            label="Displacement"
-                            value={additionalFields.displacement}
-                            onChange={(e) => setAdditionalFields({ ...additionalFields, displacement: e.target.value })}
-                            sx={{ mb: 2 }}
-                        />
-                        <TextField
-                            fullWidth
-                            label="Year"
-                            value={additionalFields.year}
-                            onChange={(e) => setAdditionalFields({ ...additionalFields, year: e.target.value })}
-                            sx={{ mb: 2 }}
-                        />
-                        <TextField
-                            fullWidth
-                            label="Model Code"
-                            value={additionalFields.modelCode}
-                            onChange={(e) => setAdditionalFields({ ...additionalFields, modelCode: e.target.value })}
-                            sx={{ mb: 2 }}
-                        />
-                        <TextField
-                            fullWidth
-                            label="Colour Code"
-                            value={additionalFields.colorCode}
-                            onChange={(e) => setAdditionalFields({ ...additionalFields, colorCode: e.target.value })}
-                            sx={{ mb: 4 }}
-                        />
-
-                        {/* Upload Image and Colour Images Row */}
-                        {/* Upload Image and Colour Images Row */}
-                        <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2, mb: 2 }}>
-                            <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
-                                Upload Colour Images
-                            </Typography>
-                            {colors.map((color, index) => (
-                                <Box key={`colour-${index}`}>
-                                    <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                                        <Typography variant="subtitle1" sx={{ fontWeight: 400, fontSize: '1rem', mb: 1 }}>
-                                            {index === 0 ? 'Main Colour' : `Colour ${index}`}
-                                        </Typography>
-                                        {index >= 2 && (
-                                            <IconButton
-                                                onClick={() => removeColorField(index)}
-                                                sx={{ color: '#E21E27' }}
-                                            >
-                                                <DeleteIcon fontSize="small" />
-                                            </IconButton>
-                                        )}
-                                    </Box>
-                                    <Paper
-                                        variant="outlined"
-                                        sx={{
-                                            p: 2,
-                                            mb: 2,
-                                            border: '2px dashed #ccc',
-                                            textAlign: 'center',
-                                            cursor: 'pointer',
-                                            backgroundColor: colourImages[index] ? 'transparent' : '#fafafa',
-                                            minHeight: 150,
-                                            display: 'flex',
-                                            flexDirection: 'column',
-                                            justifyContent: 'center',
-                                            alignItems: 'center',
-                                            transition: 'min-height 0.2s',
-                                            minWidth: 0,
-                                            ...(colourImages[index] && { minHeight: 400 }),
-                                            position: 'relative'
-                                        }}
-                                        onDragOver={handleDragOver}
-                                        onDrop={e => handleColourImageDrop(e, index)}
-                                        onClick={() => document.getElementById(`colour-upload-${index}`).click()}
-                                    >
-                                        {colourImages[index] ? (
-                                            <img
-                                                src={colourImages[index]}
-                                                alt={index === 0 ? 'Main Colour' : `Colour ${index}`}
-                                                style={{
-                                                    width: '100%',
-                                                    height: '380px',
-                                                    objectFit: 'contain',
-                                                    margin: '0 auto 8px auto'
-                                                }}
-                                            />
-                                        ) : (
-                                            <>
-                                                <Box sx={{ display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%' }}>
-                                                    <CloudUploadIcon sx={{ fontSize: 60, color: '#225095', mb: 1 }} />
-                                                </Box>
-                                                <Typography variant="body1" gutterBottom>
-                                                    Drag and drop an image here or
-                                                </Typography>
-                                                <Typography variant="body2" color="text.secondary">
-                                                    Browse File
-                                                </Typography>
-                                            </>
-                                        )}
-                                        <input
-                                            id={`colour-upload-${index}`}
-                                            type="file"
-                                            accept="image/*"
-                                            style={{ display: 'none' }}
-
-                                        />
-                                    </Paper>
-                                </Box>
-                            ))}
-                        </Box>
-                        <Button
-                            variant="outlined"
-                            onClick={addColorField}
-                            startIcon={<AddIcon />}
-                            sx={{ mb: 4 }}
-                        >
-                            Add Colour Option
-                        </Button>
-                    </>
-                )
-            }
-
             {/* Image Upload - Only show for certain destinations */}
             {
-                showImageUpload && productDestination !== 'Country' && (
+                showImageUpload && (
                     <>
                         <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
                             Upload Image
@@ -1656,7 +1502,7 @@ const AddProduct = () => {
                 <Button
                     variant="contained"
                     onClick={handleSubmit}
-                    disabled={!title || !productDestination || (showImageUpload && !image) || (productDestination === 'Country' && colors[0] === '')}
+                    disabled={!title || !productDestination || (showImageUpload && !image)}
                     sx={{
                         backgroundColor: '#225095',
                         color: 'white',
