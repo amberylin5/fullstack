@@ -1,5 +1,4 @@
-import React, { useState, useEffect, useRef, useCallback } from 'react';
-import { Users, ShoppingCart, Bike, Package, RefreshCw } from 'lucide-react';
+import React, { useState, useEffect, useCallback } from 'react';
 
 const AdminDashboard = () => {
   const [data, setData] = useState({
@@ -8,59 +7,40 @@ const AdminDashboard = () => {
     topBikeModels: [],
     requiredParts: []
   });
-  const [lastUpdated, setLastUpdated] = useState(new Date());
-  const [isLoading, setIsLoading] = useState(false);
-
-  const generateTopCustomers = useCallback(() => {
-    const customers = ['johndoe', 'janebrown', 'alex_smith', 'best.dealer', 'mr.cars', 'bike_expert', 'speed_racer'];
-    return customers.sort(() => 0.5 - Math.random()).slice(0, 5).map((name, index) => ({
-      name,
-      orders: Math.floor(Math.random() * 50) + 20 - index * 2,
-      value: Math.floor(Math.random() * 50) + 20 - index * 2
-    }));
-  }, []);
-
-  const generateTopBikeParts = useCallback(() => {
-    const parts = ['Headlight', 'Water Pump', 'Battery', 'Brake Pad', 'Chain', 'Tire'];
-    return parts.sort(() => 0.5 - Math.random()).slice(0, 3).map((name, index) => ({
-      name,
-      enquiries: Math.floor(Math.random() * 40) + 25 - index * 3,
-      value: Math.floor(Math.random() * 40) + 25 - index * 3
-    }));
-  }, []);
-
-  const generateTopBikeModels = useCallback(() => {
-    const models = ['Honda CBR', 'Yamaha R15', 'KTM Duke', 'Bajaj Pulsar', 'Royal Enfield', 'TVS Apache'];
-    const colors = ['#8884d8', '#82ca9d', '#ffc658', '#ff7c7c', '#8dd1e1', '#d084d0'];
-    return models.sort(() => 0.5 - Math.random()).slice(0, 3).map((name, index) => ({
-      name,
-      enquiries: Math.floor(Math.random() * 35) + 20 - index * 2,
-      color: colors[index]
-    }));
-  }, []);
-
-  const generateRequiredParts = useCallback(() => {
-    const parts = ['Cylinder Head Cover', 'Cylinder Head', 'Cam Chain', 'Starting Clutch', 'A.C Generator Cover', 'Water Pump', 'Starter Motor', 'Crankcase', 'Piston', 'ABS Modulator', 'Brake Disc', 'Air Filter'];
-    return parts.sort(() => 0.5 - Math.random()).slice(0, 10).map((name, index) => ({
-      name,
-      required: Math.floor(Math.random() * 30) + 15 - index,
-      priority: index < 3 ? 'High' : index < 6 ? 'Medium' : 'Low'
-    }));
-  }, []);
 
   const updateData = useCallback(() => {
-    setIsLoading(true);
-    setTimeout(() => {
-      setData({
-        topCustomers: generateTopCustomers(),
-        topBikeParts: generateTopBikeParts(),
-        topBikeModels: generateTopBikeModels(),
-        requiredParts: generateRequiredParts()
+    Promise.all([
+      fetch('/api/dashboard/top-customers').then(res => res.json()),
+      fetch('/api/dashboard/top-categories').then(res => res.json()),
+      fetch('/api/dashboard/top-models').then(res => res.json()),
+      fetch('/api/dashboard/top-parts').then(res => res.json()),
+    ])
+      .then(([res1, res2, res3, res4]) => {
+        const pieColors = ['#4f46e5', '#f59e0b', '#8b5cf6'];
+
+        setData({
+          topCustomers: res1.map(item => ({
+            name: item.name,
+            orders: item.totalOrders
+          })),
+          topBikeParts: res2.map(item => ({
+            name: item.category,
+            enquiries: item.enquiries
+          })),
+          topBikeModels: res3.map((item, idx) => ({
+            name: item.model,
+            enquiries: item.enquiries,
+            color: pieColors[idx % pieColors.length]
+          })),
+          requiredParts: res4.map(item => ({
+            name: item.part_name
+          }))
+        });
+      })
+      .catch((err) => {
+        console.error("❌ Dashboard fetch error:", err);
       });
-      setLastUpdated(new Date());
-      setIsLoading(false);
-    }, 1000);
-  }, [generateTopCustomers, generateTopBikeParts, generateTopBikeModels, generateRequiredParts]);
+  }, []);
 
   useEffect(() => {
     updateData();
@@ -68,59 +48,123 @@ const AdminDashboard = () => {
     return () => clearInterval(interval);
   }, [updateData]);
 
-  const StatCard = ({ title, icon: Icon, children }) => (
-    <div className="bg-white rounded-xl shadow p-6 border border-gray-200">
-      <div className="flex items-center justify-between mb-4">
-        <h3 className="text-lg font-semibold text-gray-800">{title}</h3>
-        <Icon className="h-6 w-6 text-indigo-600" />
-      </div>
-      {children}
-    </div>
-  );
-
-  const BarChart = ({ data, dataKey, nameKey, color = '#3b82f6' }) => {
-    const maxValue = Math.max(...data.map(item => item[dataKey]));
-    return (
-      <div className="space-y-3">
-        {data.map((item, index) => (
-          <div key={index} className="flex items-center">
-            <div className="w-24 text-sm font-medium text-gray-700 truncate">{item[nameKey]}</div>
-            <div className="flex-1 mx-3">
-              <div className="bg-gray-200 rounded-full h-6 relative">
-                <div className="rounded-full h-6 flex items-center justify-end pr-2 text-xs font-bold text-white" style={{ width: `${(item[dataKey] / maxValue) * 100}%`, backgroundColor: color }}>{item[dataKey]}</div>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    );
+  const styles = {
+    container: {
+      padding: '40px',
+      fontFamily: 'Arial, sans-serif',
+      backgroundColor: '#f8f9fa',
+      minHeight: '100vh'
+    },
+    title: {
+      fontSize: '32px',
+      fontWeight: 'bold',
+      marginBottom: '30px'
+    },
+    grid: {
+      display: 'grid',
+      gridTemplateColumns: '1fr 1fr',
+      gap: '30px'
+    },
+    card: {
+      backgroundColor: 'white',
+      borderRadius: '8px',
+      padding: '24px',
+      boxShadow: '0 2px 8px rgba(0,0,0,0.05)'
+    },
+    cardTitle: {
+      fontSize: '20px',
+      fontWeight: '600',
+      marginBottom: '20px'
+    },
+    barItem: {
+      display: 'flex',
+      alignItems: 'center',
+      marginBottom: '10px'
+    },
+    barLabel: {
+      width: '100px',
+      fontSize: '14px'
+    },
+    bar: {
+      height: '20px',
+      backgroundColor: '#8b5cf6',
+      color: 'white',
+      padding: '0 8px',
+      borderRadius: '4px',
+      lineHeight: '20px',
+      minWidth: '30px'
+    },
+    caption: {
+      fontSize: '12px',
+      textAlign: 'right',
+      marginTop: '8px',
+      color: '#666'
+    },
+    list: {
+      paddingLeft: '20px',
+      lineHeight: '1.8',
+      fontSize: '14px'
+    },
+    twoColumn: {
+      display: 'flex',
+      justifyContent: 'space-between'
+    },
+    pieChartWrapper: {
+      display: 'flex',
+      flexDirection: 'column',
+      alignItems: 'center'
+    }
   };
 
-  const PieChart = ({ data }) => {
+  const DonutChart = ({ data }) => {
+    if (!data?.length) return <p style={{ fontSize: '14px', color: '#888' }}>No data available.</p>;
+
     const total = data.reduce((sum, item) => sum + item.enquiries, 0);
     let currentAngle = 0;
+    const radius = 80;
+    const center = 100;
+    const circumference = 2 * Math.PI * radius;
 
     return (
-      <div className="flex flex-col items-center">
-        <svg width="200" height="200" viewBox="0 0 100 100" className="mb-4">
+      <div style={styles.pieChartWrapper}>
+        <svg width="200" height="200" viewBox="0 0 200 200">
+          <circle cx={center} cy={center} r={radius} fill="none" stroke="#eee" strokeWidth="25" />
           {data.map((item, index) => {
-            const percentage = (item.enquiries / total) * 100;
-            const angle = (percentage / 100) * 360;
-            const x1 = 50 + 45 * Math.cos((Math.PI * currentAngle) / 180);
-            const y1 = 50 + 45 * Math.sin((Math.PI * currentAngle) / 180);
-            const endAngle = currentAngle + angle;
-            const x2 = 50 + 45 * Math.cos((Math.PI * endAngle) / 180);
-            const y2 = 50 + 45 * Math.sin((Math.PI * endAngle) / 180);
-            const largeArc = angle > 180 ? 1 : 0;
-            const d = `M50,50 L${x1},${y1} A45,45 0 ${largeArc} 1 ${x2},${y2} Z`;
-            currentAngle += angle;
-            return <path key={index} d={d} fill={item.color} />;
+            const value = item.enquiries;
+            const percentage = value / total;
+            const arcLength = circumference * percentage;
+            const offset = circumference * (1 - currentAngle);
+            const color = item.color || ['#4f46e5', '#f59e0b', '#8b5cf6'][index % 3];
+
+            currentAngle += percentage;
+
+            return (
+              <circle
+                key={index}
+                cx={center}
+                cy={center}
+                r={radius}
+                fill="none"
+                stroke={color}
+                strokeWidth="25"
+                strokeDasharray={`${arcLength} ${circumference}`}
+                strokeDashoffset={offset}
+                style={{ transformOrigin: '100px 100px', transform: 'rotate(-90deg)' }}
+              />
+            );
           })}
         </svg>
-        <div className="space-y-1">
+        <div style={{ marginTop: '10px' }}>
           {data.map((item, index) => (
-            <div key={index} className="flex items-center text-sm">
-              <div className="w-3 h-3 rounded-full mr-2" style={{ backgroundColor: item.color }}></div>
+            <div key={index} style={{ fontSize: '13px', marginBottom: '4px' }}>
+              <span style={{
+                display: 'inline-block',
+                width: '10px',
+                height: '10px',
+                backgroundColor: item.color,
+                marginRight: '6px',
+                borderRadius: '50%'
+              }}></span>
               {item.name}: {item.enquiries} ({((item.enquiries / total) * 100).toFixed(1)}%)
             </div>
           ))}
@@ -130,40 +174,68 @@ const AdminDashboard = () => {
   };
 
   return (
-    <div className="min-h-screen bg-gray-50 px-4 py-8">
-      <div className="max-w-7xl mx-auto space-y-8">
-        <div className="flex justify-between items-center">
-          <h1 className="text-3xl font-bold text-gray-900">Admin Dashboard</h1>
-          <button onClick={updateData} disabled={isLoading} className="flex items-center px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 disabled:opacity-50">
-            <RefreshCw className={`h-4 w-4 mr-2 ${isLoading ? 'animate-spin' : ''}`} />
-            Refresh
-          </button>
+    <div style={styles.container}>
+      <h1 style={styles.title}>Dashboard</h1>
+
+      <div style={styles.grid}>
+
+        {/* Top 5 Customers */}
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>Top 5 Customers</h2>
+          <ul style={styles.list}>
+            {data.topCustomers.length > 0 ? (
+              data.topCustomers.map((item, index) => (
+                <li key={index}>{item.name}</li>
+              ))
+            ) : (
+              <li>No data available</li>
+            )}
+          </ul>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-          <StatCard title="Top 5 Customers" icon={Users}>
-            <BarChart data={data.topCustomers} dataKey="orders" nameKey="name" />
-          </StatCard>
+        {/* Top 3 Bike Part Categories Enquired */}
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>Top 3 Bike Part Categories Enquired</h2>
+          {data.topBikeParts.map((item, index) => (
+            <div style={styles.barItem} key={index}>
+              <div style={styles.barLabel}>{item.name}</div>
+              <div
+                style={{
+                  ...styles.bar,
+                  width: `${item.enquiries * 30}px`,
+                  backgroundColor: ['#8b5cf6', '#06b6d4', '#dc2626'][index % 3]
+                }}
+              >
+                {item.enquiries}
+              </div>
+            </div>
+          ))}
+          <p style={styles.caption}>Number of enquiries →</p>
+        </div>
 
-          <StatCard title="Top 3 Bike Part Categories" icon={ShoppingCart}>
-            <BarChart data={data.topBikeParts} dataKey="enquiries" nameKey="name" color="#10b981" />
-          </StatCard>
+        {/* Top 3 Bike Models Enquired */}
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>Top 3 Bike Models Enquired</h2>
+          <DonutChart data={data.topBikeModels} />
+        </div>
 
-          <StatCard title="Top 3 Bike Models Enquired" icon={Bike}>
-            <PieChart data={data.topBikeModels} />
-          </StatCard>
-
-          <StatCard title="Top 10 Parts Required" icon={Package}>
-            <ul className="divide-y divide-gray-200">
-              {data.requiredParts.map((item, index) => (
-                <li key={index} className="py-2 flex justify-between items-center">
-                  <span>{index + 1}. {item.name}</span>
-                  <span className={`text-xs font-semibold px-2 py-1 rounded-full ${item.priority === 'High' ? 'bg-red-100 text-red-700' : item.priority === 'Medium' ? 'bg-yellow-100 text-yellow-700' : 'bg-green-100 text-green-700'}`}>{item.priority}</span>
-                </li>
+        {/* Top 10 Parts Required */}
+        <div style={styles.card}>
+          <h2 style={styles.cardTitle}>Top 10 Parts Required</h2>
+          <div style={styles.twoColumn}>
+            <ul style={styles.list}>
+              {data.requiredParts.slice(0, 5).map((item, index) => (
+                <li key={index}>{index + 1}. {item.name}</li>
               ))}
             </ul>
-          </StatCard>
+            <ul style={styles.list}>
+              {data.requiredParts.slice(5, 10).map((item, index) => (
+                <li key={index + 5}>{index + 6}. {item.name}</li>
+              ))}
+            </ul>
+          </div>
         </div>
+
       </div>
     </div>
   );

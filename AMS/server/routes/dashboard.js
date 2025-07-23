@@ -6,19 +6,19 @@ const db = require('../models'); // Sequelize or your DB connection
 router.get('/top-customers', async (req, res) => {
   try {
     const [rows] = await db.sequelize.query(`
-      SELECT customer_name AS name, COUNT(*) AS totalOrders
-      FROM orders
-      GROUP BY customer_name
+      SELECT CONCAT(firstName, ' ', lastName) AS name, COUNT(*) AS totalOrders
+      FROM Orders
+      GROUP BY firstName, lastName
       ORDER BY totalOrders DESC
       LIMIT 5;
     `);
+    console.log("✅ Query result:", rows); // ✅ ADD THIS
     res.json(rows);
   } catch (err) {
-    console.error('❌ Query Error:', err.message);
+    console.error('❌ Query Error:', err); // ✅ FULL error object, not just err.message
     res.status(500).json({ error: err.message });
   }
 });
-
 
 
 

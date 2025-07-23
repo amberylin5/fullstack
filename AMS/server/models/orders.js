@@ -3,12 +3,8 @@ module.exports = (sequelize, DataTypes) => {
   const Order = sequelize.define('Order', {
     orderId: {
       type: DataTypes.INTEGER,
-      primaryKey: true,
-      autoIncrement: true,
-      validate: {
-        min: 1000,
-        max: 9999
-      }
+      allowNull: false
+      // DO NOT add autoIncrement or primaryKey here
     },
     firstName: {
       type: DataTypes.STRING,
@@ -33,6 +29,10 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.ENUM('pending', 'completed', 'cancelled'),
       defaultValue: 'pending'
     }
+  }, {
+    timestamps: false,
+    freezeTableName: true,
+    tableName: 'Orders' // matches your real table name exactly
   });
 
   return Order;
