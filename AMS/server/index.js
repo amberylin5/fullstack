@@ -111,7 +111,7 @@ app.use((req, res) => {
 
 // Start server after DB is ready
 const port = process.env.APP_PORT || 3001;
-db.sequelize.sync({ alter: true })
+db.sequelize.sync()
   .then(() => {
       console.log('Database synced!');
       initializeDefaultContent();
