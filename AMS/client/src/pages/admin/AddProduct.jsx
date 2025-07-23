@@ -718,9 +718,10 @@ const AddProduct = () => {
                         },
                     }}
                 >
+                    {/* First item - Brands We Carry */}
                     <MenuItem value="Brands We Carry">Brands We Carry</MenuItem>
 
-                    {/* Displacement dropdown */}
+                    {/* Second item - Displacement dropdown */}
                     <Box
                         onMouseEnter={() => setProductsMenuOpen('displacement')}
                         onMouseLeave={() => setProductsMenuOpen(null)}
@@ -774,7 +775,13 @@ const AddProduct = () => {
                         )}
                     </Box>
 
-                    {/* Parts Category dropdown */}
+                    {/* Third item - Year */}
+                    <MenuItem value="Year">Year</MenuItem>
+
+                    {/* Fourth item - Model */}
+                    <MenuItem value="Model">Model</MenuItem>
+
+                    {/* Fifth item - Parts Category dropdown */}
                     <Box
                         onMouseEnter={() => setProductsMenuOpen('partsCategory')}
                         onMouseLeave={() => setProductsMenuOpen(null)}
@@ -827,10 +834,6 @@ const AddProduct = () => {
                             </Box>
                         )}
                     </Box>
-
-                    {/* Other options */}
-                    <MenuItem value="Year">Year</MenuItem>
-                    <MenuItem value="Model">Model</MenuItem>
                 </Select>
             </FormControl>
 
