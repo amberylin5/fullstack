@@ -37,7 +37,7 @@ import ContactUs from './pages/customer/ContactUs';
 import Reviews from './pages/customer/Reviews';
 
 import Cart from './pages/customer/Cart';
-import CustomerInfo from './pages/customer/CustomerInfo';
+import CustomerInfoWrapper from './pages/customer/CustomerInfoWrapper';
 import QrCode from './pages/customer/QrCode';
 
 import Profile from './pages/customer/Profile';
@@ -73,7 +73,7 @@ function MainLayout() {
           <Route path="/contact" element={<ContactUs />} />
           <Route path="/reviews" element={<Reviews />} />
           <Route path="/cart" element={<Cart />} />
-          <Route path="/customerinfo" element={<CustomerInfo />} />
+          <Route path="/customerinfo" element={<CustomerInfoWrapper />} />
           <Route path="/qrcode" element={<QrCode />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/yamahaproducts" element={<YamahaProducts />} />
