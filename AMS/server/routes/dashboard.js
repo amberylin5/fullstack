@@ -1,8 +1,48 @@
-// routes/dashboardRoutes.js
 const express = require('express');
 const router = express.Router();
-const db = require('../models'); // Sequelize or your DB connection
 
+// Uncomment this line if you're using Sequelize with MySQL
+// const db = require('../models'); 
+
+// ✅ Hardcoded mock data
+const mockData = {
+  topCustomers: [
+    { name: "John Tan", totalOrders: 15 },
+    { name: "Alicia Lim", totalOrders: 12 },
+    { name: "David Lee", totalOrders: 10 },
+    { name: "Sarah Ng", totalOrders: 9 },
+    { name: "Alex Chua", totalOrders: 7 }
+  ],
+  topCategories: [
+    { category: "Brakes", enquiries: 30 },
+    { category: "Chains", enquiries: 25 },
+    { category: "Pedals", enquiries: 20 }
+  ],
+  topModels: [
+    { model: "SpeedX Pro", enquiries: 40 },
+    { model: "Roadster Elite", enquiries: 35 },
+    { model: "Urban Trekker", enquiries: 30 }
+  ],
+  topParts: [
+    { part_name: "Brake Cable", totalSold: 50 },
+    { part_name: "Gear Shifter", totalSold: 45 },
+    { part_name: "Saddle", totalSold: 42 },
+    { part_name: "Pedal", totalSold: 40 },
+    { part_name: "Chain", totalSold: 38 },
+    { part_name: "Tire", totalSold: 35 },
+    { part_name: "Crankset", totalSold: 33 },
+    { part_name: "Derailleur", totalSold: 30 },
+    { part_name: "Spokes", totalSold: 28 },
+    { part_name: "Rim", totalSold: 25 }
+  ]
+};
+
+// 🟢 Mock route — Top Customers
+router.get('/top-customers', (req, res) => {
+  res.json(mockData.topCustomers);
+});
+
+/*
 router.get('/top-customers', async (req, res) => {
   try {
     const [rows] = await db.sequelize.query(`
@@ -12,16 +52,22 @@ router.get('/top-customers', async (req, res) => {
       ORDER BY totalOrders DESC
       LIMIT 5;
     `);
-    console.log("✅ Query result:", rows); // ✅ ADD THIS
+    console.log("✅ Query result:", rows);
     res.json(rows);
   } catch (err) {
-    console.error('❌ Query Error:', err); // ✅ FULL error object, not just err.message
+    console.error('❌ Query Error:', err);
     res.status(500).json({ error: err.message });
   }
 });
+*/
 
 
+// 🟢 Mock route — Top Categories
+router.get('/top-categories', (req, res) => {
+  res.json(mockData.topCategories);
+});
 
+/*
 router.get('/top-categories', async (req, res) => {
   try {
     const [rows] = await db.sequelize.query(`
@@ -38,8 +84,15 @@ router.get('/top-categories', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+*/
 
 
+// 🟢 Mock route — Top Models
+router.get('/top-models', (req, res) => {
+  res.json(mockData.topModels);
+});
+
+/*
 router.get('/top-models', async (req, res) => {
   try {
     const [rows] = await db.sequelize.query(`
@@ -56,8 +109,15 @@ router.get('/top-models', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+*/
 
 
+// 🟢 Mock route — Top Parts
+router.get('/top-parts', (req, res) => {
+  res.json(mockData.topParts);
+});
+
+/*
 router.get('/top-parts', async (req, res) => {
   try {
     const [rows] = await db.sequelize.query(`
@@ -74,7 +134,6 @@ router.get('/top-parts', async (req, res) => {
     res.status(500).json({ error: err.message });
   }
 });
+*/
 
 module.exports = router;
-
-
