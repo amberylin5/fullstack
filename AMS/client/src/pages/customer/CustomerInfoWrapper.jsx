@@ -2,36 +2,31 @@ import React, { useState, useEffect } from 'react';
 import { Elements } from '@stripe/react-stripe-js';
 import { loadStripe } from '@stripe/stripe-js';
 import CustomerInfo from './CustomerInfo';
-import { Box, Typography } from '@mui/material'; // Added missing imports
+import { Box, Typography } from '@mui/material';
 
 const stripePromise = loadStripe(process.env.REACT_APP_STRIPE_PUBLISHABLE_KEY);
 
 const CustomerInfoWrapper = () => {
-  const [stripeLoaded, setStripeLoaded] = useState(false);
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     let isMounted = true;
-    
-    const loadStripeInstance = async () => {
-      try {
-        const stripe = await stripePromise;
-        if (isMounted) {
-          console.log('Stripe successfully loaded');
-          setStripeLoaded(true);
-        }
-      } catch (error) {
-        console.error('Failed to load Stripe:', error);
-      }
-    };
 
-    loadStripeInstance();
+    stripePromise.then((stripe) => {
+      if (isMounted && stripe) {
+        console.log('✅ Stripe loaded');
+        setIsReady(true);
+      }
+    }).catch((err) => {
+      console.error('❌ Stripe load failed:', err);
+    });
 
     return () => {
       isMounted = false;
     };
   }, []);
 
-  if (!stripeLoaded) {
+  if (!isReady) {
     return (
       <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
         <Typography>Loading payment gateway...</Typography>
