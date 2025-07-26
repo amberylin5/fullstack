@@ -11,18 +11,40 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Missing required fields (email and partId)' });
     }
 
-    const existing = await db.CartItem.findOne({ where: { email, partId } });
-
-    if (existing) {
-      existing.quantity += quantity;
-      await existing.save();
-    } else {
-      await db.CartItem.create({ email, partId, quantity });
+    // First verify the account exists
+    const account = await db.Account.findOne({ where: { email } });
+    if (!account) {
+      return res.status(404).json({ error: 'Account not found. Please register first.' });
     }
 
-    res.status(200).json({ success: true });
+    // Verify the part exists
+    const part = await db.Part.findOne({ where: { id: partId } });
+    if (!part) {
+      return res.status(404).json({ error: 'Product not found' });
+    }
+
+    // Check if item already exists in cart
+    const [cartItem, created] = await db.CartItem.findOrCreate({
+      where: { email, partId },
+      defaults: { quantity }
+    });
+
+    if (!created) {
+      cartItem.quantity += quantity;
+      await cartItem.save();
+    }
+
+    res.status(200).json({ success: true, cartItem });
   } catch (err) {
     console.error('Error adding to cart:', err);
+
+    // More specific error handling
+    if (err.name === 'SequelizeForeignKeyConstraintError') {
+      return res.status(400).json({
+        error: 'Invalid reference. Either account or product does not exist.'
+      });
+    }
+
     res.status(500).json({ error: 'Internal server error' });
   }
 });
@@ -79,7 +101,7 @@ router.delete('/:email', async (req, res) => {
 router.put('/:email/:partId', async (req, res) => {
   const { email, partId } = req.params;
   const { quantity, discount } = req.body;
-  
+
 
   if (!quantity || quantity < 1) {
     return res.status(400).json({ error: 'Invalid quantity' });
