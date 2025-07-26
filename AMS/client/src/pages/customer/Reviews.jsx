@@ -279,15 +279,18 @@ const Reviews = () => {
               onChange={handleChange}
               required
             />
-            <TextField
-              label="Rating (1-5)"
-              name="rating"
-              type="number"
-              inputProps={{ min: 1, max: 5 }}
-              value={form.rating}
-              onChange={handleChange}
-              required
-            />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography>Rating:</Typography>
+              {[1,2,3,4,5].map(star => (
+                <span
+                  key={star}
+                  style={{ cursor: 'pointer', color: star <= form.rating ? '#fbc02d' : '#ccc', fontSize: '1.5em' }}
+                  onClick={() => setForm({ ...form, rating: star })}
+                >
+                  ★
+                </span>
+              ))}
+            </Box>
             <TextField
               label="Review"
               name="text"
@@ -312,15 +315,18 @@ const Reviews = () => {
         <DialogTitle>Edit Review</DialogTitle>
         <form onSubmit={handleEditSubmit}>
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 350 }}>
-            <TextField
-              label="Rating (1-5)"
-              name="rating"
-              type="number"
-              inputProps={{ min: 1, max: 5 }}
-              value={editForm.rating}
-              onChange={handleEditChange}
-              required
-            />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography>Rating:</Typography>
+              {[1,2,3,4,5].map(star => (
+                <span
+                  key={star}
+                  style={{ cursor: 'pointer', color: star <= editForm.rating ? '#fbc02d' : '#ccc', fontSize: '1.5em' }}
+                  onClick={() => setEditForm({ ...editForm, rating: star })}
+                >
+                  ★
+                </span>
+              ))}
+            </Box>
             <TextField
               label="Review"
               name="text"
