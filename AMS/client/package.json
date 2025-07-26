@@ -30,7 +30,7 @@
   "scripts": {
     "start": "npx concurrently \"npm run start-frontend\" \"npm run start-backend\"",
     "start-frontend": "react-scripts start",
-    "start-backend": "cd ../server && node server.js",
+    "start-backend": "cd ../server && node index.js",
     "dev": "npx concurrently \"npm run start-frontend\" \"npm run start-backend\"",
     "build": "react-scripts build",
     "test": "react-scripts test",
