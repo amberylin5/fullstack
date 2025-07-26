@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Send, MessageCircle, X, Wrench, Phone, Mail, MapPin } from 'lucide-react';
+import axios from 'axios'; // Add this import
 
 // TEMPORARY VERIFICATION (Add this)
 console.log(
@@ -17,43 +18,26 @@ const Chatbot = () => {
   const [userInput, setUserInput] = useState('');
   const [isTyping, setIsTyping] = useState(false);
   const messagesEndRef = useRef(null);
+  const [products, setProducts] = useState([]);
+  const [isLoadingProducts, setIsLoadingProducts] = useState(true);
 
-  // Mock database data
-  const products = [
-    {
-      id: 1,
-      title: 'Yamaha R1 Complete Engine Assembly',
-      description: 'Complete engine assembly for Yamaha R1 2015-2020 models',
-      price: 8500.00,
-      parts: [
-        { id: 1, partName: 'Engine Block', partNumber: 'YAM-R1-ENG-001', price: 3500.00, quantity: 2 },
-        { id: 2, partName: 'Cylinder Head', partNumber: 'YAM-R1-CYL-001', price: 1200.00, quantity: 1 },
-        { id: 3, partName: 'Crankshaft', partNumber: 'YAM-R1-CRK-001', price: 800.00, quantity: 1 }
-      ]
-    },
-    {
-      id: 2,
-      title: 'Honda CBR1000RR Brake System',
-      description: 'Complete brake system for Honda CBR1000RR',
-      price: 1200.00,
-      parts: [
-        { id: 4, partName: 'Brake Disc Front', partNumber: 'HON-CBR-BRK-001', price: 180.00, quantity: 5 },
-        { id: 5, partName: 'Brake Pads', partNumber: 'HON-CBR-PAD-001', price: 85.00, quantity: 10 },
-        { id: 6, partName: 'Brake Caliper', partNumber: 'HON-CBR-CAL-001', price: 320.00, quantity: 3 }
-      ]
-    },
-    {
-      id: 3,
-      title: 'Kawasaki Ninja Exhaust System',
-      description: 'Performance exhaust system for Kawasaki Ninja series',
-      price: 650.00,
-      parts: [
-        { id: 7, partName: 'Exhaust Pipe', partNumber: 'KAW-NIN-EXH-001', price: 280.00, quantity: 4 },
-        { id: 8, partName: 'Silencer', partNumber: 'KAW-NIN-SIL-001', price: 180.00, quantity: 6 },
-        { id: 9, partName: 'Exhaust Gasket', partNumber: 'KAW-NIN-GAS-001', price: 15.00, quantity: 20 }
-      ]
-    }
-  ];
+  // Fetch database data
+  useEffect(() => {
+    const fetchProducts = async () => {
+      try {
+        const response = await axios.get('http://localhost:3001/api/products');
+        setProducts(response.data);
+      } catch (error) {
+        console.error("Failed to fetch products:", error);
+        // Set fallback products if needed
+        setProducts([]);
+      } finally {
+        setIsLoadingProducts(false);
+      }
+    };
+
+    fetchProducts();
+  }, []);
 
   // AMS Company Information
   const amsInfo = {
@@ -75,23 +59,78 @@ const Chatbot = () => {
     scrollToBottom();
   }, [messages]);
 
-  // Gemini API Integration
+  // Database search function
+  const searchDatabase = async (query) => {
+    try {
+      const response = await axios.get(`http://localhost:3001/api/products/search?q=${encodeURIComponent(query)}`);
+      return response.data;
+    } catch (error) {
+      console.error("Search failed:", error);
+      // Fallback to local search if API is unavailable
+      return searchProductsLocally(query);
+    }
+  };
+
+  // Local search fallback
+  const searchProductsLocally = (query) => {
+    const lowercaseQuery = query.toLowerCase();
+    return products.filter(product => 
+      product.title.toLowerCase().includes(lowercaseQuery) ||
+      product.description.toLowerCase().includes(lowercaseQuery) ||
+      (product.parts && product.parts.some(part => 
+        part.partName.toLowerCase().includes(lowercaseQuery) ||
+        part.partNumber.toLowerCase().includes(lowercaseQuery)
+      ))
+    );
+  };
+
+  // Get product categories from database
+  const getProductCategories = () => {
+    if (products.length === 0) return [];
+    
+    const categories = new Set();
+    products.forEach(product => {
+      // Extract categories from product titles or descriptions
+      const title = product.title.toLowerCase();
+      const description = product.description.toLowerCase();
+      
+      // Add common motorbike part categories
+      if (title.includes('brake') || description.includes('brake')) categories.add('Brake Parts');
+      if (title.includes('engine') || description.includes('engine')) categories.add('Engine Parts');
+      if (title.includes('filter') || description.includes('filter')) categories.add('Filters');
+      if (title.includes('oil') || description.includes('oil')) categories.add('Oils & Lubricants');
+      if (title.includes('chain') || description.includes('chain')) categories.add('Chain & Sprockets');
+      if (title.includes('light') || description.includes('light')) categories.add('Lighting');
+      if (title.includes('electrical') || description.includes('electrical')) categories.add('Electrical');
+      if (title.includes('suspension') || description.includes('suspension')) categories.add('Suspension');
+      if (title.includes('exhaust') || description.includes('exhaust')) categories.add('Exhaust');
+      if (title.includes('tire') || title.includes('tyre') || description.includes('tire')) categories.add('Tires');
+    });
+    
+    return Array.from(categories);
+  };
+
+  // Enhanced Gemini API Integration with database context
   const generateGeminiResponse = async (userMessage) => {
     try {
-          // Debugging - verify key is being read
-    console.log('Using API key:', process.env.REACT_APP_GEMINI_API_KEY?.substring(0, 10) + '...'); 
+      // First search the database for relevant products
+      const dbResults = await searchDatabase(userMessage);
+      
+      console.log('Using API key:', process.env.REACT_APP_GEMINI_API_KEY?.substring(0, 10) + '...'); 
 
       const apiUrl = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-pro:generateContent?key=${process.env.REACT_APP_GEMINI_API_KEY}`;
       
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: `You are an AI assistant for Auto Machinery Singapore (AMS), a motorbike parts specialist. Always respond in a helpful, professional manner with accurate information.
+      const prompt = `You're an AI assistant for Auto Machinery Singapore (AMS), a motorbike parts specialist.
+
+Here's relevant data from our database for "${userMessage}":
+${dbResults.length > 0 ? 
+  `Products found:\n${dbResults.map(p => 
+    `- ${p.title}: ${p.description} - $${p.price}${p.parts ? 
+      `\n  Parts: ${p.parts.map(part => `${part.partName} (${part.partNumber}) - $${part.price}`).join(', ')}` 
+      : ''}`
+  ).join('\n')}` 
+  : 'No exact matches found in current inventory'
+}
 
 Company Info:
 - Name: ${amsInfo.company}
@@ -103,18 +142,27 @@ Company Info:
 - Brands: ${amsInfo.brands.join(', ')}
 - Services: ${amsInfo.services.join(', ')}
 
-Available Products: ${JSON.stringify(products, null, 2)}
-
 Customer Question: ${userMessage}
 
 Guidelines:
 - Be helpful and professional
-- Focus on motorbike parts and services
-- Provide specific part numbers and prices when available
-- Include contact information when relevant
+- Reference specific parts/numbers when available from database
+- If no exact match found, suggest alternatives or direct to contact AMS
+- Include contact info when appropriate
 - Use emojis appropriately (🏍️, 🔧, 📞, etc.)
 - Keep responses informative but concise
-- If you can't find specific information, direct them to contact AMS directly`
+- Focus on motorbike parts and services
+- If they ask for similar products when none found, suggest common alternatives for their bike type`;
+
+      const response = await fetch(apiUrl, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          contents: [{
+            parts: [{
+              text: prompt
             }]
           }],
           generationConfig: {
@@ -127,21 +175,25 @@ Guidelines:
       });
 
       if (!response.ok) {
-       const errorDetails = await response.text(); // Get full error response
-       console.error('API Error Details:', errorDetails);
-       throw new Error(`API Error ${response.status}: ${errorDetails}`);
+        const errorDetails = await response.text();
+        console.error('API Error Details:', errorDetails);
+        throw new Error(`API Error ${response.status}: ${errorDetails}`);
       }
 
       const data = await response.json();
       return data.candidates[0]?.content?.parts[0]?.text || "I couldn't generate a response. Please try again or contact AMS directly.";
     } catch (error) {
-     console.error('Full Gemini Error:', error);
-     return `🚨 Technical Issue: ${error.message}. Please call ${amsInfo.phone} for help.`;
+      console.error('Full Gemini Error:', error);
+      return `🚨 Technical Issue: ${error.message}. Please call ${amsInfo.phone} for help.`;
     }
   };
 
-  // Smart pattern matching response system
-  const generateSmartResponse = (userMessage) => {
+  // Enhanced smart pattern matching with database integration
+  const generateSmartResponse = async (userMessage) => {
+    if (isLoadingProducts) {
+      return "Just a moment while I load our product information...";
+    }
+    
     const lowercaseMessage = userMessage.toLowerCase();
     
     // Greeting responses
@@ -151,7 +203,7 @@ Guidelines:
 
     // Company information
     if (lowercaseMessage.includes('about') || lowercaseMessage.includes('company') || lowercaseMessage.includes('ams')) {
-      return `Auto Machinery Singapore (AMS) is Singapore's premier motorbike parts specialist! 🏍️\n\n📍 Location: ${amsInfo.address}\n📞 Phone: ${amsInfo.phone}\n📧 Email: ${amsInfo.email}\n💬 WhatsApp: ${amsInfo.whatsapp}\n\n🔧 We specialize in:\n${amsInfo.specialties.map(s => `• ${s}`).join('\n')}\n\n🏍️ Brands we support:\n${amsInfo.brands.map(b => `• ${b}`).join('\n')}\n\nVisit us for all your motorbike needs!`;
+      return `Auto Machinery Singapore (AMS) is Singapore's premier motorbike parts specialist! 🏍️\n\n📍 Location: ${amsInfo.address}\n📞 Phone: ${amsInfo.phone}\n📧 Email: ${amsInfo.email}\n\n🔧 We specialize in:\n${amsInfo.specialties.map(s => `• ${s}`).join('\n')}\n\n🏍️ Brands we support:\n${amsInfo.brands.map(b => `• ${b}`).join('\n')}\n\nVisit us for all your motorbike needs!`;
     }
 
     // Contact information
@@ -161,67 +213,65 @@ Guidelines:
 
     // Hours/timing
     if (lowercaseMessage.includes('hours') || lowercaseMessage.includes('open') || lowercaseMessage.includes('time') || lowercaseMessage.includes('when')) {
-      return `🕒 Auto Machinery Singapore Opening Hours:\n\n${amsInfo.hours}\n\nWe're always ready to help during business hours! For urgent inquiries, you can also WhatsApp us at ${amsInfo.whatsapp}.`;
+      return `🕒 Auto Machinery Singapore Opening Hours:\n\n${amsInfo.hours}\n\nWe're always ready to help during business hours! For urgent inquiries, you can also contact us directly.`;
     }
 
-    // Product search functions
-    const searchProducts = (query) => {
-      return products.filter(product => 
-        product.title.toLowerCase().includes(query) ||
-        product.description.toLowerCase().includes(query) ||
-        product.parts.some(part => part.partName.toLowerCase().includes(query))
-      );
-    };
-
-    const searchParts = (query) => {
-      const allParts = products.flatMap(product => 
-        product.parts.map(part => ({ ...part, productTitle: product.title }))
-      );
-      return allParts.filter(part => 
-        part.partName.toLowerCase().includes(query) ||
-        part.partNumber.toLowerCase().includes(query)
-      );
-    };
-
-    // Brand-specific queries
-    for (const brand of amsInfo.brands) {
-      if (lowercaseMessage.includes(brand.toLowerCase())) {
-        const brandProducts = searchProducts(brand.toLowerCase());
-        if (brandProducts.length > 0) {
-          return `🏍️ ${brand} Parts Available at AMS:\n\n${brandProducts.map(p => `• ${p.title} - $${p.price}\n  ${p.description}`).join('\n\n')}\n\nWould you like more details about any specific part? I can also check our parts inventory!`;
-        } else {
-          return `We carry ${brand} parts! While I don't have specific ${brand} items in my current display, we regularly stock parts for ${brand} motorcycles. Please call us at ${amsInfo.phone} or visit our store for the most up-to-date inventory.\n\nOur team can help you find exactly what you need for your ${brand}!`;
-        }
+    // Enhanced general product inquiry handling
+    if (lowercaseMessage.includes('what products') || 
+        lowercaseMessage.includes('show me products') || 
+        lowercaseMessage.includes('show me all') || 
+        lowercaseMessage.includes('what do you have') || 
+        lowercaseMessage.includes('what parts') ||
+        lowercaseMessage.includes('list products') ||
+        lowercaseMessage.includes('available products')) {
+      
+      const categories = getProductCategories();
+      
+      if (categories.length > 0) {
+        return `🏍️ AMS Product Categories Available:\n\n${categories.map(cat => `• ${cat}`).join('\n')}\n\n🔍 To see specific products, try asking:\n• "Show me brake parts"\n• "Do you have Yamaha filters?"\n• "What engine parts are available?"\n\nOr tell me:\n• Your bike model (e.g., "Yamaha R15")\n• What part you need (e.g., "brake pads")\n• What you're looking to repair/upgrade\n\n📞 For our complete catalog, call ${amsInfo.phone}`;
+      } else {
+        return `🏍️ We stock a wide range of motorbike parts including:\n\n• Brake Parts (pads, discs, fluid)\n• Engine Components (filters, oils, gaskets)\n• Chain & Sprockets\n• Lighting & Electrical\n• Suspension Components\n• Exhaust Systems\n• Tires & Wheels\n\n🔍 What specific part are you looking for? Try asking:\n• "Show me brake parts for Yamaha"\n• "Do you have air filters?"\n• "What's available for Honda?"\n\n📞 For our complete catalog: ${amsInfo.phone}`;
       }
     }
 
-    // Specific part searches
-    const partKeywords = ['engine', 'brake', 'exhaust', 'cylinder', 'piston', 'clutch', 'chain', 'sprocket', 'filter', 'oil'];
-    const foundKeyword = partKeywords.find(keyword => lowercaseMessage.includes(keyword));
-    
-    if (foundKeyword) {
-      const relevantParts = searchParts(foundKeyword);
-      const relevantProducts = searchProducts(foundKeyword);
+    // Database-powered product/part queries
+    if (lowercaseMessage.includes('part') || lowercaseMessage.includes('product') || 
+        lowercaseMessage.includes('price') || amsInfo.brands.some(brand => 
+        lowercaseMessage.includes(brand.toLowerCase()))) {
       
-      if (relevantParts.length > 0 || relevantProducts.length > 0) {
-        let response = `🔧 ${foundKeyword.charAt(0).toUpperCase() + foundKeyword.slice(1)} Parts at AMS:\n\n`;
+      const dbResults = await searchDatabase(userMessage);
+      
+      if (dbResults.length > 0) {
+        let response = "Here's what I found in our inventory:\n\n";
         
-        if (relevantProducts.length > 0) {
-          response += `Complete Systems:\n${relevantProducts.map(p => `• ${p.title} - $${p.price}`).join('\n')}\n\n`;
+        dbResults.slice(0, 3).forEach(product => { // Limit to 3 results
+          response += `🏍️ ${product.title}\n`;
+          response += `${product.description}\n`;
+          
+          if (product.parts && product.parts.length > 0) {
+            response += `Parts included:\n${product.parts.slice(0, 3).map(p => 
+              `• ${p.partName} (${p.partNumber}) - $${p.price}`
+            ).join('\n')}\n`;
+          }
+          
+          response += '\n';
+        });
+        
+        if (dbResults.length > 3) {
+          response += `...and ${dbResults.length - 3} more items available.\n\n`;
         }
         
-        if (relevantParts.length > 0) {
-          response += `Individual Parts:\n${relevantParts.map(p => `• ${p.partName} (${p.partNumber}) - $${p.price}\n  Stock: ${p.quantity} units`).join('\n')}\n\n`;
-        }
-        
-        response += `Need installation? Our skilled technicians can help! Contact us at ${amsInfo.phone}`;
+        response += `For more details or to place an order, call ${amsInfo.phone} or visit our store!`;
         return response;
+      } else {
+        // No results found - will trigger AI response to suggest alternatives
+        return null;
       }
     }
 
     // Price inquiries
     if (lowercaseMessage.includes('price') || lowercaseMessage.includes('cost') || lowercaseMessage.includes('how much')) {
-      return `💰 AMS Pricing Information:\n\nOur prices are competitive and we offer:\n• Quality OEM and aftermarket parts\n• Bulk purchase discounts\n• Installation services\n• Warranty on parts\n\nFor specific pricing, please:\n📞 Call: ${amsInfo.phone}\n💬 WhatsApp: ${amsInfo.whatsapp}\n🏪 Visit our store\n\nWhat specific part are you looking for? I can help you find it!`;
+      return `💰 AMS Pricing Information:\n\nOur prices are competitive and we offer:\n• Quality OEM and aftermarket parts\n• Bulk purchase discounts\n• Installation services\n• Warranty on parts\n\nFor specific pricing, please:\n📞 Call: ${amsInfo.phone}\n🏪 Visit our store\n\nWhat specific part are you looking for? I can help you find it!`;
     }
 
     // Services
@@ -233,52 +283,67 @@ Guidelines:
     return null;
   };
 
-  // Determine if query needs AI response
-  const needsAIResponse = (userMessage) => {
-    const lowercaseMessage = userMessage.toLowerCase();
-    
-    // Complex queries that benefit from AI
-    const strongAIKeywords = [
-      'compare', 'difference', 'better', 'recommend', 'suggest', 'best',
-      'compatibility', 'fit', 'work with', 'install', 'how to',
-      'problem', 'issue', 'trouble', 'help me', 'advice'
-    ];
-    
-    // Technical queries
-    const technicalIndicators = [
-      'specification', 'torque', 'horsepower', 'performance', 'upgrade',
-      'modify', 'tune', 'rebuild', 'overhaul', 'maintenance'
-    ];
-    
-    // Check if message contains complex or technical indicators
-    return strongAIKeywords.some(indicator => lowercaseMessage.includes(indicator)) ||
-           technicalIndicators.some(indicator => lowercaseMessage.includes(indicator)) ||
-           userMessage.length > 50; // Longer messages likely need AI
-  };
-
-  // Master response handler with debugging
+  // Updated response handler with proper prioritization
   const generateResponse = async (userMessage) => {
     console.log('[DEBUG] Generating response for:', userMessage);
 
-    // FIRST - Check if this should use AI
-    if (needsAIResponse(userMessage)) {
-      console.log('[DEBUG] Force routing to Gemini AI');
-      try {
-        const aiResponse = await generateGeminiResponse(userMessage);
-        if (aiResponse?.length > 10) { // Lowered minimum length
-          return aiResponse;
-        }
-      } catch (error) {
-        console.error('[DEBUG] AI failed:', error);
-        // Continue to pattern matching if AI fails
+    // FIRST - Check for general product inquiries
+    const generalProductInquiry = userMessage.toLowerCase();
+    if (generalProductInquiry.includes('what products') || 
+        generalProductInquiry.includes('show me products') || 
+        generalProductInquiry.includes('show me all') || 
+        generalProductInquiry.includes('what do you have') ||
+        generalProductInquiry.includes('list products')) {
+      
+      const patternResponse = await generateSmartResponse(userMessage);
+      if (patternResponse) {
+        console.log('[DEBUG] Using enhanced general product inquiry response');
+        return patternResponse;
       }
     }
 
-    // SECOND - Try pattern matching
-    const patternResponse = generateSmartResponse(userMessage);
+    // SECOND - Try database lookup for specific product/part queries
+    if (userMessage.toLowerCase().includes('part') || 
+        userMessage.toLowerCase().includes('product') ||
+        userMessage.toLowerCase().includes('price') ||
+        amsInfo.brands.some(brand => userMessage.toLowerCase().includes(brand.toLowerCase()))) {
+      
+      const dbResponse = await generateSmartResponse(userMessage);
+      if (dbResponse && dbResponse.includes("Here's what I found")) {
+        console.log('[DEBUG] Using database-powered response');
+        return dbResponse;
+      }
+      
+      // If no database results, but it's a product query, use AI for suggestions
+      if (dbResponse === null) {
+        console.log('[DEBUG] No DB results found, using AI for alternatives');
+        try {
+          const aiResponse = await generateGeminiResponse(userMessage);
+          if (aiResponse && !aiResponse.includes('Technical Issue')) {
+            return aiResponse;
+          }
+        } catch (error) {
+          console.error('[DEBUG] AI failed:', error);
+        }
+      }
+    }
+
+    // THIRD - Try other pattern matching
+    const patternResponse = await generateSmartResponse(userMessage);
     if (patternResponse) {
       console.log('[DEBUG] Using pattern-matched response');
       return patternResponse;
+    }
+
+    // FOURTH - Use AI for complex queries
+    console.log('[DEBUG] Using Gemini AI response');
+    try {
+      const aiResponse = await generateGeminiResponse(userMessage);
+      if (aiResponse && !aiResponse.includes('Technical Issue')) {
+        return aiResponse;
+      }
+    } catch (error) {
+      console.error('[DEBUG] AI failed:', error);
     }
 
     // FINAL - Fallback
