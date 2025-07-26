@@ -32,6 +32,14 @@ const CustomerInfo = () => {
     }
   }, []);
 
+  if (!stripe || !elements) {
+    return (
+      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+        <Typography>Setting up payment form...</Typography>
+      </Box>
+    );
+  }
+
   const handleChange = (e) => {
     setFormData(prev => ({
       ...prev,

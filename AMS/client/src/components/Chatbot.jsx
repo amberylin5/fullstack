@@ -58,13 +58,12 @@ const Chatbot = () => {
   // AMS Company Information
   const amsInfo = {
     company: 'Auto Machinery Singapore (AMS)',
-    address: '123 Motorcycle Street, Industrial Area, Singapore 629829',
-    phone: '+65 6234 5678',
+    address: '\n41 Rowell Road, Singapore 207992\n50 Ubi Ave 3, Singapore 408866',
+    phone: '\n+65 6292 9452\n+65 6749 8051',
     email: 'info@ams.com.sg',
-    whatsapp: '+65 9876 5432',
-    hours: 'Monday-Friday: 9:00 AM - 6:00 PM\nSaturday: 9:00 AM - 4:00 PM\nSunday: Closed',
+    hours: 'Monday-Friday: 9:00 AM - 6:00 PM\nSaturday: 9:00 AM - 5:00 PM\nSunday & Public Holidays: Closed',
     specialties: ['Motorbike Parts', 'Engine Rebuilds', 'Performance Upgrades', 'Maintenance Services'],
-    brands: ['Yamaha', 'Honda', 'Kawasaki', 'Suzuki', 'Ducati', 'BMW', 'Harley-Davidson'],
+    brands: ['Yamaha', 'Honda', 'Bosch'],
     services: ['Parts Installation', 'Engine Diagnostics', 'Performance Tuning', 'Maintenance', 'Repairs']
   };
 
@@ -99,7 +98,6 @@ Company Info:
 - Address: ${amsInfo.address}
 - Phone: ${amsInfo.phone}
 - Email: ${amsInfo.email}
-- WhatsApp: ${amsInfo.whatsapp}
 - Hours: ${amsInfo.hours}
 - Specialties: ${amsInfo.specialties.join(', ')}
 - Brands: ${amsInfo.brands.join(', ')}
@@ -158,7 +156,7 @@ Guidelines:
 
     // Contact information
     if (lowercaseMessage.includes('contact') || lowercaseMessage.includes('phone') || lowercaseMessage.includes('email') || lowercaseMessage.includes('address') || lowercaseMessage.includes('location') || lowercaseMessage.includes('directions')) {
-      return `📞 Contact Auto Machinery Singapore:\n\n📍 Address: ${amsInfo.address}\n📞 Phone: ${amsInfo.phone}\n📧 Email: ${amsInfo.email}\n💬 WhatsApp: ${amsInfo.whatsapp}\n\n🕒 Opening Hours:\n${amsInfo.hours}\n\nFeel free to reach out anytime! We're here to help with all your motorbike parts needs.`;
+      return `📞 Contact Auto Machinery Singapore:\n\n📍 Address: ${amsInfo.address}\n📞 Phone: ${amsInfo.phone}\n📧 Email: ${amsInfo.email}\n\n🕒 Opening Hours:\n${amsInfo.hours}\n\nFeel free to reach out anytime! We're here to help with all your motorbike parts needs.`;
     }
 
     // Hours/timing
