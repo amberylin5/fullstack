@@ -62,11 +62,38 @@ const Chatbot = () => {
   // Database search function
   const searchDatabase = async (query) => {
     try {
-      const response = await axios.get(`http://localhost:3001/api/products/search?q=${encodeURIComponent(query)}`);
-      return response.data;
+      const response = await axios.get(`/api/search/unified-search?q=${encodeURIComponent(query)}`);
+          
+      // Process the results to include parts with products
+      const formattedResults = response.data.results.map(item => {
+        if (item.type === 'product') {
+        return {
+          title: item.title,
+          description: item.description,
+
+          parts: (item.parts || []).map(part => ({
+            partName: part.partName,
+            partNumber: part.partNumber,
+            price: part.price
+          }))
+        };
+      }
+        // For part results
+        return {
+          title: item.product?.title || 'Associated Product',
+          description: item.product?.description || '',
+          price: null,
+          parts: [{
+            partName: item.partName,
+            partNumber: item.partNumber,
+            price: item.price
+          }]
+        };
+      });
+
+      return formattedResults;
     } catch (error) {
       console.error("Search failed:", error);
-      // Fallback to local search if API is unavailable
       return searchProductsLocally(query);
     }
   };
@@ -74,14 +101,20 @@ const Chatbot = () => {
   // Local search fallback
   const searchProductsLocally = (query) => {
     const lowercaseQuery = query.toLowerCase();
-    return products.filter(product => 
-      product.title.toLowerCase().includes(lowercaseQuery) ||
-      product.description.toLowerCase().includes(lowercaseQuery) ||
-      (product.parts && product.parts.some(part => 
+    return products.filter(product => {
+      // Search in product fields
+      const productMatch = 
+        product.title.toLowerCase().includes(lowercaseQuery) ||
+        (product.description && product.description.toLowerCase().includes(lowercaseQuery));
+      
+      // Search in associated parts
+      const partsMatch = product.parts && product.parts.some(part => 
         part.partName.toLowerCase().includes(lowercaseQuery) ||
-        part.partNumber.toLowerCase().includes(lowercaseQuery)
-      ))
-    );
+        (part.partNumber && part.partNumber.toLowerCase().includes(lowercaseQuery))
+      );
+      
+      return productMatch || partsMatch;
+    });
   };
 
   // Get product categories from database
@@ -91,10 +124,10 @@ const Chatbot = () => {
     const categories = new Set();
     products.forEach(product => {
       // Extract categories from product titles or descriptions
-      const title = product.title.toLowerCase();
-      const description = product.description.toLowerCase();
+      const title = product.title ? product.title.toLowerCase() : '';
+      const description = product.description ? product.description.toLowerCase() : '';
       
-      // Add common motorbike part categories
+      // Add common motorbike part categories based on actual data
       if (title.includes('brake') || description.includes('brake')) categories.add('Brake Parts');
       if (title.includes('engine') || description.includes('engine')) categories.add('Engine Parts');
       if (title.includes('filter') || description.includes('filter')) categories.add('Filters');
@@ -105,6 +138,18 @@ const Chatbot = () => {
       if (title.includes('suspension') || description.includes('suspension')) categories.add('Suspension');
       if (title.includes('exhaust') || description.includes('exhaust')) categories.add('Exhaust');
       if (title.includes('tire') || title.includes('tyre') || description.includes('tire')) categories.add('Tires');
+      
+      // Also check parts for categories
+      if (product.parts && product.parts.length > 0) {
+        product.parts.forEach(part => {
+          const partName = part.partName ? part.partName.toLowerCase() : '';
+          if (partName.includes('brake')) categories.add('Brake Parts');
+          if (partName.includes('filter')) categories.add('Filters');
+          if (partName.includes('chain')) categories.add('Chain & Sprockets');
+          if (partName.includes('light')) categories.add('Lighting');
+          // Add more part-based categorization as needed
+        });
+      }
     });
     
     return Array.from(categories);
@@ -223,6 +268,8 @@ Guidelines:
         lowercaseMessage.includes('what do you have') || 
         lowercaseMessage.includes('what parts') ||
         lowercaseMessage.includes('list products') ||
+        lowercaseMessage.includes('list of all products') ||
+        lowercaseMessage.includes('list all products') ||
         lowercaseMessage.includes('available products')) {
       
       const categories = getProductCategories();
@@ -234,43 +281,50 @@ Guidelines:
       }
     }
 
-    // Database-powered product/part queries
-    if (lowercaseMessage.includes('part') || lowercaseMessage.includes('product') || 
-        lowercaseMessage.includes('price') || amsInfo.brands.some(brand => 
-        lowercaseMessage.includes(brand.toLowerCase()))) {
+  // Database-powered product/part queries
+  if (lowercaseMessage.includes('part') || lowercaseMessage.includes('product') || 
+      lowercaseMessage.includes('do you have') || lowercaseMessage.includes('do u have') ||
+      amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))) {
+    
+    const dbResults = await searchDatabase(userMessage);
+    
+    if (dbResults.length > 0) {
+      let response = "Here's what I found in our inventory:\n\n";
       
-      const dbResults = await searchDatabase(userMessage);
-      
-      if (dbResults.length > 0) {
-        let response = "Here's what I found in our inventory:\n\n";
+      dbResults.slice(0, 3).forEach(product => {
+        response += `🏍️ ${product.title || 'Product'}`;
+        if (product.price) response += ` - $${product.price}`;
+        response += '\n';
         
-        dbResults.slice(0, 3).forEach(product => { // Limit to 3 results
-          response += `🏍️ ${product.title}\n`;
+        if (product.description) {
           response += `${product.description}\n`;
-          
-          if (product.parts && product.parts.length > 0) {
-            response += `Parts included:\n${product.parts.slice(0, 3).map(p => 
-              `• ${p.partName} (${p.partNumber}) - $${p.price}`
-            ).join('\n')}\n`;
-          }
-          
-          response += '\n';
-        });
-        
-        if (dbResults.length > 3) {
-          response += `...and ${dbResults.length - 3} more items available.\n\n`;
         }
         
-        response += `For more details or to place an order, call ${amsInfo.phone} or visit our store!`;
-        return response;
-      } else {
-        // No results found - will trigger AI response to suggest alternatives
-        return null;
+        if (product.parts && product.parts.length > 0) {
+          response += `Parts included:\n${product.parts.map(part => 
+            `• ${part.partName || 'Part'}${part.partNumber ? ` (${part.partNumber})` : ''}${part.price ? ` - $${part.price}` : ''}`
+          ).join('\n')}\n`;
+        }
+        
+        response += '\n';
+      });
+      
+      if (dbResults.length > 3) {
+        response += `...and ${dbResults.length - 3} more items available.\n\n`;
       }
+      
+      response += `For more details or to place an order, call ${amsInfo.phone} or visit our store!`;
+      return response;
+    } else {
+      return null;
     }
+  }
 
-    // Price inquiries
-    if (lowercaseMessage.includes('price') || lowercaseMessage.includes('cost') || lowercaseMessage.includes('how much')) {
+
+    // Price inquiries (general pricing questions)
+    if ((lowercaseMessage.includes('price') || lowercaseMessage.includes('cost') || lowercaseMessage.includes('how much')) &&
+        !lowercaseMessage.includes('part') && !lowercaseMessage.includes('product') && 
+        !amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))) {
       return `💰 AMS Pricing Information:\n\nOur prices are competitive and we offer:\n• Quality OEM and aftermarket parts\n• Bulk purchase discounts\n• Installation services\n• Warranty on parts\n\nFor specific pricing, please:\n📞 Call: ${amsInfo.phone}\n🏪 Visit our store\n\nWhat specific part are you looking for? I can help you find it!`;
     }
 
@@ -286,14 +340,17 @@ Guidelines:
   // Updated response handler with proper prioritization
   const generateResponse = async (userMessage) => {
     console.log('[DEBUG] Generating response for:', userMessage);
+    
+    const lowercaseMessage = userMessage.toLowerCase();
 
-    // FIRST - Check for general product inquiries
-    const generalProductInquiry = userMessage.toLowerCase();
-    if (generalProductInquiry.includes('what products') || 
-        generalProductInquiry.includes('show me products') || 
-        generalProductInquiry.includes('show me all') || 
-        generalProductInquiry.includes('what do you have') ||
-        generalProductInquiry.includes('list products')) {
+    // 1. FIRST - Check for general product inquiries
+    if (lowercaseMessage.includes('what products') || 
+        lowercaseMessage.includes('show me products') || 
+        lowercaseMessage.includes('show me all') || 
+        lowercaseMessage.includes('what do you have') ||
+        lowercaseMessage.includes('list products') ||
+        lowercaseMessage.includes('list of all products') ||
+        lowercaseMessage.includes('list all products')) {
       
       const patternResponse = await generateSmartResponse(userMessage);
       if (patternResponse) {
@@ -302,43 +359,81 @@ Guidelines:
       }
     }
 
-    // SECOND - Try database lookup for specific product/part queries
-    if (userMessage.toLowerCase().includes('part') || 
-        userMessage.toLowerCase().includes('product') ||
-        userMessage.toLowerCase().includes('price') ||
-        amsInfo.brands.some(brand => userMessage.toLowerCase().includes(brand.toLowerCase()))) {
-      
-      const dbResponse = await generateSmartResponse(userMessage);
-      if (dbResponse && dbResponse.includes("Here's what I found")) {
-        console.log('[DEBUG] Using database-powered response');
-        return dbResponse;
-      }
-      
-      // If no database results, but it's a product query, use AI for suggestions
-      if (dbResponse === null) {
-        console.log('[DEBUG] No DB results found, using AI for alternatives');
-        try {
-          const aiResponse = await generateGeminiResponse(userMessage);
-          if (aiResponse && !aiResponse.includes('Technical Issue')) {
-            return aiResponse;
+    // 2. SECOND - Try database lookup for specific product/part queries
+    const shouldSearchDatabase = (
+      lowercaseMessage.includes('part') || 
+      lowercaseMessage.includes('product') ||
+      amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase())) ||
+      // Search for any non-trivial query that's not a special pattern
+      (!lowercaseMessage.includes('contact') &&
+      !lowercaseMessage.includes('phone') &&
+      !lowercaseMessage.includes('email') &&
+      !lowercaseMessage.includes('address') &&
+      !lowercaseMessage.includes('hours') &&
+      !lowercaseMessage.includes('open') &&
+      !lowercaseMessage.includes('service') &&
+      !lowercaseMessage.includes('repair') &&
+      !lowercaseMessage.includes('about') &&
+      !lowercaseMessage.includes('company') &&
+      !lowercaseMessage.includes('hello') &&
+      !lowercaseMessage.includes('hi') &&
+      !lowercaseMessage.includes('hey') &&
+      userMessage.trim().length > 2)
+    );
+
+    if (shouldSearchDatabase) {
+      try {
+        const dbResults = await searchDatabase(userMessage);
+        
+        if (dbResults.length > 0) {
+          let response = "🏍️ Here's what I found in our inventory:\n\n";
+          
+          dbResults.slice(0, 3).forEach(item => {
+            // Always show product header
+            response += `🔹 ${item.title || 'Product'}`;
+            if (item.price) response += ` - $${item.price}`;
+            response += '\n';
+            
+            if (item.description) {
+              response += `${item.description}\n`;
+            }
+            
+            // Show parts if they exist
+            if (item.parts && item.parts.length > 0) {
+              response += `🔧 Parts included:\n${item.parts.map(part => 
+                `• ${part.partName || 'Part'}${part.partNumber ? ` (${part.partNumber})` : ''}${part.price ? ` - $${part.price}` : ''}`
+              ).join('\n')}\n`;
+            } else {
+              response += `ℹ️ No parts listed for this product\n`;
+            }
+            
+            response += '\n';
+          });
+          
+          if (dbResults.length > 3) {
+            response += `ℹ️ Plus ${dbResults.length - 3} more items available.\n\n`;
           }
-        } catch (error) {
-          console.error('[DEBUG] AI failed:', error);
+          
+          response += `📞 For more details: ${amsInfo.phone}`;
+          console.log('[DEBUG] Using database-powered response');
+          return response;
         }
+      } catch (error) {
+        console.error('Database search failed:', error);
       }
     }
-
-    // THIRD - Try other pattern matching
+    // 3. THIRD - Try other pattern matching
     const patternResponse = await generateSmartResponse(userMessage);
     if (patternResponse) {
       console.log('[DEBUG] Using pattern-matched response');
       return patternResponse;
     }
 
-    // FOURTH - Use AI for complex queries
+    // 4. FOURTH - Use AI for complex queries with database context
     console.log('[DEBUG] Using Gemini AI response');
     try {
-      const aiResponse = await generateGeminiResponse(userMessage);
+      const dbResults = await searchDatabase(userMessage); // Get fresh results for AI context
+      const aiResponse = await generateGeminiResponse(userMessage, dbResults);
       if (aiResponse && !aiResponse.includes('Technical Issue')) {
         return aiResponse;
       }
@@ -346,7 +441,7 @@ Guidelines:
       console.error('[DEBUG] AI failed:', error);
     }
 
-    // FINAL - Fallback
+    // 5. FINAL - Fallback
     console.log('[DEBUG] Using fallback response');
     return `I understand you're asking about "${userMessage}". 🤔\n\nAs an AMS specialist, I can help with:\n🏍️ Parts for ${amsInfo.brands.slice(0, 4).join(', ')}\n🔧 Technical questions\n📦 Pricing and availability\n\nFor immediate help, call ${amsInfo.phone}.`;
   };

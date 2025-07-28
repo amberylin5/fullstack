@@ -23,6 +23,10 @@ app.use((req, res, next) => {
 });
 
 // Mount routes
+// In your main app.js/server.js file:
+const searchRouter = require('./routes/search');
+app.use('/api/search', searchRouter);
+
 const orderRoutes = require('./routes/orders');
 app.use('/orders', orderRoutes);
 

@@ -1,6 +1,6 @@
 const express = require('express');
 const router = express.Router();
-const { Product, Part } = require('../models');
+const { Product, Part, sequelize } = require('../models');
 const { Op } = require('sequelize');
 const multer = require('multer');
 const path = require('path');
@@ -28,32 +28,6 @@ function addImageUrl(product, req) {
     }
     return plain;
 }
-
-// In your server (e.g., server.js or routes file)
-// products.js (backend)
-router.get('/search', async (req, res) => {
-  try {
-    const { q } = req.query;
-    const products = await Product.findAll({
-      where: {
-        [Op.or]: [
-          { title: { [Op.like]: `%${q}%` } },
-          { description: { [Op.like]: `%${q}%` } },
-          { '$parts.partName$': { [Op.like]: `%${q}%` } },
-          { '$parts.partNumber$': { [Op.like]: `%${q}%` } }
-        ]
-      },
-      include: [{
-        model: Part,
-        as: 'parts'
-      }]
-    });
-    res.json(products);
-  } catch (error) {
-    console.error('Error searching products:', error);
-    res.status(500).json({ error: 'Failed to search products' });
-  }
-});
 
 // GET /api/products - Get all products or filter by destination
 router.get('/', async (req, res) => {
