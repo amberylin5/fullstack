@@ -6,12 +6,14 @@ import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import '../../styles/PageLayout.css';
 import Breadcrumb from '../../components/Breadcrumb';
-import { useStripe, useElements, CardElement } from '@stripe/react-stripe-js';
+// Removed Stripe imports
+// import { useStripe, useElements, CardElement } from '@stripe/react-stripe-js';
 
 const CustomerInfo = () => {
   const navigate = useNavigate();
-  const stripe = useStripe();
-  const elements = useElements();
+  // Removed Stripe hooks
+  // const stripe = useStripe();
+  // const elements = useElements();
   const userEmail = localStorage.getItem("userEmail");
 
   const [formData, setFormData] = useState({
@@ -32,13 +34,14 @@ const CustomerInfo = () => {
     }
   }, []);
 
-  if (!stripe || !elements) {
-    return (
-      <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
-        <Typography>Setting up payment form...</Typography>
-      </Box>
-    );
-  }
+  // Removed Stripe loading check
+  // if (!stripe || !elements) {
+  //   return (
+  //     <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
+  //       <Typography>Setting up payment form...</Typography>
+  //     </Box>
+  //   );
+  // }
 
   const handleChange = (e) => {
     setFormData(prev => ({
@@ -47,46 +50,21 @@ const CustomerInfo = () => {
     }));
   };
 
+  // Removed Stripe payment logic
   const handleSubmit = async () => {
-    if (!stripe || !elements) return;
-
     setLoading(true);
     setMessage('');
 
     try {
-      const { error, paymentMethod } = await stripe.createPaymentMethod({
-        type: 'card',
-        card: elements.getElement(CardElement),
-        billing_details: {
-          name: `${formData.firstName} ${formData.lastName}`,
-          email: formData.email,
-          address: {
-            postal_code: formData.zipCode
-          }
-        }
-      });
-
-      if (error) {
-        setMessage(error.message);
-        setLoading(false);
-        return;
-      }
-
+      // Save order info
       await axios.post('http://localhost:3001/orders', formData);
-
-      await axios.post('http://localhost:3001/api/payments/charge', {
-        paymentMethodId: paymentMethod.id,
-        amount: 2500,
-        name: `${formData.firstName} ${formData.lastName}`,
-        email: formData.email,
-      });
 
       localStorage.setItem('userZipCode', formData.zipCode);
       await axios.delete(`http://localhost:3001/api/cart/${userEmail}`);
       navigate('/qrcode');
     } catch (err) {
       console.error('Error:', err);
-      setMessage('Something went wrong during payment.');
+      setMessage('Something went wrong during order.');
       setLoading(false);
     }
   };
@@ -138,10 +116,11 @@ const CustomerInfo = () => {
         <TextField fullWidth label="Email" name="email" value={formData.email} onChange={handleChange} sx={{ mb: 2 }} />
         <TextField fullWidth label="Postal Code" name="zipCode" value={formData.zipCode} onChange={handleChange} sx={{ mb: 3 }} inputProps={{ maxLength: 6 }} />
 
-        <Typography variant="h6" fontWeight="bold" sx={{ mb: 1 }}>Payment</Typography>
+        {/* Removed Stripe CardElement and payment section */}
+        {/* <Typography variant="h6" fontWeight="bold" sx={{ mb: 1 }}>Payment</Typography>
         <Box sx={{ border: '1px solid #ccc', borderRadius: 1, p: 2 }}>
           <CardElement options={{ hidePostalCode: true }} />
-        </Box>
+        </Box> */}
 
         {message && <Typography color="error" sx={{ mt: 2 }}>{message}</Typography>}
 
