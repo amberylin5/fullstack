@@ -46,7 +46,7 @@ app.use('/api/accounts', accountsRouter);
 app.use('/api/cart', require('./routes/cart'));
 
 // payment
-app.use('/api/payments', require('./routes/paymentRoutes'));
+
 
 // Dashboard routes
 const dashboardRouter = require('./routes/dashboard');
