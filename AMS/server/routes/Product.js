@@ -94,7 +94,7 @@ router.post('/', upload.single('image'), async (req, res) => {
 
         const productData = {
             title,
-            description,
+            description: description || '',
             price: price ? parseFloat(price) : null,
             destination,
             hotspots: parsedHotspots,

@@ -18,8 +18,8 @@ app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
 
 // Logger
 app.use((req, res, next) => {
-    console.log(`${req.method} ${req.url}`);
-    next();
+  console.log(`${req.method} ${req.url}`);
+  next();
 });
 
 // Mount routes
@@ -49,8 +49,9 @@ app.use('/api/accounts', accountsRouter);
 // cart
 app.use('/api/cart', require('./routes/cart'));
 
-// payment
-
+// desription
+const descriptionRoutes = require('./routes/description');
+app.use('/api/description', descriptionRoutes);
 
 // Dashboard routes
 const dashboardRouter = require('./routes/dashboard');
@@ -71,7 +72,7 @@ async function initializeDefaultContent() {
       featuredText: 'Welcome to AMS',
       aboutText: 'AMS has been serving customers with top-quality automotive parts for years. We pride ourselves on offering a wide range of parts for multiple brands while providing excellent customer service.',
       missionText: '',
-      contact:'',
+      contact: '',
     },
     {
       page: 'about',
@@ -81,7 +82,7 @@ async function initializeDefaultContent() {
       featuredText: '',
       aboutText: 'At Auto Machinery Singapore, we believe in keeping vehicles running at their best with reliable, high-performance parts. Our commitment to quality, affordability, and customer service has made us a trusted name in Singapores automotive parts industry.',
       missionText: 'Our mission is to be Singapores go-to source for reliable, competitively priced automotive parts. Whether you are performing routine maintenance or a complete overhaul, we are committed to delivering the right parts at the right time without compromising on quality.',
-      contact:'',
+      contact: '',
     },
     {
       page: 'contact',
@@ -89,9 +90,9 @@ async function initializeDefaultContent() {
       subtitle: '',
       description: '',
       featuredText: '',
-      aboutText:'',
-      missionText:'',
-      contact:'',
+      aboutText: '',
+      missionText: '',
+      contact: '',
     },
   ];
 
@@ -108,25 +109,24 @@ async function initializeDefaultContent() {
 
 // Root
 app.get('/', (req, res) => {
-    res.json({ message: 'Welcome to the learning space (with DB)' });
+  res.json({ message: 'Welcome to the learning space (with DB)' });
 });
 
 // 404 handler
 app.use((req, res) => {
-    res.status(404).json({ error: 'Route not found' });
+  res.status(404).json({ error: 'Route not found' });
 });
 
 // Start server after DB is ready
 const port = process.env.APP_PORT || 3001;
 db.sequelize.sync()
   .then(() => {
-      console.log('Database synced!');
-      initializeDefaultContent();
-      app.listen(port, () => {
-          console.log(`Server running on http://localhost:${port}`);
-      });
+    console.log('Database synced!');
+    initializeDefaultContent();
+    app.listen(port, () => {
+      console.log(`Server running on http://localhost:${port}`);
+    });
   })
   .catch(err => {
-      console.error('Failed to connect to DB:', err);
+    console.error('Failed to connect to DB:', err);
   });
-  

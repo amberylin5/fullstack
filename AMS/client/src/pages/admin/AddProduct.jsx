@@ -51,6 +51,8 @@ const AddProduct = () => {
     const [mainColourImage, setMainColourImage] = useState(null);
     const [colour1Image, setColour1Image] = useState(null);
     const [colour2Image, setColour2Image] = useState(null);
+    const [description, setDescription] = useState('');
+
 
     const handleColourImageChange = (e, index) => {
         if (e.target.files && e.target.files[0]) {
@@ -77,6 +79,34 @@ const AddProduct = () => {
         modelCode: '',
         colorCode: '',
     });
+
+    const handleGenerateDescription = async () => {
+        try {
+            const res = await fetch('http://localhost:3002/api/description/generate', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify({ title })
+            });
+
+            const data = await res.json();
+
+            if (res.ok) {
+                setDescription(data.description);
+                setSnackbarMessage('Description generated!');
+                setSnackbarSeverity('success');
+            } else {
+                throw new Error(data.error || 'Failed to generate description');
+            }
+        } catch (err) {
+            console.error(err);
+            setSnackbarMessage(err.message);
+            setSnackbarSeverity('error');
+        }
+        setSnackbarOpen(true);
+    };
+
 
     const displacementOptions = [
         { display: '~124 cc', value: 'Displacement: ~124 cc' },
@@ -490,6 +520,7 @@ const AddProduct = () => {
 
     const confirmSubmit = async () => {
         setConfirmDialogOpen(false);
+
         // Frontend validation for required fields
         if (!title.trim()) {
             setSnackbarMessage('Title is required');
@@ -497,23 +528,61 @@ const AddProduct = () => {
             setSnackbarOpen(true);
             return;
         }
+
         if (!productDestination) {
             setSnackbarMessage('Destination is required');
             setSnackbarSeverity('error');
             setSnackbarOpen(true);
             return;
         }
+
+        // Validate description is a string (not array/object)
+        if (description && typeof description !== 'string') {
+            setSnackbarMessage('Description must be text');
+            setSnackbarSeverity('error');
+            setSnackbarOpen(true);
+            return;
+        }
+
         if (showImageUpload && !image) {
             setSnackbarMessage('Image upload is required');
             setSnackbarSeverity('error');
             setSnackbarOpen(true);
             return;
         }
+
         if (productDestination === 'Country' && colors[0] === '') {
             setSnackbarMessage('At least one color is required for country destination');
             setSnackbarSeverity('error');
             setSnackbarOpen(true);
             return;
+        }
+
+        // Simplified price validation logic
+        const requiresPrice = ![
+            'Year',
+            'Model',
+            'Country',
+            'Brands We Carry',
+            ...displacementOptions.map(o => o.value),
+            ...partsCategoryOptions.map(o => o.value)
+        ].includes(productDestination);
+
+        if (requiresPrice) {
+            const priceNum = Number(price);
+            if (isNaN(priceNum)) {
+                setSnackbarMessage('Price must be a valid number');
+                setSnackbarSeverity('error');
+                setSnackbarOpen(true);
+                return;
+            }
+
+            if (priceNum <= 0) {
+                setSnackbarMessage('Price must be greater than 0');
+                setSnackbarSeverity('error');
+                setSnackbarOpen(true);
+                return;
+            }
         }
         // Only validate price for destinations that actually show the price field
         if (
@@ -539,6 +608,7 @@ const AddProduct = () => {
 
             // Append basic product fields
             formData.append('title', title);
+            formData.append('description', description);
             formData.append('destination', productDestination);
             formData.append('hotspots', JSON.stringify(hotspots));
             formData.append('lines', JSON.stringify(lines));
@@ -567,7 +637,10 @@ const AddProduct = () => {
 
             // Append other fields
             formData.append('price', Number(price));
-            formData.append('description', '');
+            formData.append(
+                'description',
+                typeof description === 'string' ? description : JSON.stringify(description)
+            );
 
             // Send product creation request
             const response = await fetch('http://localhost:3002/api/products', {
@@ -862,6 +935,32 @@ const AddProduct = () => {
                     },
                 }}
             />
+
+            {productDestination.startsWith('Parts Category') && (
+                <>
+                    <Typography variant="h6" component="h2" gutterBottom sx={{ mb: 2 }}>
+                        Description
+                    </Typography>
+                    <TextField
+                        fullWidth
+                        label="Description"
+                        value={description}
+                        onChange={(e) => setDescription(e.target.value)}
+                        multiline
+                        rows={4}
+                        placeholder="Auto-generated or manually entered description"
+                        sx={{ mb: 4 }}
+                    />
+                    <Button
+                        variant="outlined"
+                        onClick={handleGenerateDescription}
+                        sx={{ mb: 4 }}
+                    >
+                        Generate Description with AI
+                    </Button>
+                </>
+            )}
+
 
             {/* Price Field */}
             {(productDestination === 'Year' ||

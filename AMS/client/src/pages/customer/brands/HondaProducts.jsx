@@ -564,7 +564,7 @@ const ProductsPage = () => {
                                 sx={{
                                     fontWeight: 'bold',
                                     color: activeStep === step ? '#E21E27' : '#6D6D6D',
-                                    textAlign: 'center', 
+                                    textAlign: 'center',
                                     mt: '15px',
                                     whiteSpace: 'nowrap',
                                 }}
@@ -878,11 +878,22 @@ const ProductsPage = () => {
                                                     }}>
                                                         <Typography variant="body2" sx={{
                                                             textAlign: 'center',
-                                                            fontWeight: '500',
+                                                            fontWeight: 'bold', // Make title bold
                                                             color: selectedPart === product.title ? '#E21E27' : 'inherit',
+                                                            mb: 1 // Add margin bottom
                                                         }}>
                                                             {product.title}
                                                         </Typography>
+                                                        {/* Add description under the title */}
+                                                        {product.description && (
+                                                            <Typography variant="body2" sx={{
+                                                                textAlign: 'center',
+                                                                fontSize: '0.8rem',
+                                                                color: '#666'
+                                                            }}>
+                                                                {product.description}
+                                                            </Typography>
+                                                        )}
                                                         <ViewDiagramButton
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
@@ -1037,11 +1048,8 @@ const ProductsPage = () => {
                                                         transition: 'all 0.3s ease',
                                                         mb: 2,
                                                     }}
-                                                    // Only highlight and set selected DB product for diagram
                                                     onClick={() => {
                                                         setSelectedPart(product.title);
-                                                        // setSelectedDbProduct and setSelectedStaticPart are not defined in this file, so remove them
-                                                        // If you want to show the selected product in the diagram, use selectedPart or another state
                                                     }}
                                                 >
                                                     <Box sx={{
@@ -1069,11 +1077,22 @@ const ProductsPage = () => {
                                                     }}>
                                                         <Typography variant="body2" sx={{
                                                             textAlign: 'center',
-                                                            fontWeight: '500',
+                                                            fontWeight: 'bold', // Make title bold
                                                             color: selectedPart === product.title ? '#E21E27' : 'inherit',
+                                                            mb: 1 // Add margin bottom
                                                         }}>
                                                             {product.title}
                                                         </Typography>
+                                                        {/* Add description under the title */}
+                                                        {product.description && (
+                                                            <Typography variant="body2" sx={{
+                                                                textAlign: 'center',
+                                                                fontSize: '0.8rem',
+                                                                color: '#666'
+                                                            }}>
+                                                                {product.description}
+                                                            </Typography>
+                                                        )}
                                                         <ViewDiagramButton
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
