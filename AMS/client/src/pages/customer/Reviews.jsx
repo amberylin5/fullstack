@@ -1,4 +1,4 @@
-import { Box, Typography, Paper, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Snackbar, Alert, Fab } from '@mui/material';
+import { Box, Typography, Paper, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Snackbar, Alert, Fab, CircularProgress } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import { useState, useEffect } from 'react';
 import '../../styles/PageLayout.css';
@@ -14,7 +14,7 @@ const getStars = (count) => {
 };
 
 const Reviews = () => {
-  // State for dialog and form
+  // State for dialogs and forms
   const [open, setOpen] = useState(false);
   const [snackbar, setSnackbar] = useState(false);
   const [errorSnackbar, setErrorSnackbar] = useState(false);
@@ -26,8 +26,10 @@ const Reviews = () => {
   const [editForm, setEditForm] = useState({ id: null, rating: '', text: '' });
   const [deleteDialog, setDeleteDialog] = useState({ open: false, id: null });
   const [deleteSuccess, setDeleteSuccess] = useState(false);
+  const [summary, setSummary] = useState(null);
+  const [loadingSummary, setLoadingSummary] = useState(false);
 
-  // Fetch reviews from backend
+  // Fetch reviews and summary from backend
   const fetchReviews = async () => {
     try {
       const res = await fetch('/api/reviews');
@@ -39,13 +41,32 @@ const Reviews = () => {
     }
   };
 
+  const fetchSummary = async () => {
+    if (reviews.length === 0) return;
+    setLoadingSummary(true);
+    try {
+      const res = await fetch('/api/reviews/summary');
+      if (!res.ok) throw new Error('Failed to fetch summary');
+      const data = await res.json();
+      setSummary(data);
+    } catch (err) {
+      console.error('Error fetching summary:', err);
+    } finally {
+      setLoadingSummary(false);
+    }
+  };
+
   useEffect(() => {
     fetchReviews();
-    const interval = setInterval(fetchReviews, 5000); // Poll every 5 seconds
+    const interval = setInterval(fetchReviews, 5000);
     return () => clearInterval(interval);
   }, []);
 
-  // Only allow opening the add review dialog if logged in
+  useEffect(() => {
+    fetchSummary();
+  }, [reviews]);
+
+  // Dialog handlers
   const handleOpen = () => {
     const userEmail = localStorage.getItem('userEmail');
     if (!userEmail) {
@@ -57,12 +78,11 @@ const Reviews = () => {
   };
   const handleClose = () => setOpen(false);
 
-  // Handle form changes
+  // Form handlers
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-  // Handle form submit
   const handleSubmit = async (e) => {
     e.preventDefault();
     setPosting(true);
@@ -74,8 +94,6 @@ const Reviews = () => {
       return;
     }
     try {
-      const userEmail = localStorage.getItem('userEmail');
-      console.log('Submitting review with email:', userEmail);
       const response = await fetch('/api/reviews', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -93,7 +111,7 @@ const Reviews = () => {
       setOpen(false);
       setSnackbar(true);
       setForm({ name: '', rating: '', text: '' });
-      fetchReviews(); // Refresh reviews after posting
+      fetchReviews();
     } catch (err) {
       setPosting(false);
       setErrorMsg(err.message);
@@ -138,6 +156,7 @@ const Reviews = () => {
     }
   };
 
+  // Delete review handlers
   const handleDeleteRequest = (id) => {
     setDeleteDialog({ open: true, id });
   };
@@ -162,10 +181,10 @@ const Reviews = () => {
     }
   };
 
-  // Show error prompt if not logged in and tries to add review
+  // Login state
   const isLoggedIn = !!localStorage.getItem('userEmail');
 
-  // Close the dialog if the user logs out while it's open
+  // Close dialog if user logs out while open
   useEffect(() => {
     if (!isLoggedIn && open) {
       setOpen(false);
@@ -194,80 +213,176 @@ const Reviews = () => {
         <Paper
           elevation={2}
           sx={{
-            p: 2,
+            p: 3,
             mb: 3,
-            maxWidth: 400,
+            maxWidth: 500,
             mx: 'auto',
-            textAlign: 'center',
             background: '#f9f9f9',
             border: '1.5px solid #bbb',
             borderRadius: 3
           }}
         >
-          <Typography variant="h6" sx={{ mb: 1 }}>
+          <Typography variant="h6" sx={{ mb: 2, textAlign: 'center' }}>
             Reviews Summary
           </Typography>
-          <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+          
+          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
             {getStars(Math.round(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length))}
           </Box>
 
-          <Typography variant="body2" sx={{ color: '#555' }}>
-            {reviews.length} review{reviews.length > 1 ? 's' : ''}
-          </Typography>
-          <Typography variant="body2" sx={{ color: '#888', mt: 1 }}>
-            Average rating: {(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)} / 5
-          </Typography>
-          <Typography variant="body2" sx={{ color: '#444', mt: 2 }}>
-            {(() => {
-              if (reviews.length === 0) return '';
-              const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
-              if (avg >= 4.5) return 'Customers overwhelmingly love our products and service.';
-              if (avg >= 3.5) return 'Most customers are happy with their experience.';
-              if (avg >= 2.5) return 'Reviews are mixed, with both positive and negative feedback.';
-              return 'Customers have expressed concerns. We are working to improve.';
-            })()}
-          </Typography>
+          <Box sx={{ textAlign: 'center', mb: 2 }}>
+            <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
+              {reviews.length} review{reviews.length > 1 ? 's' : ''}
+            </Typography>
+            <Typography variant="body2" sx={{ color: '#555' }}>
+              Average: {(reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length).toFixed(1)} / 5
+            </Typography>
+          </Box>
+
+          {/* GenAI Analysis Section */}
+          <Box sx={{ 
+            mt: 3, 
+            p: 2, 
+            backgroundColor: '#f0f4ff', 
+            borderRadius: 2,
+            borderLeft: '4px solid #3f51b5'
+          }}>
+            {loadingSummary ? (
+              <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
+                <CircularProgress size={24} />
+              </Box>
+            ) : summary?.aiAnalysis ? (
+              <>
+                <Typography variant="subtitle2" sx={{ mb: 1, color: '#3f51b5' }}>
+                  AI-Powered Insights
+                </Typography>
+                <Typography variant="body2">
+                  {summary.aiAnalysis}
+                </Typography>
+              </>
+            ) : (
+              <Typography variant="body2" sx={{ color: '#666' }}>
+                {(() => {
+                  if (reviews.length === 0) return '';
+                  const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+                  if (avg >= 4.5) return 'Customers overwhelmingly love our products and service.';
+                  if (avg >= 3.5) return 'Most customers are happy with their experience.';
+                  if (avg >= 2.5) return 'Reviews are mixed, with both positive and negative feedback.';
+                  return 'Customers have expressed concerns. We are working to improve.';
+                })()}
+              </Typography>
+            )}
+          </Box>
+
+          {/* Star Distribution */}
+          <Box sx={{ mt: 3 }}>
+            <Typography variant="subtitle2" sx={{ mb: 1, textAlign: 'center' }}>
+              Rating Distribution
+            </Typography>
+            {[5, 4, 3, 2, 1].map((star) => {
+              const count = reviews.filter(r => r.rating === star).length;
+              const percentage = (count / reviews.length) * 100;
+              return (
+                <Box key={star} sx={{ display: 'flex', alignItems: 'center', mb: 1 }}>
+                  <Typography variant="body2" sx={{ width: 30 }}>{star}★</Typography>
+                  <Box sx={{ flexGrow: 1, ml: 1, mr: 1 }}>
+                    <Box 
+                      sx={{
+                        height: 10,
+                        width: `${percentage}%`,
+                        backgroundColor: star >= 4 ? '#4caf50' : star >= 3 ? '#ffc107' : '#f44336',
+                        borderRadius: 5
+                      }}
+                    />
+                  </Box>
+                  <Typography variant="body2" sx={{ width: 40, textAlign: 'right' }}>
+                    {count}
+                  </Typography>
+                </Box>
+              );
+            })}
+          </Box>
         </Paper>
       )}
 
-      {/* Reviews list. The Box below centers the column of review cards and sets spacing. */}
+      {/* Reviews list */}
       <Box sx={{ mt: 3, display: 'flex', flexDirection: 'column', gap: 3, alignItems: 'center' }}>
-        {reviews.map((review, idx) => (
-          <Paper key={idx} className="review-card" elevation={0} sx={{ p: 2, border: '1.5px solid #bbb', borderRadius: 3, position: 'relative' }}>
-            <div>{getStars(review.rating)}</div>
-            <Typography variant="body1" sx={{ mt: 1 }}>
-              {review.content}
-            </Typography>
-            {(isLoggedIn && (isAdmin || review.email === userEmail)) && (
-              <div style={{ position: 'absolute', top: 8, right: 8 }}>
-                <ReviewActions
-                  onEdit={() => handleEditOpen(review)}
-                  onDelete={() => handleDeleteRequest(review.id)}
-                />
-              </div>
-            )}
-          </Paper>
-        ))}
+        {reviews.length === 0 ? (
+          <Typography variant="body1" sx={{ mt: 4, color: '#666' }}>
+            No reviews yet. Be the first to share your experience!
+          </Typography>
+        ) : (
+          reviews.map((review, idx) => (
+            <Paper 
+              key={idx} 
+              className="review-card" 
+              elevation={0} 
+              sx={{ 
+                p: 3, 
+                width: '100%', 
+                maxWidth: 600,
+                border: '1.5px solid #bbb', 
+                borderRadius: 3, 
+                position: 'relative',
+                '&:hover': {
+                  boxShadow: 1,
+                  borderColor: '#999'
+                }
+              }}
+            >
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <Box>
+                  {getStars(review.rating)}
+                  <Typography variant="caption" sx={{ ml: 1, color: '#666' }}>
+                    {new Date(review.createdAt).toLocaleDateString()}
+                  </Typography>
+                </Box>
+                {(isLoggedIn && (isAdmin || review.email === userEmail)) && (
+                  <div>
+                    <ReviewActions
+                      onEdit={() => handleEditOpen(review)}
+                      onDelete={() => handleDeleteRequest(review.id)}
+                    />
+                  </div>
+                )}
+              </Box>
+              <Typography variant="body1" sx={{ mt: 2 }}>
+                {review.content}
+              </Typography>
+              {review.email === userEmail && (
+                <Typography variant="caption" sx={{ display: 'block', mt: 1, color: '#666' }}>
+                  (Your review)
+                </Typography>
+              )}
+            </Paper>
+          ))
+        )}
       </Box>
 
-      {/* Add Review Button - circular plus icon, below the comments, centered */}
+      {/* Add Review Button */}
       <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4, mb: 4 }}>
         <Fab
           color="primary"
           aria-label="add"
           onClick={handleOpen}
           disabled={!isLoggedIn}
+          sx={{
+            '&:hover': {
+              transform: 'scale(1.05)',
+              transition: 'transform 0.2s'
+            }
+          }}
         >
           <AddIcon />
         </Fab>
       </Box>
       {!isLoggedIn && (
-        <Alert severity="warning" sx={{ mt: 2, mb: 2, maxWidth: 400, mx: 'auto' }}>
+        <Alert severity="info" sx={{ mt: 2, mb: 2, maxWidth: 400, mx: 'auto' }}>
           Please log in to add a review.
         </Alert>
       )}
 
-      {/* Add Review Dialog */}/
+      {/* Add Review Dialog */}
       <Dialog open={open} onClose={handleClose}>
         <DialogTitle>Add a Review</DialogTitle>
         <form onSubmit={handleSubmit}>
@@ -278,13 +393,20 @@ const Reviews = () => {
               value={form.name}
               onChange={handleChange}
               required
+              fullWidth
+              sx={{ mb: 2 }}
             />
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
               <Typography>Rating:</Typography>
               {[1,2,3,4,5].map(star => (
                 <span
                   key={star}
-                  style={{ cursor: 'pointer', color: star <= form.rating ? '#fbc02d' : '#ccc', fontSize: '1.5em' }}
+                  style={{ 
+                    cursor: 'pointer', 
+                    color: star <= form.rating ? '#fbc02d' : '#ccc', 
+                    fontSize: '1.5em',
+                    transition: 'color 0.2s'
+                  }}
                   onClick={() => setForm({ ...form, rating: star })}
                 >
                   ★
@@ -292,19 +414,26 @@ const Reviews = () => {
               ))}
             </Box>
             <TextField
-              label="Review"
+              label="Your Review"
               name="text"
               value={form.text}
               onChange={handleChange}
               multiline
-              minRows={3}
+              minRows={4}
               required
+              fullWidth
+              sx={{ mb: 2 }}
             />
           </DialogContent>
           <DialogActions>
             <Button onClick={handleClose} disabled={posting}>Cancel</Button>
-            <Button type="submit" variant="contained" disabled={posting}>
-              {posting ? 'Posting...' : 'Post'}
+            <Button 
+              type="submit" 
+              variant="contained" 
+              disabled={posting}
+              startIcon={posting ? <CircularProgress size={20} /> : null}
+            >
+              {posting ? 'Posting...' : 'Post Review'}
             </Button>
           </DialogActions>
         </form>
@@ -315,12 +444,17 @@ const Reviews = () => {
         <DialogTitle>Edit Review</DialogTitle>
         <form onSubmit={handleEditSubmit}>
           <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 350 }}>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
               <Typography>Rating:</Typography>
               {[1,2,3,4,5].map(star => (
                 <span
                   key={star}
-                  style={{ cursor: 'pointer', color: star <= editForm.rating ? '#fbc02d' : '#ccc', fontSize: '1.5em' }}
+                  style={{ 
+                    cursor: 'pointer', 
+                    color: star <= editForm.rating ? '#fbc02d' : '#ccc', 
+                    fontSize: '1.5em',
+                    transition: 'color 0.2s'
+                  }}
                   onClick={() => setEditForm({ ...editForm, rating: star })}
                 >
                   ★
@@ -333,13 +467,14 @@ const Reviews = () => {
               value={editForm.text}
               onChange={handleEditChange}
               multiline
-              minRows={3}
+              minRows={4}
               required
+              fullWidth
             />
           </DialogContent>
           <DialogActions>
             <Button onClick={handleEditClose}>Cancel</Button>
-            <Button type="submit" variant="contained">Save</Button>
+            <Button type="submit" variant="contained">Save Changes</Button>
           </DialogActions>
         </form>
       </Dialog>
@@ -347,27 +482,30 @@ const Reviews = () => {
       {/* Delete Confirmation Dialog */}
       <Dialog open={deleteDialog.open} onClose={handleDeleteCancel}>
         <DialogTitle>Delete Review</DialogTitle>
-        <DialogContent>Are you sure you want to delete this review?</DialogContent>
+        <DialogContent>
+          <Typography>Are you sure you want to delete this review?</Typography>
+          <Typography variant="body2" sx={{ mt: 1, color: '#666' }}>
+            This action cannot be undone.
+          </Typography>
+        </DialogContent>
         <DialogActions>
           <Button onClick={handleDeleteCancel}>Cancel</Button>
           <Button onClick={handleDeleteConfirm} color="error" variant="contained">Delete</Button>
         </DialogActions>
       </Dialog>
 
-      {/* Snackbar for success message */}
-      <Snackbar open={snackbar} autoHideDuration={2500} onClose={() => setSnackbar(false)} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+      {/* Snackbars */}
+      <Snackbar open={snackbar} autoHideDuration={3000} onClose={() => setSnackbar(false)}>
         <Alert severity="success" sx={{ width: '100%' }}>
           Review added successfully!
         </Alert>
       </Snackbar>
-      {/* Snackbar for error message */}
-      <Snackbar open={errorSnackbar} autoHideDuration={3500} onClose={() => setErrorSnackbar(false)} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+      <Snackbar open={errorSnackbar} autoHideDuration={4000} onClose={() => setErrorSnackbar(false)}>
         <Alert severity="error" sx={{ width: '100%' }}>
           {errorMsg}
         </Alert>
       </Snackbar>
-      {/* Snackbar for delete success */}
-      <Snackbar open={deleteSuccess} autoHideDuration={2500} onClose={() => setDeleteSuccess(false)} anchorOrigin={{ vertical: 'top', horizontal: 'center' }}>
+      <Snackbar open={deleteSuccess} autoHideDuration={3000} onClose={() => setDeleteSuccess(false)}>
         <Alert severity="success" sx={{ width: '100%' }}>
           Review deleted successfully!
         </Alert>
