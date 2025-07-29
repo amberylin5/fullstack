@@ -1,39 +1,59 @@
-// models/orders.js
+// models/order.js
 module.exports = (sequelize, DataTypes) => {
   const Order = sequelize.define('Order', {
-    orderId: {
+    id: { 
       type: DataTypes.INTEGER,
-      allowNull: false
-      // DO NOT add autoIncrement or primaryKey here
+      primaryKey: true,
+      autoIncrement: true
     },
-    firstName: {
-      type: DataTypes.STRING,
-      allowNull: false
-    },
-    lastName: {
-      type: DataTypes.STRING,
-      allowNull: false
-    },
-    contactNumber: {
-      type: DataTypes.STRING,
-      allowNull: false
-    },
-    email: {
-      type: DataTypes.STRING,
-      allowNull: false,
-      validate: {
-        isEmail: true
-      }
-    },
+    // Customer Info (header fields)
+    email: DataTypes.STRING,
+    firstName: DataTypes.STRING,
+    lastName: DataTypes.STRING,
+    contactNumber: DataTypes.STRING,
+    zipCode: DataTypes.STRING,
     status: {
       type: DataTypes.ENUM('pending', 'completed', 'cancelled'),
       defaultValue: 'pending'
+    },
+    
+    // Item Info (repeating for each product)
+    partId: DataTypes.INTEGER,
+    quantity: DataTypes.INTEGER,
+    price: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: false,
+      comment: 'Price at time of order'
+    },
+    discount: DataTypes.FLOAT,
+    orderDate: {
+      type: DataTypes.DATE,
+      defaultValue: DataTypes.NOW
+    },
+    // Virtual field for product name
+    partName: {
+      type: DataTypes.VIRTUAL,
+      get() {
+        return this.part ? this.part.partName : null;
+      }
     }
   }, {
-    timestamps: false,
-    freezeTableName: true,
-    tableName: 'Orders' // matches your real table name exactly
+    tableName: 'orders',
+    timestamps: true
   });
+
+  Order.associate = (models) => {
+    Order.belongsTo(models.Part, {
+      foreignKey: 'partId',
+      as: 'part'
+    });
+    
+    Order.belongsTo(models.Account, {
+      foreignKey: 'email',
+      targetKey: 'email',
+      as: 'customer'
+    });
+  };
 
   return Order;
 };

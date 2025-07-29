@@ -27,8 +27,8 @@ app.use((req, res, next) => {
 const searchRouter = require('./routes/search');
 app.use('/api/search', searchRouter);
 
-const orderRoutes = require('./routes/orders');
-app.use('/orders', orderRoutes);
+const ordersRouter = require('./routes/orders');
+app.use('/api/orders', ordersRouter);
 
 const partsRouter = require('./routes/Part');
 app.use('/api/parts', partsRouter);
