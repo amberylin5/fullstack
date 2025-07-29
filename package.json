@@ -14,11 +14,13 @@
     "cors": "^2.8.5",
     "dotenv": "^16.5.0",
     "express": "^5.1.0",
+    "html2pdf.js": "^0.10.3",
     "mysql2": "^3.14.1",
     "nodemailer": "^7.0.5",
     "pdfjs-dist": "^5.3.93",
     "react-chartjs-2": "^5.3.0",
     "react-pdf": "^10.0.1",
+    "react-qr-code": "^2.0.18",
     "sequelize": "^6.37.7",
     "uuid": "^11.1.0"
   },

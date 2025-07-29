@@ -74,7 +74,7 @@ function MainLayout() {
           <Route path="/reviews" element={<Reviews />} />
           <Route path="/cart" element={<Cart />} />
           <Route path="/customerinfo" element={<CustomerInfoWrapper />} />
-          <Route path="/qrcode" element={<QrCode />} />
+          <Route path="/qrcode/:orderId" element={<QrCode />} />
           <Route path="/profile" element={<Profile />} />
           <Route path="/yamahaproducts" element={<YamahaProducts />} />
           <Route path="/hondaproducts" element={<HondaProducts />} />
@@ -95,6 +95,7 @@ function MainLayout() {
           <Route path="/admin/about" element={<AdminAbout />} />
           <Route path="/admin/contact" element={<AdminContactUs />} />
           <Route path="/admin/orders" element={<Orders />} />
+           <Route path="/admin/orders/:orderGroupId" element={<Orders />} />
           <Route path="/admin/pdfuploader" element={<PdfUploader />} />
           {/* Uncomment and add the component if you want to enable this route: */}
           {/* <Route path="/admin/ourproducts" element={<AdminOurProducts />} /> */}

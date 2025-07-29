@@ -52,11 +52,17 @@ router.post('/', async (req, res) => {
       return orderItems;
     });
 
+    const createdAt = order[0].createdAt;
+    const email = order[0].email;
+    const date = new Date(createdAt).toLocaleDateString();
+    const orderGroupId = `${email}_${date}`.replace(/[^a-zA-Z0-9]/g, '_');
+
     res.status(201).json({
       success: true,
-      orderId: order[0].id,
+      orderGroupId,
       message: 'Order created successfully'
     });
+
 
   } catch (err) {
     console.error('Order creation error:', err);
@@ -112,6 +118,54 @@ router.get('/:email/:date', async (req, res) => {
   } catch (err) {
     console.error('Error fetching order details:', err);
     res.status(500).json({ error: 'Failed to fetch order details' });
+  }
+});
+
+// PUT /api/orders/:id - Update order status
+router.put('/:id', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { status } = req.body;
+
+    // Validate status
+    const validStatuses = ['pending', 'completed', 'cancelled'];
+    if (!validStatuses.includes(status)) {
+      return res.status(400).json({ 
+        error: 'Invalid status. Must be one of: pending, completed, cancelled' 
+      });
+    }
+
+    // Find and update the order
+    const order = await Order.findByPk(id);
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+
+    await order.update({ status });
+
+    // Return updated order with part information
+    const updatedOrder = await Order.findByPk(id, {
+      include: [
+        {
+          model: Part,
+          as: 'part',
+          attributes: ['partName']
+        }
+      ]
+    });
+
+    res.json({
+      success: true,
+      message: 'Order status updated successfully',
+      order: updatedOrder
+    });
+
+  } catch (err) {
+    console.error('Error updating order status:', err);
+    res.status(500).json({ 
+      error: 'Failed to update order status',
+      details: process.env.NODE_ENV === 'development' ? err.message : undefined
+    });
   }
 });
 

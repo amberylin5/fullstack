@@ -73,7 +73,7 @@ const CustomerInfo = () => {
           lastName: formData.lastName,
           contactNumber: formData.contactNumber,
           zipCode: formData.zipCode,
-          email: authEmail // Always use the authenticated email
+          email: authEmail
         },
         cartItems: cartResponse.data
       };
@@ -85,7 +85,7 @@ const CustomerInfo = () => {
 
       // Save zip code and navigate
       localStorage.setItem('userZipCode', formData.zipCode);
-      navigate('/qrcode', { state: { orderId: response.data.orderId } });
+      navigate(`/qrcode/${response.data.orderGroupId}`);
 
     } catch (err) {
       console.error('Order error:', err);
