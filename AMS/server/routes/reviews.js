@@ -1,83 +1,47 @@
-// GET /api/reviews/summary - GenAI-powered summary of all reviews
-const fetch = require('node-fetch');
+// Updated GET /api/reviews/summary endpoint
 router.get('/summary', async (req, res) => {
   try {
-    const reviews = await sequelize.models.Review.findAll();
-    const reviewTexts = reviews.map(r => r.content || r.text).join('\n');
+    const reviews = await Review.findAll();
+    const reviewTexts = reviews.map(r => `${r.rating} stars: ${r.content}`).join('\n\n');
+    
     if (!reviewTexts) return res.json({ summary: 'No reviews yet.' });
 
-    // Try OpenAI API for a natural language summary
-    const openaiApiKey = process.env.OPENAI_API_KEY;
-    let summary = '';
-    if (openaiApiKey) {
+    // GenAI Analysis
+    let aiSummary = '';
+    if (process.env.GEMINI_API_KEY) {
       try {
-        const response = await fetch('https://api.openai.com/v1/chat/completions', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            'Authorization': `Bearer ${openaiApiKey}`
-          },
-          body: JSON.stringify({
-            model: 'gpt-3.5-turbo',
-            messages: [
-              { role: 'system', content: 'Summarize the following customer reviews in 2 sentences, focusing on overall sentiment and key points, including both positive and negative aspects. If reviews mention parts, summarize their quality and any issues.' },
-              { role: 'user', content: reviewTexts }
-            ],
-            max_tokens: 120
-          })
-        });
-        const data = await response.json();
-        summary = data.choices?.[0]?.message?.content || '';
-      } catch (apiError) {
-        console.error('OpenAI API error:', apiError);
+        const model = genAI.getGenerativeModel({ model: "gemini-pro" });
+        const prompt = `
+          Analyze these product reviews and provide a detailed 3-4 sentence summary that:
+          1. Identifies overall sentiment (percentage positive/negative/neutral)
+          2. Extracts specific praised features
+          3. Lists common complaints
+          4. Notes any surprising feedback
+          
+          Write in natural, conversational tone for display to customers.
+          
+          Reviews:
+          ${reviewTexts}
+        `;
+        
+        const result = await model.generateContent(prompt);
+        aiSummary = (await result.response).text();
+      } catch (error) {
+        console.error('GenAI error:', error);
       }
     }
-    // Fallback summary if OpenAI fails or no key
-    if (!summary) {
-      const ratings = reviews.map(r => r.rating);
-      const avg = ratings.length ? (ratings.reduce((a, b) => a + b, 0) / ratings.length).toFixed(1) : 'N/A';
-      const allText = reviews.map(r => r.content || r.text).join(' ');
-      const words = allText.split(/\W+/).filter(w => w.length > 3);
-      const freq = {};
-      words.forEach(w => { freq[w] = (freq[w] || 0) + 1; });
-      const topWords = Object.entries(freq).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([w]) => w).join(', ');
-      summary = `Average rating: ${avg}. Common review words: ${topWords}.`;
-    }
-    res.json({ summary });
+
+    res.json({
+      // This is the GenAI-generated analysis
+      aiAnalysis: aiSummary || 'Could not generate advanced analysis',
+      
+      // Keep basic stats as secondary data
+      statistics: {
+        averageRating: (reviews.reduce((a, b) => a + b.rating, 0) / reviews.length).toFixed(1),
+        totalReviews: reviews.length
+      }
+    });
   } catch (error) {
-    console.error('Error generating review summary:', error);
-    res.status(500).json({ error: 'Failed to generate summary.' });
+    res.status(500).json({ error: 'Failed to generate summary' });
   }
 });
-const express = require('express');
-const router = express.Router();
-
-module.exports = (sequelize) => {
-  const Review = sequelize.models.Review;
-
-  // POST /api/reviews - Create a new review
-  router.post('/', async (req, res) => {
-    try {
-      const { name, rating, text } = req.body;
-      if (!name || !rating || !text) {
-        return res.status(400).json({ error: 'All fields are required.' });
-      }
-      const review = await Review.create({ name, rating, text });
-      res.status(201).json(review);
-    } catch (error) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  // (Optional) GET /api/reviews - List all reviews
-  router.get('/', async (req, res) => {
-    try {
-      const reviews = await Review.findAll();
-      res.json(reviews);
-    } catch (error) {
-      res.status(500).json({ error: error.message });
-    }
-  });
-
-  return router;
-};
