@@ -349,27 +349,6 @@ const EditProduct = () => {
     const [uploadedImageUrl, setUploadedImageUrl] = useState(null);
     const imagePreviewUrlRef = React.useRef(null);
 
-    const cleanDescription = (desc) => {
-        if (!desc) return '';
-
-        // Convert to string if it isn't already
-        if (typeof desc !== 'string') {
-            desc = String(desc);
-        }
-
-        // Remove all backslashes and quotes
-        desc = desc.replace(/\\/g, '').replace(/['"]+/g, '');
-
-        // Split into phrases, clean, and deduplicate
-        const phrases = desc.split(',')
-            .map(p => p.trim())
-            .filter(p => p !== '');
-
-        const uniquePhrases = [...new Set(phrases)];
-
-        return uniquePhrases.join(', ');
-    };
-
     // Search image states
     const [searchImageFile, setSearchImageFile] = useState(null);
     const [searchImagePreview, setSearchImagePreview] = useState(null);
@@ -474,55 +453,6 @@ const EditProduct = () => {
 
     const handleEditClick = (product) => {
         setSelectedProduct(product);
-        setTitle(product.title || '');
-        setProductDestination(product.destination || '');
-        setPrice(product.price || '');
-
-        // Clean the description before setting it
-        let cleanedDescription = product.description || '';
-        if (typeof cleanedDescription === 'string') {
-            // First, parse the string if it's in JSON format
-            try {
-                // Try to parse as JSON array first
-                const parsedArray = JSON.parse(cleanedDescription);
-                if (Array.isArray(parsedArray)) {
-                    cleanedDescription = parsedArray.join(', ');
-                } else {
-                    // If not an array, try to clean as string
-                    cleanedDescription = cleanedDescription
-                        .replace(/\\"/g, '"')  // Replace \" with "
-                        .replace(/^"+|"+$/g, '')  // Remove surrounding quotes
-                        .replace(/"\s*,\s*"/g, ', ')  // Replace ", " with comma
-                        .replace(/\s+/g, ' ')  // Collapse multiple spaces
-                        .trim();
-                }
-            } catch (e) {
-                // If not JSON, clean as regular string
-                cleanedDescription = cleanedDescription
-                    .replace(/\\"/g, '"')
-                    .replace(/^"+|"+$/g, '')
-                    .replace(/"\s*,\s*"/g, ', ')
-                    .replace(/\s+/g, ' ')
-                    .trim();
-            }
-        }
-        setDescription(cleanedDescription);
-
-        setAdditionalFields({
-            displacement: product.displacement || '',
-            year: product.year || '',
-            modelCode: product.modelCode || '',
-            colorCode: product.colorCode || '',
-        });
-        setColors(product.colors || ['', '', '']);
-        setColourImages(product.colourImages || [null, null, null]);
-        setHotspots(product.hotspots || []);
-        setLines(product.lines || []);
-        setTextBoxes(product.textBoxes || []);
-        setImageFile(null);
-        setUploadedImageUrl(null);
-        setImagePreview(product.imageUrl || null);
-        setImage(product.imageUrl || null);
         setEditDialogOpen(true);
     };
 
@@ -944,8 +874,9 @@ const EditProduct = () => {
             formData.append('lines', JSON.stringify(lines));
             formData.append('textBoxes', JSON.stringify(textBoxes));
             formData.append('price', price);
-            formData.append('description', cleanDescription(description));
+            formData.append('description', description);
 
+            // Always append the image file if it exists
             if (imageFile) {
                 formData.append('image', imageFile);
             }
@@ -958,11 +889,16 @@ const EditProduct = () => {
 
             if (!response.ok) throw new Error('Failed to update product');
 
+            // Handle parts updates if needed
+            if (productDestination.startsWith('Parts Category') && hotspots.length > 0) {
+                // Your existing parts update code...
+            }
+
             setSnackbarMessage('Product updated successfully!');
             setSnackbarSeverity('success');
             setSnackbarOpen(true);
             setEditDialogOpen(false);
-            fetchProducts();
+            fetchProducts(); // Refresh the product list
         } catch (error) {
             console.error('Error:', error);
             setSnackbarMessage(error.message || 'Error updating product');
@@ -1075,9 +1011,9 @@ const EditProduct = () => {
                                     </TableCell>
                                     <TableCell>{product.title}</TableCell>
                                     <TableCell>
-                                        {cleanDescription(product.description).length > 50
-                                            ? `${cleanDescription(product.description).substring(0, 50)}...`
-                                            : cleanDescription(product.description)}
+                                        {product.description.length > 50
+                                            ? `${product.description.substring(0, 50)}...`
+                                            : product.description}
                                     </TableCell>
                                     <TableCell>{product.destination}</TableCell>
                                     <TableCell>
@@ -1125,16 +1061,6 @@ const EditProduct = () => {
                         value={title}
                         onChange={e => setTitle(e.target.value)}
                         required
-                        sx={{ mb: 2 }}
-                    />
-
-                    <TextField
-                        fullWidth
-                        label="Description"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
-                        multiline
-                        rows={4}
                         sx={{ mb: 2 }}
                     />
 

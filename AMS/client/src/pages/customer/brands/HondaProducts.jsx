@@ -891,25 +891,7 @@ const ProductsPage = () => {
                                                                 fontSize: '0.8rem',
                                                                 color: '#666'
                                                             }}>
-                                                                {(() => {
-                                                                    // First ensure we have a string
-                                                                    let desc = product.description;
-                                                                    if (typeof desc !== 'string') {
-                                                                        desc = String(desc);
-                                                                    }
-
-                                                                    // Remove all backslashes and quotes
-                                                                    desc = desc.replace(/\\/g, '').replace(/['"]+/g, '');
-
-                                                                    // Split, clean, and deduplicate
-                                                                    const phrases = desc.split(',')
-                                                                        .map(p => p.trim())
-                                                                        .filter(p => p !== '');
-
-                                                                    const uniquePhrases = [...new Set(phrases)];
-
-                                                                    return uniquePhrases.join(', ');
-                                                                })()}
+                                                                {product.description}
                                                             </Typography>
                                                         )}
                                                         <ViewDiagramButton
@@ -1108,25 +1090,7 @@ const ProductsPage = () => {
                                                                 fontSize: '0.8rem',
                                                                 color: '#666'
                                                             }}>
-                                                                {(() => {
-                                                                    // First ensure we have a string
-                                                                    let desc = product.description;
-                                                                    if (typeof desc !== 'string') {
-                                                                        desc = String(desc);
-                                                                    }
-
-                                                                    // Remove all backslashes and quotes
-                                                                    desc = desc.replace(/\\/g, '').replace(/['"]+/g, '');
-
-                                                                    // Split, clean, and deduplicate
-                                                                    const phrases = desc.split(',')
-                                                                        .map(p => p.trim())
-                                                                        .filter(p => p !== '');
-
-                                                                    const uniquePhrases = [...new Set(phrases)];
-
-                                                                    return uniquePhrases.join(', ');
-                                                                })()}
+                                                                {product.description}
                                                             </Typography>
                                                         )}
                                                         <ViewDiagramButton

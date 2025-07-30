@@ -73,24 +73,6 @@ const AddProduct = () => {
         }
     };
 
-    const handleDescriptionChange = (e) => {
-        let value = e.target.value;
-        // Remove backslashes and quotes immediately as user types
-        value = value.replace(/\\/g, '').replace(/['"]+/g, '');
-        setDescription(value);
-    };
-
-    // And in your form:
-    <TextField
-        fullWidth
-        label="Description"
-        value={description}
-        onChange={handleDescriptionChange}
-        multiline
-        rows={4}
-        sx={{ mb: 4 }}
-    />
-
     const [additionalFields, setAdditionalFields] = useState({
         displacement: '',
         year: '',
@@ -98,30 +80,20 @@ const AddProduct = () => {
         colorCode: '',
     });
 
-    // Update the handleGenerateDescription function:
     const handleGenerateDescription = async () => {
         try {
             const res = await fetch('http://localhost:3002/api/description/generate', {
                 method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                    'Content-Type': 'application/json'
+                },
                 body: JSON.stringify({ title })
             });
 
             const data = await res.json();
 
             if (res.ok) {
-                // Clean the description before setting it
-                let cleanDesc = data.description
-                    .replace(/\\/g, '')      // Remove backslashes
-                    .replace(/['"]+/g, '')   // Remove quotes
-                    .split(', ')             // Split into phrases
-                    .filter((phrase, index, self) =>  // Remove duplicates
-                        phrase.trim() !== '' &&
-                        self.findIndex(p => p.toLowerCase() === phrase.toLowerCase()) === index
-                    )
-                    .join(', ');             // Rejoin
-
-                setDescription(cleanDesc);
+                setDescription(data.description);
                 setSnackbarMessage('Description generated!');
                 setSnackbarSeverity('success');
             } else {

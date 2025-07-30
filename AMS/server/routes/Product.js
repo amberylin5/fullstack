@@ -17,45 +17,6 @@ const storage = multer.diskStorage({
 
 const upload = multer({ storage: storage });
 
-// Enhanced helper function to clean and normalize descriptions
-const cleanDescription = (description) => {
-    if (!description) return '';
-
-    // Convert to string if it isn't already
-    if (typeof description !== 'string') {
-        description = String(description);
-    }
-
-    // Remove all backslashes
-    description = description.replace(/\\/g, '');
-
-    // Remove all quotes (both single and double)
-    description = description.replace(/['"]+/g, '');
-
-    // Split into phrases and clean each one
-    const phrases = description.split(',')
-        .map(phrase => phrase.trim())
-        .filter(phrase => phrase !== '');
-
-    // Remove duplicate phrases (case insensitive)
-    const uniquePhrases = [];
-    const seenPhrases = new Set();
-
-    for (const phrase of phrases) {
-        const lowerPhrase = phrase.toLowerCase();
-        if (!seenPhrases.has(lowerPhrase)) {
-            seenPhrases.add(lowerPhrase);
-            uniquePhrases.push(phrase);
-        }
-    }
-
-    // Return empty string if no valid phrases
-    if (uniquePhrases.length === 0) return '';
-
-    // Join with commas and ensure proper formatting
-    return uniquePhrases.join(', ');
-};
-
 // Helper to add imageUrl to product(s)
 function addImageUrl(product, req) {
     if (!product) return product;
@@ -68,19 +29,11 @@ function addImageUrl(product, req) {
     return plain;
 }
 
-// Add this before your route handlers
-router.use((req, res, next) => {
-    if (req.body.description) {
-        req.body.description = cleanDescription(req.body.description);
-    }
-    next();
-});
-
 // GET /api/products - Get all products or filter by destination
 router.get('/', async (req, res) => {
     try {
         const { destination } = req.query;
-
+        
         let whereClause = {};
         if (destination) {
             whereClause.destination = destination;
@@ -104,7 +57,7 @@ router.get('/', async (req, res) => {
 router.get('/:id', async (req, res) => {
     try {
         const product = await Product.findByPk(req.params.id);
-
+        
         if (!product) {
             return res.status(404).json({ error: 'Product not found' });
         }
@@ -141,12 +94,12 @@ router.post('/', upload.single('image'), async (req, res) => {
 
         const productData = {
             title,
-            description: cleanDescription(description),
+            description: description || '',
             price: price ? parseFloat(price) : null,
             destination,
             hotspots: parsedHotspots,
-            lines: parsedLines,
-            textBoxes: parsedTextBoxes,
+            lines: lines ? JSON.parse(lines) : null,
+            textBoxes: textBoxes ? JSON.parse(textBoxes) : null,
             image: req.file ? req.file.filename : null
         };
 
@@ -162,7 +115,7 @@ router.post('/', upload.single('image'), async (req, res) => {
 router.put('/:id', upload.single('image'), async (req, res) => {
     try {
         const product = await Product.findByPk(req.params.id);
-
+        
         if (!product) {
             return res.status(404).json({ error: 'Product not found' });
         }
@@ -179,7 +132,7 @@ router.put('/:id', upload.single('image'), async (req, res) => {
 
         const updateData = {
             title: title || product.title,
-            description: cleanDescription(description || product.description),
+            description: description || product.description,
             price: price ? parseFloat(price) : product.price,
             destination: destination || product.destination,
             hotspots: hotspots ? JSON.parse(hotspots) : product.hotspots,
@@ -204,10 +157,12 @@ router.put('/:id', upload.single('image'), async (req, res) => {
 router.delete('/:id', async (req, res) => {
     try {
         const product = await Product.findByPk(req.params.id);
-
+        
         if (!product) {
             return res.status(404).json({ error: 'Product not found' });
         }
+
+        const { Part } = require('../models'); // Make sure this is imported at the top
 
         // Delete all parts linked to this product
         await Part.destroy({ where: { productId: product.id } });
@@ -216,6 +171,7 @@ router.delete('/:id', async (req, res) => {
         await product.destroy();
 
         res.json({ message: 'Product and associated parts deleted successfully' });
+
     } catch (error) {
         console.error('Error deleting product:', error);
         res.status(500).json({ error: 'Failed to delete product' });
@@ -233,3 +189,4 @@ router.post('/upload', upload.single('image'), (req, res) => {
 });
 
 module.exports = router;
+// (No changes needed in this backend file for removing UI sections)

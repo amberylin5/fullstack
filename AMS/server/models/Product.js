@@ -10,7 +10,7 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false
         },
         description: {
-            type: DataTypes.JSON,
+            type: DataTypes.STRING,
             allowNull: true
         },
         price: {
@@ -37,10 +37,10 @@ module.exports = (sequelize, DataTypes) => {
     });
 
     Product.associate = (models) => {
-        Product.hasMany(models.Part, {
-            foreignKey: 'productId',
-            as: 'parts'
-        });
+    Product.hasMany(models.Part, {
+        foreignKey: 'productId',
+        as: 'parts'
+    });
     };
 
     return Product;
