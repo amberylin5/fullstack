@@ -3,7 +3,6 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import Navbar from './components/Navbar';
 import Footer from './components/Footer';
 import AdminNavbar from './components/AdminNavbar';
-import ProtectedAdminRoute from './components/ProtectedAdminRoute';
 
 // Accounts
 import Login from './pages/account/Login';
@@ -87,30 +86,25 @@ function MainLayout() {
 
 
           {/* Admin Routes */}
-          <Route path="/admin/*" element={
-            <ProtectedAdminRoute>
-              <Routes>
-                <Route path="home" element={<AdminHome />} />
-                <Route path="dashboard" element={<AdminDashboard />} />
-                <Route path="reviews" element={<Reviews />} />
-                <Route path="users" element={<AccountsList />} />
-                <Route path="accounts/edit/:id" element={<EditAccount />} />
-                <Route path="accounts/add" element={<AddAccount />} />
-                <Route path="accounts/delete/:id" element={<DeleteAccount />} />
-                <Route path="about" element={<AdminAbout />} />
-                <Route path="contact" element={<AdminContactUs />} />
-                <Route path="orders" element={<Orders />} />
-                <Route path="orders/:orderGroupId" element={<Orders />} />
-                <Route path="pdfuploader" element={<PdfUploader />} />
-                <Route path="products/add" element={<AddProduct />} />
-                <Route path="products/edit/:id" element={<EditProduct />} />
-                <Route path="products/delete/:id" element={<DeleteProduct />} />
-                
-                {/* Uncomment and add the component if you want to enable this route: */}
-                {/* <Route path="ourproducts" element={<AdminOurProducts />} /> */}
-              </Routes>
-            </ProtectedAdminRoute>
-          } />
+          <Route path="/admin/home" element={<AdminHome />} />
+          <Route path="/admin/reviews" element={<Reviews />} />
+          <Route path="/admin/users" element={<AccountsList />} />
+          <Route path="/admin/accounts/edit/:id" element={<EditAccount />} />
+          <Route path="/admin/accounts/add" element={<AddAccount />} />
+          <Route path="/admin/accounts/delete/:id" element={<DeleteAccount />} />
+          <Route path="/admin/about" element={<AdminAbout />} />
+          <Route path="/admin/contact" element={<AdminContactUs />} />
+          <Route path="/admin/orders" element={<Orders />} />
+           <Route path="/admin/orders/:orderGroupId" element={<Orders />} />
+          <Route path="/admin/pdfuploader" element={<PdfUploader />} />
+          {/* Uncomment and add the component if you want to enable this route: */}
+          {/* <Route path="/admin/ourproducts" element={<AdminOurProducts />} /> */}
+
+          {/* Admin Product Management */}
+          <Route path="/admin/dashboard" element={<AdminDashboard />} />
+          <Route path="/admin/products/add" element={<AddProduct />} />
+          <Route path="/admin/products/edit/:id" element={<EditProduct />} />
+          <Route path="/admin/products/delete/:id" element={<DeleteProduct />} />
         </Routes>
       </div>
 
