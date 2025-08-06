@@ -24,6 +24,10 @@ app.use((req, res, next) => {
 
 // Mount routes
 // In your main app.js/server.js file:
+
+const bedrockRoutes = require('./routes/bedrockRoutes');
+app.use('/api/bedrock', bedrockRoutes);
+
 const searchRouter = require('./routes/search');
 app.use('/api/search', searchRouter);
 

@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Send, MessageCircle, X, Wrench, Phone, Mail, MapPin } from 'lucide-react';
-import axios from 'axios'; // Add this import
+import axios from 'axios';
+import { generateClaudeResponse } from '../utils/bedrockService';
 
 // TEMPORARY VERIFICATION (Add this)
 console.log(
@@ -156,16 +157,11 @@ const Chatbot = () => {
   };
 
   // Enhanced Gemini API Integration with database context
-  const generateGeminiResponse = async (userMessage) => {
+  const generateClaudeResponseFromBackend = async (userMessage) => {
     try {
-      // First search the database for relevant products
       const dbResults = await searchDatabase(userMessage);
       
-      console.log('Using API key:', process.env.REACT_APP_GEMINI_API_KEY?.substring(0, 10) + '...'); 
-
-      const apiUrl = `https://generativelanguage.googleapis.com/v1/models/gemini-1.5-pro:generateContent?key=${process.env.REACT_APP_GEMINI_API_KEY}`;
-      
-      const prompt = `You're an AI assistant for Auto Machinery Singapore (AMS), a motorbike parts specialist.
+      const prompt = `Human: You're an AI assistant for Auto Machinery Singapore (AMS), a motorbike parts specialist.
 
 Here's relevant data from our database for "${userMessage}":
 ${dbResults.length > 0 ? 
@@ -197,38 +193,13 @@ Guidelines:
 - Use emojis appropriately (🏍️, 🔧, 📞, etc.)
 - Keep responses informative but concise
 - Focus on motorbike parts and services
-- If they ask for similar products when none found, suggest common alternatives for their bike type`;
+- If they ask for similar products when none found, suggest common alternatives for their bike type
 
-      const response = await fetch(apiUrl, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          contents: [{
-            parts: [{
-              text: prompt
-            }]
-          }],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 400,
-            topP: 0.8,
-            topK: 40
-          }
-        })
-      });
+Assistant:`;
 
-      if (!response.ok) {
-        const errorDetails = await response.text();
-        console.error('API Error Details:', errorDetails);
-        throw new Error(`API Error ${response.status}: ${errorDetails}`);
-      }
-
-      const data = await response.json();
-      return data.candidates[0]?.content?.parts[0]?.text || "I couldn't generate a response. Please try again or contact AMS directly.";
+      return await generateClaudeResponse(prompt);
     } catch (error) {
-      console.error('Full Gemini Error:', error);
+      console.error('Full Claude Error:', error);
       return `🚨 Technical Issue: ${error.message}. Please call ${amsInfo.phone} for help.`;
     }
   };
@@ -430,10 +401,9 @@ Guidelines:
     }
 
     // 4. FOURTH - Use AI for complex queries with database context
-    console.log('[DEBUG] Using Gemini AI response');
+    console.log('[DEBUG] Using Claude AI response');
     try {
-      const dbResults = await searchDatabase(userMessage); // Get fresh results for AI context
-      const aiResponse = await generateGeminiResponse(userMessage, dbResults);
+      const aiResponse = await generateClaudeResponseFromBackend(userMessage);
       if (aiResponse && !aiResponse.includes('Technical Issue')) {
         return aiResponse;
       }

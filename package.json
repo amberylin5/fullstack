@@ -4,6 +4,7 @@
     "nodemon": "^3.1.10"
   },
   "dependencies": {
+    "@aws-sdk/client-bedrock-runtime": "^3.861.0",
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.0",
     "@google/generative-ai": "^0.24.1",
