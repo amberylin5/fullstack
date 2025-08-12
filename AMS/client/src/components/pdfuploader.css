@@ -1,4 +1,4 @@
-/* PDF Uploader – Blue/Purple theme + full PDF viewer + row actions */
+/* PDF Uploader – Blue/Purple theme + full PDF viewer + row actions (Ref circle editable) */
 
 :root {
   --bg: #ffffff;
@@ -20,13 +20,9 @@
 
 *,
 *::before,
-*::after {
-  box-sizing: border-box;
-}
+*::after { box-sizing: border-box; }
 
-html, body, .pdf-uploader {
-  overflow-x: hidden;
-}
+html, body, .pdf-uploader { overflow-x: hidden; }
 
 .pdf-uploader {
   max-width: 100%;
@@ -57,10 +53,7 @@ html, body, .pdf-uploader {
   box-shadow: 0 6px 20px rgba(102, 126, 234, 0.25);
   transform: translateY(-1px);
 }
-.upload-area.uploading {
-  pointer-events: none;
-  opacity: 0.7;
-}
+.upload-area.uploading { pointer-events: none; opacity: 0.7; }
 .upload-content { max-width: 560px; }
 .upload-icon { font-size: 42px; margin-bottom: 10px; }
 .upload-content h3 { margin: 0 0 6px; font-size: 18px; font-weight: 700; }
@@ -69,18 +62,14 @@ html, body, .pdf-uploader {
 /* Progress */
 .upload-progress-section { margin-bottom: 18px; }
 .progress-item { margin-bottom: 12px; }
-.progress-info {
-  display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;
-}
+.progress-info { display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px; }
 .file-name {
-  font-size: 14px; color: #111827; font-weight: 600;
-  max-width: 70%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  font-size: 14px; color: #111827; font-weight: 600; max-width: 70%;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
 }
 .progress-percent { font-size: 12px; color: var(--muted); font-weight: 600; }
 .progress-bar { width: 100%; height: 6px; background: #f3f4f6; border-radius: 4px; overflow: hidden; }
-.progress-fill {
-  height: 100%; background: var(--accent-grad); border-radius: 4px; transition: width 0.3s ease;
-}
+.progress-fill { height: 100%; background: var(--accent-grad); border-radius: 4px; transition: width 0.3s ease; }
 .processing-indicator {
   margin-top: 6px; padding: 8px 12px; background: #eef2ff; border: 1px solid #e0e7ff;
   border-radius: 8px; color: #3730a3; font-size: 12px; font-weight: 600;
@@ -189,17 +178,18 @@ html, body, .pdf-uploader {
   background: var(--panel); border: 1px solid #eef2f7; border-radius: 10px; font-weight: 800;
   color: #111827; font-size: 13px; padding: 10px; margin-bottom: 10px;
 }
+
+/* Compact grid with Ref circle + Part No + Description + Reqd + Qty + Actions */
 .compact-grid {
   display: grid;
   grid-template-columns:
-    44px                 /* # */
-    minmax(64px, 0.6fr)  /* Ref. No. */
+    90px                 /* Ref. No. circle */
     minmax(140px, 1fr)   /* Part No. */
-    minmax(180px, 1.4fr) /* Part Name */
-    minmax(180px, 1.3fr) /* Description */
-    minmax(110px, 0.8fr) /* Reqd CB400XAR */
-    minmax(110px, 0.8fr) /* Qty CB500XAR */
-    minmax(120px, 0.7fr);/* Actions */
+    minmax(220px, 1.6fr) /* Description */
+    minmax(130px, 0.9fr) /* Reqd CB400XAR */
+    minmax(130px, 0.9fr) /* Qty CB500XAR */
+    minmax(150px, 0.9fr) /* Actions */
+  ;
   gap: 10px; align-items: center;
 }
 .table-rows { display: flex; flex-direction: column; gap: 8px; }
@@ -207,14 +197,21 @@ html, body, .pdf-uploader {
   background: #ffffff; border: 1px solid #eef2f7; border-radius: 10px; padding: 10px;
   transition: border-color 0.15s, box-shadow 0.15s;
 }
-.table-row:hover {
-  border-color: #d1c4f6;
-  box-shadow: 0 4px 14px rgba(118, 75, 162, 0.18);
+.table-row:hover { border-color: #d1c4f6; box-shadow: 0 4px 14px rgba(118, 75, 162, 0.18); }
+
+/* Editable Ref circle */
+.col-refcircle { display: flex; align-items: center; justify-content: center; }
+.ref-circle-input {
+  width: 42px; height: 42px; border-radius: 50%; text-align: center;
+  font-size: 14px; font-weight: 800;
+  border: 2px solid var(--border); background: #eef2ff; color: #3730a3;
 }
-.row-number {
-  width: 34px; height: 34px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
-  font-size: 13px; font-weight: 800; background: #eef2ff; color: #3730a3; border: 1px solid #c7d2fe;
+.ref-circle-input:focus {
+  outline: none;
+  border-color: #c7d2fe;
+  box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.2);
 }
+
 .form-input {
   width: 100%; border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; font-size: 13px; outline: none; background: #fff; min-width: 0;
 }
@@ -226,9 +223,7 @@ html, body, .pdf-uploader {
 }
 .icon-btn:hover { border-color: #d1d5db; }
 .icon-btn:disabled { opacity: 0.5; cursor: not-allowed; }
-.icon-btn.danger {
-  background: var(--danger); color: #fff; border: 1px solid var(--danger-2);
-}
+.icon-btn.danger { background: var(--danger); color: #fff; border: 1px solid var(--danger-2); }
 
 /* Pager */
 .table-footer.pager {
@@ -314,7 +309,6 @@ html, body, .pdf-uploader {
 .pdfv-page.loading { opacity: 0.6; }
 .pdfv-canvas { display: block; width: 100%; height: auto; }
 
-/* Highlight overlay (approx positions) */
 .pdfv-highlight {
   position: absolute;
   background: rgba(255, 230, 0, 0.4);
@@ -322,35 +316,26 @@ html, body, .pdf-uploader {
   pointer-events: none;
 }
 
-/* Placeholder box while rendering */
 .pdfv-placeholder {
   width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
   color: var(--muted);
 }
 
 /* Responsive */
-@media (max-width: 1200px) {
-  .group-hero { grid-template-columns: 1fr; }
-}
-
-@media (max-width: 992px) {
-  .content-layout { grid-template-columns: 1fr; }
-}
+@media (max-width: 1200px) { .group-hero { grid-template-columns: 1fr; } }
+@media (max-width: 992px) { .content-layout { grid-template-columns: 1fr; } }
 
 @media (max-width: 768px) {
   .compact-grid {
     grid-template-columns:
-      40px
-      minmax(56px, 0.7fr)
+      80px
       minmax(120px, 1fr)
-      minmax(140px, 1.2fr)
-      minmax(140px, 1.1fr)
-      minmax(90px, 0.7fr)
-      minmax(90px, 0.7fr)
-      minmax(120px, 0.7fr);
+      minmax(200px, 1.2fr)
+      minmax(110px, 0.9fr)
+      minmax(110px, 0.9fr)
+      minmax(150px, 0.9fr);
     gap: 8px;
   }
-
   .search-input { flex: 1 1 100%; }
   .rows-select { width: 100%; justify-content: space-between; }
 }

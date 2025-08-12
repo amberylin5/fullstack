@@ -24,15 +24,10 @@ import {
 configurePdfJs();
 
 /**
- * Part row shape:
+ * Row shape:
  * {
- *   id, productName, referenceNo, partNo, partName, description,
+ *   id, productName, referenceNo, partNo, description,
  *   reqdCB400XAR, qtyCB500XAR
- * }
- *
- * Group shape:
- * {
- *   id, productName, image, items: PartRow[]
  * }
  */
 
@@ -68,14 +63,14 @@ const PdfUploader = ({
     file: null,
     pdf: null,
     pageCount: 0,
-    url: null, // object URL for print/open
+    url: null,
     zoom: 1,
     search: "",
     loading: false,
     error: null,
   });
 
-  // Pages state for viewer: { pageNumber, rendered: boolean, width, height, dataUrl, items[] (text items), highlights[] }
+  // Pages state for viewer
   const [viewerPages, setViewerPages] = useState([]);
   const pagesContainerRef = useRef(null);
   const observerRef = useRef(null);
@@ -121,7 +116,7 @@ const PdfUploader = ({
     return null;
   };
 
-  // ---------------------- Catalogue Parsing ----------------------
+  // ---------------------- Helpers for parsing ----------------------
   const extractTextWithLineBreaks = (textContent) => {
     if (!textContent.items || textContent.items.length === 0) return "";
 
@@ -168,6 +163,18 @@ const PdfUploader = ({
       .trim();
   };
 
+  const cleanAssemblyTitle = (s) => {
+    if (!s) return "UNSPECIFIED";
+    // Remove prefixes like "E-10 ", "F-2 ", "-10 ", "10 ", "FIG. 10 - "
+    return s
+      .replace(/^\s*(?:[A-Z]-)?\d+\s*[-:]*\s*/i, "")
+      .replace(/^\s*FIG(?:URE)?\.?\s*\d+\s*[-:]*\s*/i, "")
+      .replace(/^\s*-\s*\d+\s*/i, "")
+      .replace(/^\s*\d+\s+/i, "")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  };
+
   const detectProductNameOnPage = (pageText) => {
     const lines = pageText.split("\n");
     let header =
@@ -178,12 +185,45 @@ const PdfUploader = ({
           /[A-Z]/.test(ln) &&
           (ln.includes("/") || ln.includes(" "))
       );
-
     if (!header) return "UNSPECIFIED";
-
     const afterCode = header.replace(/^\s*[EF]-\d{1,2}\s*/, "");
     const title = afterCode.replace(/\s{2,}/g, " ").replace(/\s+\d+$/, "").trim();
-    return title || header.trim();
+    return cleanAssemblyTitle(title || header.trim());
+  };
+
+  const cleanName = (s) =>
+    (s || "")
+      .replace(/^\s*-\d+\s+/, "") // remove leading "-10 "
+      .replace(/^\s*\d+\s+/, "") // remove leading "10 "
+      .replace(/\s{2,}/g, " ")
+      .trim();
+
+  const stripDotLeaders = (s) =>
+    (s || "").replace(/[.\u00B7\u2022\u2027\u2219\u22C5\u30FB∙•·⋅‧]{3,}/g, " ");
+
+  const parseTrailingQuantities = (rawTail) => {
+    // 1) Normalize dot leaders to spaces, then look for "... <n> <m>" at the end
+    let tail = stripDotLeaders(rawTail).replace(/\s{2,}/g, " ").trim();
+    let q1 = "", q2 = "";
+
+    let m2 = tail.match(/(?:\s|^)(\d+|N)\s+(\d+|N)\s*$/);
+    if (m2) {
+      q1 = m2[1] === "N" ? "" : m2[1];
+      q2 = m2[2] === "N" ? "" : m2[2];
+      tail = tail.slice(0, m2.index).trim(); // remove the matched numbers
+      return { tail, q1, q2 };
+    }
+
+    // 2) Single trailing number → use for both (fallback)
+    let m1 = tail.match(/(?:\s|^)(\d+|N)\s*$/);
+    if (m1) {
+      const n = m1[1] === "N" ? "" : m1[1];
+      tail = tail.slice(0, m1.index).trim();
+      return { tail, q1: n, q2: n };
+    }
+
+    // none found
+    return { tail, q1: "", q2: "" };
   };
 
   const extractHondaPartsFromPage = (pageText, productName) => {
@@ -195,6 +235,7 @@ const PdfUploader = ({
     const rowStartRegex =
       /^\s*(\d{1,3})\s+([0-9A-Z]{3,}-[0-9A-Z]{2,}-[0-9A-Z]{2,})\s+(.+)$/;
 
+    // Merge wrapped lines
     const merged = [];
     for (let i = 0; i < lines.length; i++) {
       const ln = lines[i];
@@ -208,8 +249,7 @@ const PdfUploader = ({
           !/^\s*[EF]-\d{1,2}\b/.test(lines[j])
         ) {
           const cont = lines[j];
-          if (/^(PART\s+NO\.|PART\s+NAME\s+INDEX|ILLUSTRATED\s+INDEX)/i.test(cont))
-            break;
+          if (/^(PART\s+NO\.|PART\s+NAME\s+INDEX|ILLUSTRATED\s+INDEX)/i.test(cont)) break;
           if (/^[A-Z][A-Z\s/,&.-]{6,}$/.test(cont) && !/\d/.test(cont)) break;
           acc += " " + cont;
           j++;
@@ -227,36 +267,33 @@ const PdfUploader = ({
       const partNo = m[2];
       let tail = m[3].trim();
 
-      let partName = tail;
-      let reqdGeneric = "";
-      const qtyMatch = tail.match(/(?:\s{2,}|\t)([0-9N]{1,3})(?:\s*|\s{2,}.*)?$/);
-      if (qtyMatch) {
-        reqdGeneric = qtyMatch[1] === "N" ? "" : qtyMatch[1];
-        partName = tail.replace(qtyMatch[0], "").trim();
-      }
-
-      partName = partName.replace(/\s{2,}/g, " ").replace(/\s+,/g, ",");
-
+      // Explicit per-model tags (keep, but trailing numbers will also be parsed)
       let reqdCB400XAR = "";
       let qtyCB500XAR = "";
-      const modelPattern = /(CB[45]00XAR)\s*[:=]?\s*([0-9N]{1,3})/gi;
-      let mm;
-      while ((mm = modelPattern.exec(ln)) !== null) {
-        const model = mm[1].toUpperCase();
-        const q = mm[2] === "N" ? "" : mm[2];
+      const tagPattern = /(CB[45]00XAR)\s*[:=]?\s*([0-9N]{1,3})/gi;
+      let tMatch;
+      while ((tMatch = tagPattern.exec(ln)) !== null) {
+        const model = tMatch[1].toUpperCase();
+        const q = tMatch[2] === "N" ? "" : tMatch[2];
         if (model === "CB400XAR") reqdCB400XAR = q;
         if (model === "CB500XAR") qtyCB500XAR = q;
       }
-      if (!reqdCB400XAR && reqdGeneric) reqdCB400XAR = reqdGeneric;
-      if (!qtyCB500XAR && reqdGeneric) qtyCB500XAR = reqdGeneric;
+
+      // Pull trailing "... 2 2" (regardless of header), or single number
+      const qtyParsed = parseTrailingQuantities(tail);
+      tail = qtyParsed.tail;
+      if (!reqdCB400XAR) reqdCB400XAR = qtyParsed.q1;
+      if (!qtyCB500XAR) qtyCB500XAR = qtyParsed.q2;
+
+      // Final description cleanup (no dot-leaders, no leading figure numbers)
+      const description = cleanName(stripDotLeaders(tail).replace(/\s{2,}/g, " ").trim());
 
       items.push({
         id: `${referenceNo}-${partNo}-${idx}`,
         productName: productName || "UNSPECIFIED",
         referenceNo,
         partNo,
-        partName,
-        description: partName,
+        description,
         reqdCB400XAR,
         qtyCB500XAR,
       });
@@ -284,7 +321,8 @@ const PdfUploader = ({
         const textContent = await page.getTextContent();
         const pageText = extractTextWithLineBreaks(textContent);
 
-        const productName = detectProductNameOnPage(pageText) || "UNSPECIFIED";
+        const rawProductName = detectProductNameOnPage(pageText) || "UNSPECIFIED";
+        const productName = cleanAssemblyTitle(rawProductName);
         const items = extractHondaPartsFromPage(pageText, productName);
 
         if (items.length) {
@@ -322,7 +360,7 @@ const PdfUploader = ({
     if (errs.length && onError) onError(errs);
     if (!valid.length) return;
 
-    if (onFilesSelected) onFilesSelected(valid);
+    onFilesSelected?.(valid);
     await uploadFiles(valid);
   };
 
@@ -365,7 +403,7 @@ const PdfUploader = ({
         (r) =>
           r.referenceNo === row.referenceNo &&
           r.partNo === row.partNo &&
-          r.partName === row.partName
+          r.description === row.description
       );
       if (!exists) g.items.push(row);
     }
@@ -439,9 +477,8 @@ const PdfUploader = ({
     return currentGroup.items.filter(
       (it) =>
         (it.partNo || "").toLowerCase().includes(s) ||
-        (it.partName || "").toLowerCase().includes(s) ||
-        (it.referenceNo || "").toLowerCase().includes(s) ||
-        (it.description || "").toLowerCase().includes(s)
+        (it.description || "").toLowerCase().includes(s) ||
+        (it.referenceNo || "").toLowerCase().includes(s)
     );
   }, [currentGroup, search]);
 
@@ -503,13 +540,11 @@ const PdfUploader = ({
         productName: g.productName || "UNSPECIFIED",
         referenceNo: "",
         partNo: "",
-        partName: "",
         description: "",
         reqdCB400XAR: "",
         qtyCB500XAR: "",
       };
       copy[selectedGroupIndex] = { ...g, items: [...g.items, newRow] };
-      // jump to last page if needed
       const count = copy[selectedGroupIndex].items.length;
       const newTotalPages = Math.max(1, Math.ceil(count / pageSize));
       if (page !== newTotalPages) setPage(newTotalPages);
@@ -523,7 +558,6 @@ const PdfUploader = ({
 
   // ---------------------- Full Catalogue Viewer ----------------------
   const openCatalogue = async (file) => {
-    // Reset old viewer state
     if (catalogueViewer.url) URL.revokeObjectURL(catalogueViewer.url);
 
     setCatalogueViewer({
@@ -544,24 +578,18 @@ const PdfUploader = ({
       const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
       const pageCount = pdf.numPages;
 
-      // Initialize pages (lazy render)
       const initPages = Array.from({ length: pageCount }, (_, i) => ({
         pageNumber: i + 1,
         rendered: false,
         width: 0,
         height: 0,
         dataUrl: null,
-        items: [], // text items with positions
+        items: [],
         highlights: [],
       }));
 
       setViewerPages(initPages);
-      setCatalogueViewer((v) => ({
-        ...v,
-        pdf,
-        pageCount,
-        loading: false,
-      }));
+      setCatalogueViewer((v) => ({ ...v, pdf, pageCount, loading: false }));
     } catch (e) {
       setCatalogueViewer((v) => ({
         ...v,
@@ -594,7 +622,7 @@ const PdfUploader = ({
     }
   };
 
-  const renderPageToCanvas = async (pageNumber, scale = 1.25) => {
+  const renderPageToCanvas = async (pageNumber, scale = 1.5) => {
     if (!catalogueViewer.pdf) return null;
     const pageObj = await catalogueViewer.pdf.getPage(pageNumber);
     const viewport = pageObj.getViewport({ scale });
@@ -604,12 +632,11 @@ const PdfUploader = ({
     canvas.height = viewport.height;
     await pageObj.render({ canvasContext: ctx, viewport }).promise;
 
-    // Get text items (for search highlights)
     const textContent = await pageObj.getTextContent();
     const items = (textContent.items || []).map((it) => ({
       text: it.str,
-      x: it.transform[4], // approx
-      y: it.transform[5], // approx
+      x: it.transform[4],
+      y: it.transform[5],
       w: it.width || 50,
       h: it.height || 20,
     }));
@@ -622,7 +649,6 @@ const PdfUploader = ({
     };
   };
 
-  // Lazy-render pages when they enter the viewport
   useEffect(() => {
     if (!catalogueViewer.open || !pagesContainerRef.current || viewerPages.length === 0) return;
 
@@ -632,7 +658,6 @@ const PdfUploader = ({
         entries.forEach(async (entry) => {
           const idx = Number(entry.target.getAttribute("data-index"));
           if (entry.isIntersecting && viewerPages[idx] && !viewerPages[idx].rendered) {
-            // Render this page
             const pageNumber = idx + 1;
             const result = await renderPageToCanvas(pageNumber, 1.5);
             if (!result) return;
@@ -654,17 +679,14 @@ const PdfUploader = ({
       { root: container, rootMargin: "400px 0px", threshold: 0.01 }
     );
 
-    // Observe page placeholders
     const children = container.querySelectorAll(".pdfv-page");
-    children.forEach((el, i) => {
-      obs.observe(el);
-    });
+    children.forEach((el) => obs.observe(el));
 
     observerRef.current = obs;
     return () => obs.disconnect();
   }, [catalogueViewer.open, viewerPages.length]);
 
-  // Search within viewer: compute highlights for all rendered pages
+  // Search highlights
   useEffect(() => {
     if (!catalogueViewer.open) return;
     const term = catalogueViewer.search.trim().toLowerCase();
@@ -675,18 +697,13 @@ const PdfUploader = ({
         p.items.forEach((it) => {
           if (!it.text) return;
           if (it.text.toLowerCase().includes(term)) {
-            boxes.push({
-              x: it.x,
-              y: it.y,
-              w: it.w || 50,
-              h: it.h || 20,
-            });
+            boxes.push({ x: it.x, y: it.y, w: it.w || 50, h: it.h || 20 });
           }
         });
         return { ...p, highlights: boxes };
       })
     );
-  }, [catalogueViewer.open, catalogueViewer.search]);
+  }, [catalogueViewer.search, catalogueViewer.open]);
 
   const zoomIn = () =>
     setCatalogueViewer((v) => ({ ...v, zoom: Math.min(2.5, (v.zoom || 1) + 0.25) }));
@@ -696,7 +713,6 @@ const PdfUploader = ({
 
   const printPdf = () => {
     if (!catalogueViewer.url) return;
-    // Open in new tab; user can use browser print for fidelity
     const w = window.open(catalogueViewer.url, "_blank");
     if (w) w.focus();
   };
@@ -814,7 +830,9 @@ const PdfUploader = ({
                   key={g.id}
                   className={`group-item ${idx === selectedGroupIndex ? "active" : ""}`}
                   onClick={() => {
-                    changeGroup(idx);
+                    setSelectedGroupIndex(idx);
+                    setSearch("");
+                    setPage(1);
                   }}
                   title={g.productName}
                 >
@@ -844,7 +862,7 @@ const PdfUploader = ({
                     <div className="group-controls">
                       <input
                         className="search-input"
-                        placeholder="Search in this assembly (Ref, Part No, Name)…"
+                        placeholder="Search in this assembly (Ref, Part No, Description)…"
                         value={search}
                         onChange={(e) => {
                           setSearch(e.target.value);
@@ -890,10 +908,8 @@ const PdfUploader = ({
                 <div className="table-form-section">
                   <div className="table-form">
                     <div className="table-header compact-grid">
-                      <div className="col-number">#</div>
-                      <div className="col-ref">Ref. No.</div>
+                      <div className="col-refcircle">Ref. No.</div>
                       <div className="col-partno">Part No.</div>
-                      <div className="col-name">Part Name</div>
                       <div className="col-desc">Description</div>
                       <div className="col-qty">Reqd. CB400XAR</div>
                       <div className="col-qty">Qty CB500XAR</div>
@@ -901,112 +917,92 @@ const PdfUploader = ({
                     </div>
 
                     <div className="table-rows">
-                      {pagedItems.map((item, i) => {
-                        const absoluteIndex = (page - 1) * pageSize + i;
-                        return (
-                          <div key={item.id} className="table-row compact-grid">
-                            <div className="col-number">
-                              <span className="row-number">{absoluteIndex + 1}</span>
-                            </div>
-
-                            <div className="col-ref">
-                              <input
-                                type="text"
-                                className="form-input"
-                                value={item.referenceNo || ""}
-                                onChange={(e) =>
-                                  updateRow(item.id, "referenceNo", e.target.value)
-                                }
-                                placeholder="1"
-                              />
-                            </div>
-
-                            <div className="col-partno">
-                              <input
-                                type="text"
-                                className="form-input"
-                                value={item.partNo || ""}
-                                onChange={(e) => updateRow(item.id, "partNo", e.target.value)}
-                                placeholder="17500-MLR-J80"
-                              />
-                            </div>
-
-                            <div className="col-name">
-                              <input
-                                type="text"
-                                className="form-input"
-                                value={item.partName || ""}
-                                onChange={(e) => updateRow(item.id, "partName", e.target.value)}
-                                placeholder="PART NAME"
-                              />
-                            </div>
-
-                            <div className="col-desc">
-                              <input
-                                type="text"
-                                className="form-input"
-                                value={item.description || ""}
-                                onChange={(e) =>
-                                  updateRow(item.id, "description", e.target.value)
-                                }
-                                placeholder="Description / Notes"
-                              />
-                            </div>
-
-                            <div className="col-qty">
-                              <input
-                                type="text"
-                                className="form-input"
-                                value={item.reqdCB400XAR || ""}
-                                onChange={(e) =>
-                                  updateRow(item.id, "reqdCB400XAR", e.target.value)
-                                }
-                                placeholder="1"
-                              />
-                            </div>
-
-                            <div className="col-qty">
-                              <input
-                                type="text"
-                                className="form-input"
-                                value={item.qtyCB500XAR || ""}
-                                onChange={(e) =>
-                                  updateRow(item.id, "qtyCB500XAR", e.target.value)
-                                }
-                                placeholder="1"
-                              />
-                            </div>
-
-                            <div className="col-actions actions-inline">
-                              <button
-                                className="icon-btn"
-                                title="Move up"
-                                onClick={() => moveRow(item.id, -1)}
-                                disabled={absoluteIndex === 0}
-                              >
-                                <ArrowUpward fontSize="small" />
-                              </button>
-                              <button
-                                className="icon-btn"
-                                title="Move down"
-                                onClick={() => moveRow(item.id, +1)}
-                                disabled={
-                                  currentGroup && absoluteIndex >= currentGroup.items.length - 1
-                                }
-                              >
-                                <ArrowDownward fontSize="small" />
-                              </button>
-                              <button
-                                className="icon-btn danger"
-                                title="Delete row"
-                                onClick={() => deleteRow(item.id)}
-                              >
-                                <DeleteIcon fontSize="small" />
-                              </button>
-                            </div>
+                      {pagedItems.map((item) => (
+                        <div key={item.id} className="table-row compact-grid">
+                          {/* Editable Ref. No. (circle) */}
+                          <div className="col-refcircle">
+                            <input
+                              type="text"
+                              className="ref-circle-input"
+                              value={item.referenceNo || ""}
+                              onChange={(e) =>
+                                updateRow(item.id, "referenceNo", e.target.value)
+                              }
+                              placeholder="1"
+                            />
                           </div>
-                        );
-                      })}
+
+                          <div className="col-partno">
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={item.partNo || ""}
+                              onChange={(e) => updateRow(item.id, "partNo", e.target.value)}
+                              placeholder="17500-MLR-J80"
+                            />
+                          </div>
+
+                          <div className="col-desc">
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={item.description || ""}
+                              onChange={(e) =>
+                                updateRow(item.id, "description", e.target.value)
+                              }
+                              placeholder="Description / Notes"
+                            />
+                          </div>
+
+                          <div className="col-qty">
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={item.reqdCB400XAR || ""}
+                              onChange={(e) =>
+                                updateRow(item.id, "reqdCB400XAR", e.target.value)
+                              }
+                              placeholder="1"
+                            />
+                          </div>
+
+                          <div className="col-qty">
+                            <input
+                              type="text"
+                              className="form-input"
+                              value={item.qtyCB500XAR || ""}
+                              onChange={(e) =>
+                                updateRow(item.id, "qtyCB500XAR", e.target.value)
+                              }
+                              placeholder="1"
+                            />
+                          </div>
+
+                          <div className="col-actions actions-inline">
+                            <button
+                              className="icon-btn"
+                              title="Move up"
+                              onClick={() => moveRow(item.id, -1)}
+                            >
+                              <ArrowUpward fontSize="small" />
+                            </button>
+                            <button
+                              className="icon-btn"
+                              title="Move down"
+                              onClick={() => moveRow(item.id, +1)}
+                            >
+                              <ArrowDownward fontSize="small" />
+                            </button>
+                            <button
+                              className="icon-btn danger"
+                              title="Delete row"
+                              onClick={() => deleteRow(item.id)}
+                            >
+                              <DeleteIcon fontSize="small" />
+                            </button>
+                          </div>
+                        </div>
+                      ))}
                     </div>
 
                     {/* Pagination */}
@@ -1062,7 +1058,7 @@ const PdfUploader = ({
         </div>
       )}
 
-      {/* Catalogue Viewer – full PDF with all pages, search highlights, zoom, print */}
+      {/* Catalogue Viewer */}
       {catalogueViewer.open && (
         <div className="modal-overlay" onClick={closeCatalogue}>
           <div className="modal-content catalogue-modal" onClick={(e) => e.stopPropagation()}>
@@ -1070,9 +1066,7 @@ const PdfUploader = ({
               <div className="modal-title">
                 {catalogueViewer.file ? catalogueViewer.file.name : "Catalogue"}
               </div>
-              <button className="modal-close" onClick={closeCatalogue}>
-                ✕
-              </button>
+              <button className="modal-close" onClick={closeCatalogue}>✕</button>
             </div>
 
             <div className="catalogue-toolbar">
@@ -1143,10 +1137,7 @@ const PdfUploader = ({
               )}
 
               {!catalogueViewer.error && (
-                <div
-                  className="pdfv-pages-outer"
-                  ref={pagesContainerRef}
-                >
+                <div className="pdfv-pages-outer" ref={pagesContainerRef}>
                   <div
                     className="pdfv-pages-inner"
                     style={{
@@ -1164,7 +1155,7 @@ const PdfUploader = ({
                           height: pg.height ? `${pg.height}px` : "1100px",
                         }}
                       >
-                        {pg.dataUrl && (
+                        {pg.dataUrl ? (
                           <>
                             <img
                               src={pg.dataUrl}
@@ -1172,7 +1163,6 @@ const PdfUploader = ({
                               className="pdfv-canvas"
                               draggable={false}
                             />
-                            {/* Highlight layer */}
                             {pg.highlights?.map((h, i) => (
                               <div
                                 key={i}
@@ -1186,8 +1176,9 @@ const PdfUploader = ({
                               />
                             ))}
                           </>
+                        ) : (
+                          <div className="pdfv-placeholder">Rendering…</div>
                         )}
-                        {!pg.dataUrl && <div className="pdfv-placeholder">Rendering…</div>}
                       </div>
                     ))}
                   </div>
