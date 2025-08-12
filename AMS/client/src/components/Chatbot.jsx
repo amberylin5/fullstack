@@ -3,14 +3,6 @@ import { Send, MessageCircle, X, Wrench, Phone, Mail, MapPin } from 'lucide-reac
 import axios from 'axios';
 import { generateClaudeResponse } from '../utils/bedrockService';
 
-// TEMPORARY VERIFICATION (Add this)
-console.log(
-  'ENV TEST - Gemini Key:', 
-  process.env.REACT_APP_GEMINI_API_KEY 
-    ? '✅ Loaded successfully' 
-    : '❌ Not found - check .env location'
-);
-
 const Chatbot = () => {
   const [open, setOpen] = useState(false);
   const [messages, setMessages] = useState([
@@ -30,7 +22,6 @@ const Chatbot = () => {
         setProducts(response.data);
       } catch (error) {
         console.error("Failed to fetch products:", error);
-        // Set fallback products if needed
         setProducts([]);
       } finally {
         setIsLoadingProducts(false);
@@ -217,8 +208,49 @@ Assistant:`;
       return `Hello! Welcome to Auto Machinery Singapore! 🏍️\n\nWe're your trusted partner for motorbike parts and services. Whether you need parts for ${amsInfo.brands.slice(0, 3).join(', ')} or any other brand, we've got you covered!\n\nHow can I assist you today?`;
     }
 
+    // Database-powered product/part queries
+    if (lowercaseMessage.includes('part') || lowercaseMessage.includes('product') || 
+        lowercaseMessage.includes('do you have') || lowercaseMessage.includes('do u have') ||
+        amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))) {
+      
+      const dbResults = await searchDatabase(userMessage);
+      
+      if (dbResults.length > 0) {
+        let response = "Here's what I found in our inventory:\n\n";
+        
+        dbResults.slice(0, 3).forEach(product => {
+          response += `🏍️ ${product.title || 'Product'}`;
+          if (product.price) response += ` - $${product.price}`;
+          response += '\n';
+          
+          if (product.description) {
+            response += `${product.description}\n`;
+          }
+          
+          if (product.parts && product.parts.length > 0) {
+            response += `Parts included:\n${product.parts.map(part => 
+              `• ${part.partName || 'Part'}${part.partNumber ? ` (${part.partNumber})` : ''}${part.price ? ` - $${part.price}` : ''}`
+            ).join('\n')}\n`;
+          }
+          
+          response += '\n';
+        });
+        
+        if (dbResults.length > 3) {
+          response += `...and ${dbResults.length - 3} more items available.\n\n`;
+        }
+        
+        response += `For more details or to place an order, call ${amsInfo.phone} or visit our store!`;
+        return response;
+      } else {
+        return null;
+      }
+    }
+
     // Company information
-    if (lowercaseMessage.includes('about') || lowercaseMessage.includes('company') || lowercaseMessage.includes('ams')) {
+    if (/\babout\s+(us|ams|the company)\b/.test(lowercaseMessage) ||
+    lowercaseMessage.includes('company info') ||
+    lowercaseMessage.includes('company information')) {
       return `Auto Machinery Singapore (AMS) is Singapore's premier motorbike parts specialist! 🏍️\n\n📍 Location: ${amsInfo.address}\n📞 Phone: ${amsInfo.phone}\n📧 Email: ${amsInfo.email}\n\n🔧 We specialize in:\n${amsInfo.specialties.map(s => `• ${s}`).join('\n')}\n\n🏍️ Brands we support:\n${amsInfo.brands.map(b => `• ${b}`).join('\n')}\n\nVisit us for all your motorbike needs!`;
     }
 
@@ -252,46 +284,6 @@ Assistant:`;
       }
     }
 
-  // Database-powered product/part queries
-  if (lowercaseMessage.includes('part') || lowercaseMessage.includes('product') || 
-      lowercaseMessage.includes('do you have') || lowercaseMessage.includes('do u have') ||
-      amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))) {
-    
-    const dbResults = await searchDatabase(userMessage);
-    
-    if (dbResults.length > 0) {
-      let response = "Here's what I found in our inventory:\n\n";
-      
-      dbResults.slice(0, 3).forEach(product => {
-        response += `🏍️ ${product.title || 'Product'}`;
-        if (product.price) response += ` - $${product.price}`;
-        response += '\n';
-        
-        if (product.description) {
-          response += `${product.description}\n`;
-        }
-        
-        if (product.parts && product.parts.length > 0) {
-          response += `Parts included:\n${product.parts.map(part => 
-            `• ${part.partName || 'Part'}${part.partNumber ? ` (${part.partNumber})` : ''}${part.price ? ` - $${part.price}` : ''}`
-          ).join('\n')}\n`;
-        }
-        
-        response += '\n';
-      });
-      
-      if (dbResults.length > 3) {
-        response += `...and ${dbResults.length - 3} more items available.\n\n`;
-      }
-      
-      response += `For more details or to place an order, call ${amsInfo.phone} or visit our store!`;
-      return response;
-    } else {
-      return null;
-    }
-  }
-
-
     // Price inquiries (general pricing questions)
     if ((lowercaseMessage.includes('price') || lowercaseMessage.includes('cost') || lowercaseMessage.includes('how much')) &&
         !lowercaseMessage.includes('part') && !lowercaseMessage.includes('product') && 
@@ -314,77 +306,33 @@ Assistant:`;
     
     const lowercaseMessage = userMessage.toLowerCase();
 
-    // 1. FIRST - Check for general product inquiries
-    if (lowercaseMessage.includes('what products') || 
-        lowercaseMessage.includes('show me products') || 
-        lowercaseMessage.includes('show me all') || 
-        lowercaseMessage.includes('what do you have') ||
-        lowercaseMessage.includes('list products') ||
-        lowercaseMessage.includes('list of all products') ||
-        lowercaseMessage.includes('list all products')) {
-      
-      const patternResponse = await generateSmartResponse(userMessage);
-      if (patternResponse) {
-        console.log('[DEBUG] Using enhanced general product inquiry response');
-        return patternResponse;
-      }
-    }
-
-    // 2. SECOND - Try database lookup for specific product/part queries
-    const shouldSearchDatabase = (
+    // 1️⃣ PRIORITY: Database-powered product/part/brand queries first
+    const isProductOrPartQuery = (
       lowercaseMessage.includes('part') || 
       lowercaseMessage.includes('product') ||
-      amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase())) ||
-      // Search for any non-trivial query that's not a special pattern
-      (!lowercaseMessage.includes('contact') &&
-      !lowercaseMessage.includes('phone') &&
-      !lowercaseMessage.includes('email') &&
-      !lowercaseMessage.includes('address') &&
-      !lowercaseMessage.includes('hours') &&
-      !lowercaseMessage.includes('open') &&
-      !lowercaseMessage.includes('service') &&
-      !lowercaseMessage.includes('repair') &&
-      !lowercaseMessage.includes('about') &&
-      !lowercaseMessage.includes('company') &&
-      !lowercaseMessage.includes('hello') &&
-      !lowercaseMessage.includes('hi') &&
-      !lowercaseMessage.includes('hey') &&
-      userMessage.trim().length > 2)
+      lowercaseMessage.includes('do you have') || 
+      lowercaseMessage.includes('do u have') ||
+      amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))
     );
 
-    if (shouldSearchDatabase) {
+    if (isProductOrPartQuery) {
       try {
         const dbResults = await searchDatabase(userMessage);
-        
         if (dbResults.length > 0) {
           let response = "🏍️ Here's what I found in our inventory:\n\n";
-          
           dbResults.slice(0, 3).forEach(item => {
-            // Always show product header
             response += `🔹 ${item.title || 'Product'}`;
             if (item.price) response += ` - $${item.price}`;
             response += '\n';
-            
-            if (item.description) {
-              response += `${item.description}\n`;
-            }
-            
-            // Show parts if they exist
-            if (item.parts && item.parts.length > 0) {
-              response += `🔧 Parts included:\n${item.parts.map(part => 
-                `• ${part.partName || 'Part'}${part.partNumber ? ` (${part.partNumber})` : ''}${part.price ? ` - $${part.price}` : ''}`
+            if (item.description) response += `${item.description}\n`;
+            if (item.parts?.length) {
+              response += `🔧 Parts included:\n${item.parts.map(part =>
+                `• ${part.partName}${part.partNumber ? ` (${part.partNumber})` : ''}${part.price ? ` - $${part.price}` : ''}`
               ).join('\n')}\n`;
-            } else {
-              response += `ℹ️ No parts listed for this product\n`;
             }
-            
             response += '\n';
           });
-          
-          if (dbResults.length > 3) {
-            response += `ℹ️ Plus ${dbResults.length - 3} more items available.\n\n`;
-          }
-          
+          if (dbResults.length > 3) response += `ℹ️ Plus ${dbResults.length - 3} more items available.\n\n`;
           response += `📞 For more details: ${amsInfo.phone}`;
           console.log('[DEBUG] Using database-powered response');
           return response;
@@ -392,6 +340,17 @@ Assistant:`;
       } catch (error) {
         console.error('Database search failed:', error);
       }
+    }
+
+    // 2️⃣ SECOND: General product category listing
+    if ([
+      'what products', 'show me products', 'show me all', 'what do you have', 
+      'list products', 'list of all products', 'list all products', 'available products'
+    ].some(phrase => lowercaseMessage.includes(phrase))) {
+      const categories = getProductCategories();
+      return categories.length > 0
+        ? `🏍️ AMS Product Categories Available:\n\n${categories.map(cat => `• ${cat}`).join('\n')}\n\n🔍 To see specific products, try asking:\n• "Show me brake parts"\n• "Do you have Yamaha filters?"\n• "What engine parts are available?"\n\n📞 Call ${amsInfo.phone} for the full catalog.`
+        : `🏍️ We stock a wide range of motorbike parts:\n• Brake Parts\n• Engine Components\n• Chain & Sprockets\n• Lighting\n• Suspension\n• Exhaust\n• Tires\n\n📞 ${amsInfo.phone} for the complete catalog.`;
     }
     // 3. THIRD - Try other pattern matching
     const patternResponse = await generateSmartResponse(userMessage);
