@@ -77,7 +77,7 @@ const PdfUploader = ({
 
   const fileInputRef = useRef(null);
 
-  // ---------------------- Drag & Drop ----------------------
+  // ---------------------- Drag & Drop (uploader) ----------------------
   const handleDrag = (e) => {
     e.preventDefault();
     e.stopPropagation();
@@ -165,7 +165,6 @@ const PdfUploader = ({
 
   const cleanAssemblyTitle = (s) => {
     if (!s) return "UNSPECIFIED";
-    // Remove prefixes like "E-10 ", "F-2 ", "-10 ", "10 ", "FIG. 10 - "
     return s
       .replace(/^\s*(?:[A-Z]-)?\d+\s*[-:]*\s*/i, "")
       .replace(/^\s*FIG(?:URE)?\.?\s*\d+\s*[-:]*\s*/i, "")
@@ -193,37 +192,65 @@ const PdfUploader = ({
 
   const cleanName = (s) =>
     (s || "")
-      .replace(/^\s*-\d+\s+/, "") // remove leading "-10 "
-      .replace(/^\s*\d+\s+/, "") // remove leading "10 "
+      .replace(/^\s*-\d+\s+/, "")
+      .replace(/^\s*\d+\s+/, "")
       .replace(/\s{2,}/g, " ")
       .trim();
 
   const stripDotLeaders = (s) =>
     (s || "").replace(/[.\u00B7\u2022\u2027\u2219\u22C5\u30FB∙•·⋅‧]{3,}/g, " ");
 
+  // Remove trailing codes (paint/finish/figure tags) at the end of a description.
+  const stripTrailingCodes = (s) => {
+    if (!s) return s;
+    let out = s;
+    out = out.replace(
+      /( (?:[A-Z]{1,3}(?:-\d{1,3})?|[A-Z]{2,3}|[A-Z]{1,3}\d{1,3}|NH-\d{2,3}|PB-\d{2,3}|YR-\d{2,3}|GY-\d{2,3}|B-\d{2,3}|R-\d{2,3}|G-\d{2,3}))+$/g,
+      ""
+    );
+    out = out.replace(/[,\-\/\s]+$/g, "").trim();
+    return out;
+  };
+
   const parseTrailingQuantities = (rawTail) => {
-    // 1) Normalize dot leaders to spaces, then look for "... <n> <m>" at the end
     let tail = stripDotLeaders(rawTail).replace(/\s{2,}/g, " ").trim();
     let q1 = "", q2 = "";
 
-    let m2 = tail.match(/(?:\s|^)(\d+|N)\s+(\d+|N)\s*$/);
+    const m2 = tail.match(/(?:\s|^)(\d+|N)\s+(\d+|N)\s*$/);
     if (m2) {
       q1 = m2[1] === "N" ? "" : m2[1];
       q2 = m2[2] === "N" ? "" : m2[2];
-      tail = tail.slice(0, m2.index).trim(); // remove the matched numbers
+      tail = tail.slice(0, m2.index).trim();
       return { tail, q1, q2 };
     }
 
-    // 2) Single trailing number → use for both (fallback)
-    let m1 = tail.match(/(?:\s|^)(\d+|N)\s*$/);
+    const m1 = tail.match(/(?:\s|^)(\d+|N)\s*$/);
     if (m1) {
       const n = m1[1] === "N" ? "" : m1[1];
       tail = tail.slice(0, m1.index).trim();
       return { tail, q1: n, q2: n };
     }
 
-    // none found
     return { tail, q1: "", q2: "" };
+  };
+
+  const findPartNo = (s) => {
+    const hyphen = s.match(/\b[0-9A-Z]{3,}-[0-9A-Z]{2,}-[0-9A-Z]{2,}\b/);
+    if (hyphen) return hyphen[0];
+    const packed = s.match(/\b\d{5}[A-Z]{3}\d{3,4}\b/);
+    if (packed) {
+      const raw = packed[0];
+      return `${raw.slice(0,5)}-${raw.slice(5,8)}-${raw.slice(8)}`;
+    }
+    return null;
+  };
+
+  /* NEW: ban unwanted names (only allow parts that are pictured; stripes/frames are excluded) */
+  const isBannedDescription = (desc = "") => {
+    const d = desc.trim().toUpperCase();
+    if (/^STRIPE\b/.test(d)) return true;                 // e.g., STRIPE, L. FR. SIDE COWL ...
+    if (/^BODY\s+COMP\.,\s*FRAME\b/.test(d)) return true; // e.g., BODY COMP., FRAME ...
+    return false;
   };
 
   const extractHondaPartsFromPage = (pageText, productName) => {
@@ -232,22 +259,17 @@ const PdfUploader = ({
       .map((l) => l.replace(/\u00A0/g, " ").trim())
       .filter(Boolean);
 
-    const rowStartRegex =
-      /^\s*(\d{1,3})\s+([0-9A-Z]{3,}-[0-9A-Z]{2,}-[0-9A-Z]{2,})\s+(.+)$/;
+    // Only pick lines that begin with a reference number (these are pictured/bubbled parts)
+    const refStart = /^\s*(\d{1,3})\s+(.*)$/;
 
-    // Merge wrapped lines
     const merged = [];
     for (let i = 0; i < lines.length; i++) {
       const ln = lines[i];
-      const m = ln.match(rowStartRegex);
-      if (m) {
+      const rm = ln.match(refStart);
+      if (rm) {
         let acc = ln;
         let j = i + 1;
-        while (
-          j < lines.length &&
-          !rowStartRegex.test(lines[j]) &&
-          !/^\s*[EF]-\d{1,2}\b/.test(lines[j])
-        ) {
+        while (j < lines.length && !refStart.test(lines[j]) && !/^\s*[EF]-\d{1,2}\b/.test(lines[j])) {
           const cont = lines[j];
           if (/^(PART\s+NO\.|PART\s+NAME\s+INDEX|ILLUSTRATED\s+INDEX)/i.test(cont)) break;
           if (/^[A-Z][A-Z\s/,&.-]{6,}$/.test(cont) && !/\d/.test(cont)) break;
@@ -261,13 +283,36 @@ const PdfUploader = ({
 
     const items = [];
     merged.forEach((ln, idx) => {
-      const m = ln.match(rowStartRegex);
+      const m = ln.match(refStart);
       if (!m) return;
       const referenceNo = m[1];
-      const partNo = m[2];
-      let tail = m[3].trim();
 
-      // Explicit per-model tags (keep, but trailing numbers will also be parsed)
+      const rest = m[2];
+      const partNo = findPartNo(rest);
+      if (!partNo) return;
+
+      // Prefer the name BEFORE the part number; fallback to after tail
+      const parts = rest.split(partNo);
+      const before = (parts[0] || "").trim();
+      const after = parts.slice(1).join(partNo).trim();
+
+      let tail = after;
+      const qtyParsed = parseTrailingQuantities(tail);
+      tail = qtyParsed.tail;
+
+      let descriptionRaw = before;
+      if (!/[A-Za-z]/.test(descriptionRaw) || descriptionRaw.length < 3) {
+        descriptionRaw = tail;
+      }
+
+      const description = stripTrailingCodes(
+        cleanName(stripDotLeaders(descriptionRaw).replace(/\s{2,}/g, " ").trim())
+      );
+
+      // Skip banned names (e.g., STRIPE..., BODY COMP., FRAME...)
+      if (isBannedDescription(description)) return;
+
+      // Model-tagged qty override
       let reqdCB400XAR = "";
       let qtyCB500XAR = "";
       const tagPattern = /(CB[45]00XAR)\s*[:=]?\s*([0-9N]{1,3})/gi;
@@ -279,26 +324,18 @@ const PdfUploader = ({
         if (model === "CB500XAR") qtyCB500XAR = q;
       }
 
-      // Pull trailing "... 2 2" (regardless of header), or single number
-      const qtyParsed = parseTrailingQuantities(tail);
-      tail = qtyParsed.tail;
-      if (!reqdCB400XAR) reqdCB400XAR = qtyParsed.q1;
-      if (!qtyCB500XAR) qtyCB500XAR = qtyParsed.q2;
-
-      // Final description cleanup (no dot-leaders, no leading figure numbers)
-      const description = cleanName(stripDotLeaders(tail).replace(/\s{2,}/g, " ").trim());
-
       items.push({
         id: `${referenceNo}-${partNo}-${idx}`,
         productName: productName || "UNSPECIFIED",
         referenceNo,
         partNo,
         description,
-        reqdCB400XAR,
-        qtyCB500XAR,
+        reqdCB400XAR: reqdCB400XAR || qtyParsed.q1,
+        qtyCB500XAR: qtyCB500XAR || qtyParsed.q2,
       });
     });
 
+    // Deduplicate within page
     const seen = new Set();
     return items.filter((r) => {
       const key = `${r.referenceNo}::${r.partNo}`;
@@ -318,14 +355,18 @@ const PdfUploader = ({
 
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         const page = await pdf.getPage(pageNum);
+
+        // Render once per product to get its illustration
         const textContent = await page.getTextContent();
         const pageText = extractTextWithLineBreaks(textContent);
 
         const rawProductName = detectProductNameOnPage(pageText) || "UNSPECIFIED";
         const productName = cleanAssemblyTitle(rawProductName);
+
         const items = extractHondaPartsFromPage(pageText, productName);
 
         if (items.length) {
+          // ensure we capture one image per product/assembly
           if (!productImages[productName]) {
             const viewport = page.getViewport({ scale: 1.25 });
             const canvas = document.createElement("canvas");
@@ -335,6 +376,7 @@ const PdfUploader = ({
             await page.render({ canvasContext: ctx, viewport }).promise;
             productImages[productName] = canvas.toDataURL("image/png");
           }
+
           allItems.push(...items);
         }
       }
@@ -418,6 +460,7 @@ const PdfUploader = ({
         if (!isNaN(ra) && !isNaN(rb) && ra !== rb) return ra - rb;
         return (a.partNo || "").localeCompare(b.partNo || "");
       });
+      g.items = g.items.map((r, i) => ({ ...r, referenceNo: String(i + 1) }));
     });
 
     return merged;
@@ -502,32 +545,51 @@ const PdfUploader = ({
     });
   };
 
+  const indexInGroup = (rowId) => {
+    const g = groups[selectedGroupIndex];
+    if (!g) return -1;
+    return g.items.findIndex((r) => r.id === rowId);
+  };
+
   const deleteRow = (rowId) => {
     setGroups((prev) => {
       const copy = [...prev];
       const g = copy[selectedGroupIndex];
       if (!g) return prev;
       const items = g.items.filter((r) => r.id !== rowId);
-      copy[selectedGroupIndex] = { ...g, items };
+      copy[selectedGroupIndex] = {
+        ...g,
+        items: items.map((r, i) => ({ ...r, referenceNo: String(i + 1) })),
+      };
+      return copy;
+    });
+  };
+
+  const moveRowByIndex = (from, to) => {
+    setGroups((prev) => {
+      const copy = [...prev];
+      const g = copy[selectedGroupIndex];
+      if (!g) return prev;
+      if (from < 0 || to < 0 || from >= g.items.length || to >= g.items.length) return prev;
+      const items = [...g.items];
+      const [moved] = items.splice(from, 1);
+      items.splice(to, 0, moved);
+      copy[selectedGroupIndex] = {
+        ...g,
+        items: items.map((r, i) => ({ ...r, referenceNo: String(i + 1) })),
+      };
       return copy;
     });
   };
 
   const moveRow = (rowId, dir) => {
-    setGroups((prev) => {
-      const copy = [...prev];
-      const g = copy[selectedGroupIndex];
-      if (!g) return prev;
-      const idx = g.items.findIndex((r) => r.id === rowId);
-      if (idx === -1) return prev;
-      const newIdx = idx + dir;
-      if (newIdx < 0 || newIdx >= g.items.length) return prev;
-      const items = [...g.items];
-      const [moved] = items.splice(idx, 1);
-      items.splice(newIdx, 0, moved);
-      copy[selectedGroupIndex] = { ...g, items };
-      return copy;
-    });
+    const g = groups[selectedGroupIndex];
+    if (!g) return;
+    const idx = indexInGroup(rowId);
+    if (idx === -1) return;
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= g.items.length) return;
+    moveRowByIndex(idx, newIdx);
   };
 
   const addRow = () => {
@@ -544,12 +606,33 @@ const PdfUploader = ({
         reqdCB400XAR: "",
         qtyCB500XAR: "",
       };
-      copy[selectedGroupIndex] = { ...g, items: [...g.items, newRow] };
-      const count = copy[selectedGroupIndex].items.length;
+      const items = [...g.items, newRow].map((r, i) => ({ ...r, referenceNo: String(i + 1) }));
+      copy[selectedGroupIndex] = { ...g, items };
+      const count = items.length;
       const newTotalPages = Math.max(1, Math.ceil(count / pageSize));
       if (page !== newTotalPages) setPage(newTotalPages);
       return copy;
     });
+  };
+
+  // ---------------------- Row Drag & Drop (reorder) ----------------------
+  const [dragState, setDragState] = useState({ draggingId: null, overId: null });
+
+  const onDragStartRow = (e, rowId) => {
+    e.dataTransfer.effectAllowed = "move";
+    setDragState({ draggingId: rowId, overId: null });
+  };
+  const onDragOverRow = (e, rowId) => {
+    e.preventDefault();
+    if (dragState.overId !== rowId) setDragState((s) => ({ ...s, overId: rowId }));
+  };
+  const onDragEndRow = () => setDragState({ draggingId: null, overId: null });
+  const onDropRow = (e, targetRowId) => {
+    e.preventDefault();
+    const from = indexInGroup(dragState.draggingId);
+    const to = indexInGroup(targetRowId);
+    if (from !== -1 && to !== -1 && from !== to) moveRowByIndex(from, to);
+    setDragState({ draggingId: null, overId: null });
   };
 
   // ---------------------- Image Lightbox ----------------------
@@ -686,7 +769,7 @@ const PdfUploader = ({
     return () => obs.disconnect();
   }, [catalogueViewer.open, viewerPages.length]);
 
-  // Search highlights
+  // Search highlights on viewer
   useEffect(() => {
     if (!catalogueViewer.open) return;
     const term = catalogueViewer.search.trim().toLowerCase();
@@ -829,11 +912,7 @@ const PdfUploader = ({
                 <button
                   key={g.id}
                   className={`group-item ${idx === selectedGroupIndex ? "active" : ""}`}
-                  onClick={() => {
-                    setSelectedGroupIndex(idx);
-                    setSearch("");
-                    setPage(1);
-                  }}
+                  onClick={() => changeGroup(idx)}
                   title={g.productName}
                 >
                   <div className="group-name">{g.productName}</div>
@@ -848,6 +927,18 @@ const PdfUploader = ({
             {currentGroup && (
               <>
                 <div className="group-hero">
+                  {/* Image first (smaller column), then text/meta/search (wider column) */}
+                  {currentGroup.image && (
+                    <div className="group-hero-image">
+                      <img
+                        src={currentGroup.image}
+                        alt={currentGroup.productName}
+                        onClick={() => openImageModal(currentGroup.image, currentGroup.productName)}
+                      />
+                      <div className="image-tip">Click to enlarge</div>
+                    </div>
+                  )}
+
                   <div className="group-hero-text">
                     <h3 className="group-title">{currentGroup.productName}</h3>
                     <div className="group-meta">
@@ -891,17 +982,6 @@ const PdfUploader = ({
                       </button>
                     </div>
                   </div>
-
-                  {currentGroup.image && (
-                    <div className="group-hero-image">
-                      <img
-                        src={currentGroup.image}
-                        alt={currentGroup.productName}
-                        onClick={() => openImageModal(currentGroup.image, currentGroup.productName)}
-                      />
-                      <div className="image-tip">Click to enlarge</div>
-                    </div>
-                  )}
                 </div>
 
                 {/* Table */}
@@ -917,95 +997,120 @@ const PdfUploader = ({
                     </div>
 
                     <div className="table-rows">
-                      {pagedItems.map((item) => (
-                        <div key={item.id} className="table-row compact-grid">
-                          {/* Editable Ref. No. (circle) */}
-                          <div className="col-refcircle">
-                            <input
-                              type="text"
-                              className="ref-circle-input"
-                              value={item.referenceNo || ""}
-                              onChange={(e) =>
-                                updateRow(item.id, "referenceNo", e.target.value)
-                              }
-                              placeholder="1"
-                            />
-                          </div>
+                      {pagedItems.map((item) => {
+                        const g = groups[selectedGroupIndex];
+                        const idxGlobal = indexInGroup(item.id);
+                        const isFirst = idxGlobal <= 0;
+                        const isLast = g ? idxGlobal >= g.items.length - 1 : false;
 
-                          <div className="col-partno">
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={item.partNo || ""}
-                              onChange={(e) => updateRow(item.id, "partNo", e.target.value)}
-                              placeholder="17500-MLR-J80"
-                            />
-                          </div>
+                        return (
+                          <div
+                            key={item.id}
+                            className={`table-row compact-grid ${
+                              dragState.overId === item.id ? "drop-target" : ""
+                            }`}
+                            onDragOver={(e) => onDragOverRow(e, item.id)}
+                            onDrop={(e) => onDropRow(e, item.id)}
+                          >
+                            <div className="col-refcircle">
+                              <input
+                                type="text"
+                                className="ref-circle-input"
+                                value={item.referenceNo || ""}
+                                onChange={(e) =>
+                                  updateRow(item.id, "referenceNo", e.target.value)
+                                }
+                                placeholder="1"
+                              />
+                            </div>
 
-                          <div className="col-desc">
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={item.description || ""}
-                              onChange={(e) =>
-                                updateRow(item.id, "description", e.target.value)
-                              }
-                              placeholder="Description / Notes"
-                            />
-                          </div>
+                            <div className="col-partno">
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={item.partNo || ""}
+                                onChange={(e) => updateRow(item.id, "partNo", e.target.value)}
+                                placeholder="17500-MLR-J80"
+                              />
+                            </div>
 
-                          <div className="col-qty">
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={item.reqdCB400XAR || ""}
-                              onChange={(e) =>
-                                updateRow(item.id, "reqdCB400XAR", e.target.value)
-                              }
-                              placeholder="1"
-                            />
-                          </div>
+                            <div className="col-desc">
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={item.description || ""}
+                                onChange={(e) =>
+                                  updateRow(item.id, "description", e.target.value)
+                                }
+                                placeholder="Description / Notes"
+                              />
+                            </div>
 
-                          <div className="col-qty">
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={item.qtyCB500XAR || ""}
-                              onChange={(e) =>
-                                updateRow(item.id, "qtyCB500XAR", e.target.value)
-                              }
-                              placeholder="1"
-                            />
-                          </div>
+                            <div className="col-qty">
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={item.reqdCB400XAR || ""}
+                                onChange={(e) =>
+                                  updateRow(item.id, "reqdCB400XAR", e.target.value)
+                                }
+                                placeholder="1"
+                              />
+                            </div>
 
-                          <div className="col-actions actions-inline">
-                            <button
-                              className="icon-btn"
-                              title="Move up"
-                              onClick={() => moveRow(item.id, -1)}
-                            >
-                              <ArrowUpward fontSize="small" />
-                            </button>
-                            <button
-                              className="icon-btn"
-                              title="Move down"
-                              onClick={() => moveRow(item.id, +1)}
-                            >
-                              <ArrowDownward fontSize="small" />
-                            </button>
-                            <button
-                              className="icon-btn danger"
-                              title="Delete row"
-                              onClick={() => deleteRow(item.id)}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </button>
+                            <div className="col-qty">
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={item.qtyCB500XAR || ""}
+                                onChange={(e) =>
+                                  updateRow(item.id, "qtyCB500XAR", e.target.value)
+                                }
+                                placeholder="1"
+                              />
+                            </div>
+
+                            <div className="col-actions actions-inline">
+                              {/* First button = drag handle (move row position) */}
+                              <button
+                                className="icon-btn handle"
+                                title="Drag to reorder"
+                                draggable
+                                onDragStart={(e) => onDragStartRow(e, item.id)}
+                                onDragEnd={onDragEndRow}
+                              >
+                                ⋮⋮
+                              </button>
+
+                              <button
+                                className="icon-btn"
+                                title="Move up"
+                                onClick={() => moveRow(item.id, -1)}
+                                disabled={isFirst}
+                              >
+                                <ArrowUpward fontSize="small" />
+                              </button>
+                              <button
+                                className="icon-btn"
+                                title="Move down"
+                                onClick={() => moveRow(item.id, +1)}
+                                disabled={isLast}
+                              >
+                                <ArrowDownward fontSize="small" />
+                              </button>
+                              <button
+                                className="icon-btn danger"
+                                title="Delete row"
+                                onClick={() => deleteRow(item.id)}
+                              >
+                                <DeleteIcon fontSize="small" />
+                              </button>
+                            </div>
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
 
-                    {/* Pagination */}
                     <div className="table-footer pager">
                       <div className="pager-left">
                         Page {page} / {totalPages}
