@@ -509,6 +509,16 @@ const AddProduct = () => {
                 return;
             }
 
+            // Ensure description is a string
+            let descriptionToSubmit = description;
+            if (Array.isArray(descriptionToSubmit)) {
+                descriptionToSubmit = descriptionToSubmit.join('\n');
+            } else if (typeof descriptionToSubmit === 'object' && descriptionToSubmit !== null) {
+                descriptionToSubmit = JSON.stringify(descriptionToSubmit);
+            } else if (typeof descriptionToSubmit !== 'string') {
+                descriptionToSubmit = String(descriptionToSubmit);
+            }
+
             setConfirmDialogOpen(true);
         } catch (error) {
             console.error('Error:', error);

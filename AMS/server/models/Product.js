@@ -10,8 +10,25 @@ module.exports = (sequelize, DataTypes) => {
             allowNull: false
         },
         description: {
-            type: DataTypes.STRING,
-            allowNull: true
+            type: DataTypes.TEXT,
+            allowNull: true,
+            set(value) {
+                // Convert array/object to string before saving
+                if (Array.isArray(value)) {
+                    this.setDataValue('description', value.join('\n'));
+                } else if (typeof value === 'object' && value !== null) {
+                    this.setDataValue('description', JSON.stringify(value));
+                } else {
+                    this.setDataValue('description', value);
+                }
+            },
+            validate: {
+                isString(value) {
+                    if (value !== null && typeof value !== 'string') {
+                        throw new Error('Description must be a string');
+                    }
+                }
+            }
         },
         price: {
             type: DataTypes.FLOAT,

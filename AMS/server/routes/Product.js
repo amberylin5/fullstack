@@ -15,6 +15,13 @@ const storage = multer.diskStorage({
     }
 });
 
+function cleanDescription(description) {
+    if (!description) return '';
+    if (Array.isArray(description)) return description.join('\n');
+    if (typeof description === 'object') return JSON.stringify(description);
+    return String(description);
+}
+
 const upload = multer({ storage: storage });
 
 // Helper to add imageUrl to product(s)
@@ -70,44 +77,58 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/products - Create new product
+// Update the POST route
 router.post('/', upload.single('image'), async (req, res) => {
     try {
-        const {
-            title,
-            description,
-            price,
-            destination,
-            hotspots,
-            lines,
-            textBoxes
-        } = req.body;
+        console.log('Raw request body:', req.body); // Debug log
+        
+        const productData = {
+            title: req.body.title,
+            description: cleanDescription(req.body.description),
+            price: req.body.price ? parseFloat(req.body.price) : null,
+            destination: req.body.destination,
+            image: req.file ? req.file.filename : null
+        }; 
 
-        let parsedHotspots = null, parsedLines = null, parsedTextBoxes = null;
-
-        try {
-            parsedHotspots = hotspots ? JSON.parse(hotspots) : null;
-            parsedLines = lines ? JSON.parse(lines) : null;
-            parsedTextBoxes = textBoxes ? JSON.parse(textBoxes) : null;
-        } catch (err) {
-            return res.status(400).json({ error: 'Invalid JSON in one of the fields' });
+        // Only parse these if they exist
+        if (req.body.hotspots) {
+            try {
+                productData.hotspots = JSON.parse(req.body.hotspots);
+            } catch (err) {
+                return res.status(400).json({ error: 'Invalid hotspots JSON' });
+            }
+        }
+        
+        if (req.body.lines) {
+            try {
+                productData.lines = JSON.parse(req.body.lines);
+            } catch (err) {
+                return res.status(400).json({ error: 'Invalid lines JSON' });
+            }
+        }
+        
+        if (req.body.textBoxes) {
+            try {
+                productData.textBoxes = JSON.parse(req.body.textBoxes);
+            } catch (err) {
+                return res.status(400).json({ error: 'Invalid textBoxes JSON' });
+            }
         }
 
-        const productData = {
-            title,
-            description: description || '',
-            price: price ? parseFloat(price) : null,
-            destination,
-            hotspots: parsedHotspots,
-            lines: lines ? JSON.parse(lines) : null,
-            textBoxes: textBoxes ? JSON.parse(textBoxes) : null,
-            image: req.file ? req.file.filename : null
-        };
+        console.log('Processed product data:', productData); // Debug log
 
         const product = await Product.create(productData);
         res.status(201).json(addImageUrl(product, req));
     } catch (error) {
-        console.error('Error creating product:', error);
-        res.status(500).json({ error: 'Failed to create product' });
+        console.error('Full error creating product:', {
+            message: error.message,
+            stack: error.stack,
+            errors: error.errors
+        });
+        res.status(500).json({ 
+            error: 'Failed to create product',
+            details: error.errors ? error.errors.map(e => e.message) : error.message
+        });
     }
 });
 
@@ -189,4 +210,3 @@ router.post('/upload', upload.single('image'), (req, res) => {
 });
 
 module.exports = router;
-// (No changes needed in this backend file for removing UI sections)
