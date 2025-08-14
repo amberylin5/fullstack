@@ -2,6 +2,8 @@ import React from 'react';
 import { Box, Typography, Divider, Button } from '@mui/material';
 import { useParams, useLocation, useNavigate } from 'react-router-dom';
 import { QRCode } from 'react-qr-code';
+import '../../styles/PageLayout.css';
+import Breadcrumb from '../../components/Breadcrumb';
 
 const QrCode = () => {
   const { orderId } = useParams();
@@ -66,12 +68,7 @@ const QrCode = () => {
           boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
           mb: 3
         }}>
-          <QRCode
-            value={qrValue} 
-            size={256}
-            level="H"
-            includeMargin={true}
-          />
+          <QRCode value={qrValue} size={256} level="H" includeMargin={true} />
         </Box>
         
         <Typography variant="body1" sx={{ color: '#666', mb: 2 }}>
