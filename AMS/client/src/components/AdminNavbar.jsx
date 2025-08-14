@@ -132,10 +132,10 @@ const Navbar = () => {
 
   const mainMenuItems = [
     { name: 'Home', path: '/admin/home' },
-    { name: 'About Us', path: '/admin/about-us' },
-    { name: 'Our Products', path: '/admin/our-products' },
-    { name: 'Our Partners', path: '/admin/our-partners' },
-    { name: 'Contact Us', path: '/admin/contact-us' }
+    { name: 'About Us', path: '/admin/about' },
+    { name: 'Our Products', path: '/admin/ourproducts' },
+    { name: 'Our Partners', path: '/admin/ourpartners' },
+    { name: 'Contact Us', path: '/admin/contact' }
   ];
 
   const productMenuItems = [
