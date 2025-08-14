@@ -51,7 +51,7 @@ const Chatbot = () => {
     scrollToBottom();
   }, [messages]);
 
-  // Database search function
+  // Enhanced database search function from first code
   const searchDatabase = async (query) => {
     try {
       const response = await axios.get(`/api/search/unified-search?q=${encodeURIComponent(query)}`);
@@ -59,22 +59,20 @@ const Chatbot = () => {
       // Process the results to include parts with products
       const formattedResults = response.data.results.map(item => {
         if (item.type === 'product') {
-        return {
-          title: item.title,
-          description: item.description,
-
-          parts: (item.parts || []).map(part => ({
-            partName: part.partName,
-            partNumber: part.partNumber,
-            price: part.price
-          }))
-        };
-      }
+          return {
+            title: item.title,
+            description: item.description,
+            parts: (item.parts || []).map(part => ({
+              partName: part.partName,
+              partNumber: part.partNumber,
+              price: part.price
+            }))
+          };
+        }
         // For part results
         return {
           title: item.product?.title || 'Associated Product',
           description: item.product?.description || '',
-          price: null,
           parts: [{
             partName: item.partName,
             partNumber: item.partNumber,
@@ -119,7 +117,7 @@ const Chatbot = () => {
       const title = product.title ? product.title.toLowerCase() : '';
       const description = product.description ? product.description.toLowerCase() : '';
       
-      // Add common motorbike part categories based on actual data
+      // Add common motorbike part categories
       if (title.includes('brake') || description.includes('brake')) categories.add('Brake Parts');
       if (title.includes('engine') || description.includes('engine')) categories.add('Engine Parts');
       if (title.includes('filter') || description.includes('filter')) categories.add('Filters');
@@ -139,7 +137,6 @@ const Chatbot = () => {
           if (partName.includes('filter')) categories.add('Filters');
           if (partName.includes('chain')) categories.add('Chain & Sprockets');
           if (partName.includes('light')) categories.add('Lighting');
-          // Add more part-based categorization as needed
         });
       }
     });
@@ -147,7 +144,7 @@ const Chatbot = () => {
     return Array.from(categories);
   };
 
-  // Enhanced Gemini API Integration with database context
+  // Enhanced AI response generation from first code
   const generateClaudeResponseFromBackend = async (userMessage) => {
     try {
       const dbResults = await searchDatabase(userMessage);
@@ -157,7 +154,7 @@ const Chatbot = () => {
 Here's relevant data from our database for "${userMessage}":
 ${dbResults.length > 0 ? 
   `Products found:\n${dbResults.map(p => 
-    `- ${p.title}: ${p.description} - $${p.price}${p.parts ? 
+    `- ${p.title}: ${p.description}${p.parts ? 
       `\n  Parts: ${p.parts.map(part => `${part.partName} (${part.partNumber}) - $${part.price}`).join(', ')}` 
       : ''}`
   ).join('\n')}` 
@@ -195,112 +192,7 @@ Assistant:`;
     }
   };
 
-  // Enhanced smart pattern matching with database integration
-  const generateSmartResponse = async (userMessage) => {
-    if (isLoadingProducts) {
-      return "Just a moment while I load our product information...";
-    }
-    
-    const lowercaseMessage = userMessage.toLowerCase();
-    
-    // Greeting responses
-    if (lowercaseMessage.includes('hello') || lowercaseMessage.includes('hi') || lowercaseMessage.includes('hey')) {
-      return `Hello! Welcome to Auto Machinery Singapore! 🏍️\n\nWe're your trusted partner for motorbike parts and services. Whether you need parts for ${amsInfo.brands.slice(0, 3).join(', ')} or any other brand, we've got you covered!\n\nHow can I assist you today?`;
-    }
-
-    // Database-powered product/part queries
-    if (lowercaseMessage.includes('part') || lowercaseMessage.includes('product') || 
-        lowercaseMessage.includes('do you have') || lowercaseMessage.includes('do u have') ||
-        amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))) {
-      
-      const dbResults = await searchDatabase(userMessage);
-      
-      if (dbResults.length > 0) {
-        let response = "Here's what I found in our inventory:\n\n";
-        
-        dbResults.slice(0, 3).forEach(product => {
-          response += `🏍️ ${product.title || 'Product'}`;
-          if (product.price) response += ` - $${product.price}`;
-          response += '\n';
-          
-          if (product.description) {
-            response += `${product.description}\n`;
-          }
-          
-          if (product.parts && product.parts.length > 0) {
-            response += `Parts included:\n${product.parts.map(part => 
-              `• ${part.partName || 'Part'}${part.partNumber ? ` (${part.partNumber})` : ''}${part.price ? ` - $${part.price}` : ''}`
-            ).join('\n')}\n`;
-          }
-          
-          response += '\n';
-        });
-        
-        if (dbResults.length > 3) {
-          response += `...and ${dbResults.length - 3} more items available.\n\n`;
-        }
-        
-        response += `For more details or to place an order, call ${amsInfo.phone} or visit our store!`;
-        return response;
-      } else {
-        return null;
-      }
-    }
-
-    // Company information
-    if (/\babout\s+(us|ams|the company)\b/.test(lowercaseMessage) ||
-    lowercaseMessage.includes('company info') ||
-    lowercaseMessage.includes('company information')) {
-      return `Auto Machinery Singapore (AMS) is Singapore's premier motorbike parts specialist! 🏍️\n\n📍 Location: ${amsInfo.address}\n📞 Phone: ${amsInfo.phone}\n📧 Email: ${amsInfo.email}\n\n🔧 We specialize in:\n${amsInfo.specialties.map(s => `• ${s}`).join('\n')}\n\n🏍️ Brands we support:\n${amsInfo.brands.map(b => `• ${b}`).join('\n')}\n\nVisit us for all your motorbike needs!`;
-    }
-
-    // Contact information
-    if (lowercaseMessage.includes('contact') || lowercaseMessage.includes('phone') || lowercaseMessage.includes('email') || lowercaseMessage.includes('address') || lowercaseMessage.includes('location') || lowercaseMessage.includes('directions')) {
-      return `📞 Contact Auto Machinery Singapore:\n\n📍 Address: ${amsInfo.address}\n📞 Phone: ${amsInfo.phone}\n📧 Email: ${amsInfo.email}\n\n🕒 Opening Hours:\n${amsInfo.hours}\n\nFeel free to reach out anytime! We're here to help with all your motorbike parts needs.`;
-    }
-
-    // Hours/timing
-    if (lowercaseMessage.includes('hours') || lowercaseMessage.includes('open') || lowercaseMessage.includes('time') || lowercaseMessage.includes('when')) {
-      return `🕒 Auto Machinery Singapore Opening Hours:\n\n${amsInfo.hours}\n\nWe're always ready to help during business hours! For urgent inquiries, you can also contact us directly.`;
-    }
-
-    // Enhanced general product inquiry handling
-    if (lowercaseMessage.includes('what products') || 
-        lowercaseMessage.includes('show me products') || 
-        lowercaseMessage.includes('show me all') || 
-        lowercaseMessage.includes('what do you have') || 
-        lowercaseMessage.includes('what parts') ||
-        lowercaseMessage.includes('list products') ||
-        lowercaseMessage.includes('list of all products') ||
-        lowercaseMessage.includes('list all products') ||
-        lowercaseMessage.includes('available products')) {
-      
-      const categories = getProductCategories();
-      
-      if (categories.length > 0) {
-        return `🏍️ AMS Product Categories Available:\n\n${categories.map(cat => `• ${cat}`).join('\n')}\n\n🔍 To see specific products, try asking:\n• "Show me brake parts"\n• "Do you have Yamaha filters?"\n• "What engine parts are available?"\n\nOr tell me:\n• Your bike model (e.g., "Yamaha R15")\n• What part you need (e.g., "brake pads")\n• What you're looking to repair/upgrade\n\n📞 For our complete catalog, call ${amsInfo.phone}`;
-      } else {
-        return `🏍️ We stock a wide range of motorbike parts including:\n\n• Brake Parts (pads, discs, fluid)\n• Engine Components (filters, oils, gaskets)\n• Chain & Sprockets\n• Lighting & Electrical\n• Suspension Components\n• Exhaust Systems\n• Tires & Wheels\n\n🔍 What specific part are you looking for? Try asking:\n• "Show me brake parts for Yamaha"\n• "Do you have air filters?"\n• "What's available for Honda?"\n\n📞 For our complete catalog: ${amsInfo.phone}`;
-      }
-    }
-
-    // Price inquiries (general pricing questions)
-    if ((lowercaseMessage.includes('price') || lowercaseMessage.includes('cost') || lowercaseMessage.includes('how much')) &&
-        !lowercaseMessage.includes('part') && !lowercaseMessage.includes('product') && 
-        !amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))) {
-      return `💰 AMS Pricing Information:\n\nOur prices are competitive and we offer:\n• Quality OEM and aftermarket parts\n• Bulk purchase discounts\n• Installation services\n• Warranty on parts\n\nFor specific pricing, please:\n📞 Call: ${amsInfo.phone}\n🏪 Visit our store\n\nWhat specific part are you looking for? I can help you find it!`;
-    }
-
-    // Services
-    if (lowercaseMessage.includes('service') || lowercaseMessage.includes('repair') || lowercaseMessage.includes('install')) {
-      return `🔧 AMS Services:\n\n${amsInfo.services.map(s => `• ${s}`).join('\n')}\n\nOur certified technicians have years of experience with all major motorcycle brands. We use genuine parts and provide warranty on our work.\n\n📞 Book a service: ${amsInfo.phone}\n📍 Visit us: ${amsInfo.address}\n\nWhat type of service do you need help with?`;
-    }
-
-    // Return null if no pattern matches (will trigger AI response)
-    return null;
-  };
-
-  // Updated response handler with proper prioritization
+  // Response handler with prioritization
   const generateResponse = async (userMessage) => {
     console.log('[DEBUG] Generating response for:', userMessage);
     
@@ -321,9 +213,7 @@ Assistant:`;
         if (dbResults.length > 0) {
           let response = "🏍️ Here's what I found in our inventory:\n\n";
           dbResults.slice(0, 3).forEach(item => {
-            response += `🔹 ${item.title || 'Product'}`;
-            if (item.price) response += ` - $${item.price}`;
-            response += '\n';
+            response += `🔹 ${item.title || 'Product'}\n`;
             if (item.description) response += `${item.description}\n`;
             if (item.parts?.length) {
               response += `🔧 Parts included:\n${item.parts.map(part =>
@@ -352,14 +242,43 @@ Assistant:`;
         ? `🏍️ AMS Product Categories Available:\n\n${categories.map(cat => `• ${cat}`).join('\n')}\n\n🔍 To see specific products, try asking:\n• "Show me brake parts"\n• "Do you have Yamaha filters?"\n• "What engine parts are available?"\n\n📞 Call ${amsInfo.phone} for the full catalog.`
         : `🏍️ We stock a wide range of motorbike parts:\n• Brake Parts\n• Engine Components\n• Chain & Sprockets\n• Lighting\n• Suspension\n• Exhaust\n• Tires\n\n📞 ${amsInfo.phone} for the complete catalog.`;
     }
-    // 3. THIRD - Try other pattern matching
-    const patternResponse = await generateSmartResponse(userMessage);
-    if (patternResponse) {
-      console.log('[DEBUG] Using pattern-matched response');
-      return patternResponse;
+
+    // 3️⃣ THIRD: Common pattern matching
+    // Greeting responses
+    if (lowercaseMessage.includes('hello') || lowercaseMessage.includes('hi') || lowercaseMessage.includes('hey')) {
+      return `Hello! Welcome to Auto Machinery Singapore! 🏍️\n\nWe're your trusted partner for motorbike parts and services. Whether you need parts for ${amsInfo.brands.slice(0, 3).join(', ')} or any other brand, we've got you covered!\n\nHow can I assist you today?`;
     }
 
-    // 4. FOURTH - Use AI for complex queries with database context
+    // Company information
+    if (/\babout\s+(us|ams|the company)\b/.test(lowercaseMessage) ||
+    lowercaseMessage.includes('company info') ||
+    lowercaseMessage.includes('company information')) {
+      return `Auto Machinery Singapore (AMS) is Singapore's premier motorbike parts specialist! 🏍️\n\n📍 Location: ${amsInfo.address}\n📞 Phone: ${amsInfo.phone}\n📧 Email: ${amsInfo.email}\n\n🔧 We specialize in:\n${amsInfo.specialties.map(s => `• ${s}`).join('\n')}\n\n🏍️ Brands we support:\n${amsInfo.brands.map(b => `• ${b}`).join('\n')}\n\nVisit us for all your motorbike needs!`;
+    }
+
+    // Contact information
+    if (lowercaseMessage.includes('contact') || lowercaseMessage.includes('phone') || lowercaseMessage.includes('email') || lowercaseMessage.includes('address') || lowercaseMessage.includes('location') || lowercaseMessage.includes('directions')) {
+      return `📞 Contact Auto Machinery Singapore:\n\n📍 Address: ${amsInfo.address}\n📞 Phone: ${amsInfo.phone}\n📧 Email: ${amsInfo.email}\n\n🕒 Opening Hours:\n${amsInfo.hours}\n\nFeel free to reach out anytime! We're here to help with all your motorbike parts needs.`;
+    }
+
+    // Hours/timing
+    if (lowercaseMessage.includes('hours') || lowercaseMessage.includes('open') || lowercaseMessage.includes('time') || lowercaseMessage.includes('when')) {
+      return `🕒 Auto Machinery Singapore Opening Hours:\n\n${amsInfo.hours}\n\nWe're always ready to help during business hours! For urgent inquiries, you can also contact us directly.`;
+    }
+
+    // Price inquiries (general pricing questions)
+    if ((lowercaseMessage.includes('price') || lowercaseMessage.includes('cost') || lowercaseMessage.includes('how much')) &&
+        !lowercaseMessage.includes('part') && !lowercaseMessage.includes('product') && 
+        !amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))) {
+      return `💰 AMS Pricing Information:\n\nOur prices are competitive and we offer:\n• Quality OEM and aftermarket parts\n• Bulk purchase discounts\n• Installation services\n• Warranty on parts\n\nFor specific pricing, please:\n📞 Call: ${amsInfo.phone}\n🏪 Visit our store\n\nWhat specific part are you looking for? I can help you find it!`;
+    }
+
+    // Services
+    if (lowercaseMessage.includes('service') || lowercaseMessage.includes('repair') || lowercaseMessage.includes('install')) {
+      return `🔧 AMS Services:\n\n${amsInfo.services.map(s => `• ${s}`).join('\n')}\n\nOur certified technicians have years of experience with all major motorcycle brands. We use genuine parts and provide warranty on our work.\n\n📞 Book a service: ${amsInfo.phone}\n📍 Visit us: ${amsInfo.address}\n\nWhat type of service do you need help with?`;
+    }
+
+    // 4️⃣ FOURTH: Use AI for complex queries with database context
     console.log('[DEBUG] Using Claude AI response');
     try {
       const aiResponse = await generateClaudeResponseFromBackend(userMessage);
@@ -370,7 +289,7 @@ Assistant:`;
       console.error('[DEBUG] AI failed:', error);
     }
 
-    // 5. FINAL - Fallback
+    // 5️⃣ FINAL: Fallback
     console.log('[DEBUG] Using fallback response');
     return `I understand you're asking about "${userMessage}". 🤔\n\nAs an AMS specialist, I can help with:\n🏍️ Parts for ${amsInfo.brands.slice(0, 4).join(', ')}\n🔧 Technical questions\n📦 Pricing and availability\n\nFor immediate help, call ${amsInfo.phone}.`;
   };
@@ -422,6 +341,7 @@ Assistant:`;
     setUserInput(message);
   };
 
+  // UI remains exactly the same as in the second code version
   return (
     <div style={{ position: 'fixed', bottom: '16px', right: '16px', zIndex: 9999 }}>
       {/* Chat Toggle Button */}
