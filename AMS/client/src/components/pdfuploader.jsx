@@ -204,6 +204,7 @@ const PdfUploader = ({
     (s || "")
       .replace(/^\s*-\d+\s+/, "")
       .replace(/^\s*\d+\s+/, "")
+      .replace(/\s*\d{4}\.\d{2}\.\d{2}\s*/g, "")
       .replace(/\s{2,}/g, " ")
       .trim();
 
@@ -214,22 +215,23 @@ const PdfUploader = ({
   const stripTrailingCodes = (s) => {
     if (!s) return s;
     let out = s;
-    // Remove date patterns like "68 2023.10.20"
-    out = out.replace(/\s*\d+\s+\d{4}\.\d{2}\.\d{2}\s*$/, "");
+    // Remove ALL date patterns (standalone or with leading numbers)
+    out = out.replace(/\s*\d+\s+\d{4}\.\d{2}\.\d{2}\s*$/g, "");  // "68 2023.10.20"
+    out = out.replace(/\s*\d{4}\.\d{2}\.\d{2}\s*$/g, "");        // "2023.10.20"
     // Remove other codes
     out = out.replace(
       /( (?:[A-Z]{1,3}(?:-\d{1,3})?|[A-Z]{2,3}|[A-Z]{1,3}\d{1,3}|NH-\d{2,3}|PB-\d{2,3}|YR-\d{2,3}|GY-\d{2,3}|B-\d{2,3}|R-\d{2,3}|G-\d{2,3}))+$/g,
       ""
     );
-    out = out.replace(/[,\-\/\s]+$/g, "").trim();
-    return out;
+    return out.replace(/[,\-\/\s]+$/g, "").trim();
   };
 
   const parseTrailingQuantities = (rawTail) => {
     let tail = stripDotLeaders(rawTail).replace(/\s{2,}/g, " ").trim();
 
-    // First check for and remove any date patterns
-    tail = tail.replace(/\d{4}\.\d{2}\.\d{2}\s*$/, '');
+    // STRICTLY filter out date patterns before quantity parsing
+    tail = tail.replace(/\d+\s+\d{4}\.\d{2}\.\d{2}\s*$/g, '');  // "68 2023.10.20"
+    tail = tail.replace(/\d{4}\.\d{2}\.\d{2}\s*$/g, '');        // "2023.10.20"
 
     // Rest of your existing quantity parsing logic...
     let q1 = "", q2 = "";
@@ -287,6 +289,9 @@ const PdfUploader = ({
       .split("\n")
       .map((l) => l.replace(/\u00A0/g, " ").trim())
       .filter(Boolean)
+      // ADD THESE FILTERS FIRST:
+      .filter(line => !/^\d+\s+\d{4}\.\d{2}\.\d{2}$/.test(line))  // "68 2023.10.20"
+      .filter(line => !/^\d{4}\.\d{2}\.\d{2}$/.test(line))        // "2023.10.20"
       // Add these filters to exclude unwanted lines
       .filter(line => !/^\d+\s+\d{4}\.\d{2}\.\d{2}\s*$/.test(line)) // Exclude dates like "68 2023.10.20"
       .filter(line => !/^\d+\s+\d+\s+\d+/.test(line)) // Exclude numeric sequences like "55 16 91262"
