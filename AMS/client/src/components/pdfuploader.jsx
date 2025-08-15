@@ -287,10 +287,10 @@ const PdfUploader = ({
       .split("\n")
       .map((l) => l.replace(/\u00A0/g, " ").trim())
       .filter(Boolean)
-    // Add these filters to exclude unwanted lines
-    .filter(line => !/^\d+\s+\d{4}\.\d{2}\.\d{2}\s*$/.test(line)) // Exclude dates like "68 2023.10.20"
-    .filter(line => !/^\d+\s+\d+\s+\d+/.test(line)) // Exclude numeric sequences like "55 16 91262"
-    .filter(line => !/^[A-Z]{3}-\w{3}/i.test(line)); // Exclude patterns like "GHB-600"
+      // Add these filters to exclude unwanted lines
+      .filter(line => !/^\d+\s+\d{4}\.\d{2}\.\d{2}\s*$/.test(line)) // Exclude dates like "68 2023.10.20"
+      .filter(line => !/^\d+\s+\d+\s+\d+/.test(line)) // Exclude numeric sequences like "55 16 91262"
+      .filter(line => !/^[A-Z]{3}-\w{3}/i.test(line)); // Exclude patterns like "GHB-600"
 
     // Only pick lines that begin with a reference number (these are pictured/bubbled parts)
     const refStart = /^\s*(\d{1,3})\s+(.*)$/;
@@ -483,9 +483,10 @@ const PdfUploader = ({
       if (!exists) g.items.push(row);
     }
 
-    const merged = Array.from(map.values()).sort((a, b) =>
-      (a.productName || "").localeCompare(b.productName || "")
-    );
+    const merged = Array.from(map.values())
+      .filter(g => g.productName !== "UNSPECIFIED") // Add this line
+      .sort((a, b) => (a.productName || "").localeCompare(b.productName || ""));
+
     merged.forEach((g) => {
       g.items.sort((a, b) => {
         const ra = parseInt(a.referenceNo, 10);
@@ -540,7 +541,9 @@ const PdfUploader = ({
   };
 
   const totalParts = useMemo(
-    () => groups.reduce((sum, g) => sum + g.items.length, 0),
+    () => groups.reduce((sum, g) =>
+      g.productName !== "UNSPECIFIED" ? sum + g.items.length : sum,
+      0),
     [groups]
   );
 
