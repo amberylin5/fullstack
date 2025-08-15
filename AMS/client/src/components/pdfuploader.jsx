@@ -18,6 +18,7 @@ import {
   RestartAlt,
   Download as DownloadIcon,
   Search as SearchIcon,
+  Save as SaveIcon,
 } from "@mui/icons-material";
 
 // Configure PDF.js worker
@@ -54,6 +55,10 @@ const PdfUploader = ({
   const [pageSize, setPageSize] = useState(50);
   const [page, setPage] = useState(1);
 
+  // Save state
+  const [isSaving, setIsSaving] = useState(false);
+  const [saveStatus, setSaveStatus] = useState({});
+
   // Image lightbox
   const [imageModal, setImageModal] = useState({ open: false, src: null, title: "" });
 
@@ -76,6 +81,134 @@ const PdfUploader = ({
   const observerRef = useRef(null);
 
   const fileInputRef = useRef(null);
+
+  // ---------------------- Database Save Function ----------------------
+  const saveProductToDatabase = async (group) => {
+    try {
+      setSaveStatus(prev => ({ ...prev, [group.id]: 'saving' }));
+
+      // Create FormData for the product
+      const formData = new FormData();
+      
+      // Basic product information
+      formData.append('title', group.productName || 'UNSPECIFIED');
+      formData.append('description', `Motorcycle parts assembly: ${group.productName}`);
+      formData.append('destination', 'Parts Category: Frame'); // Default destination for PDF uploads
+      formData.append('price', 0); // Default price for assemblies
+
+      // Convert image to blob if available
+      if (group.image) {
+        try {
+          const response = await fetch(group.image);
+          const blob = await response.blob();
+          formData.append('image', blob, `${group.productName.replace(/\s+/g, '_')}.png`);
+        } catch (e) {
+          console.warn('Failed to process image for', group.productName, e);
+        }
+      }
+
+      // Empty arrays for editor data since this is a PDF upload
+      formData.append('hotspots', JSON.stringify([]));
+      formData.append('lines', JSON.stringify([]));
+      formData.append('textBoxes', JSON.stringify([]));
+
+      // Create the product
+      const productResponse = await fetch('http://localhost:3002/api/products', {
+        method: 'POST',
+        body: formData,
+      });
+
+      if (!productResponse.ok) {
+        const errorText = await productResponse.text();
+        throw new Error(`Failed to create product: ${errorText}`);
+      }
+
+      const productData = await productResponse.json();
+      const productId = productData.id;
+
+      // Now save all parts for this product
+      const partPromises = group.items.map(async (item) => {
+        const partPayload = {
+          productId,
+          partName: item.description || 'Unknown Part',
+          partNumber: item.partNo || '',
+          price: 0, // Default price, can be updated later
+          quantity: parseInt(item.reqdCB400XAR) || parseInt(item.qtyCB500XAR) || 1,
+          referenceNo: item.referenceNo
+        };
+
+        const partResponse = await fetch('http://localhost:3002/api/parts', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify(partPayload),
+        });
+
+        if (!partResponse.ok) {
+          const errorText = await partResponse.text();
+          throw new Error(`Failed to save part ${item.partNo}: ${errorText}`);
+        }
+
+        return partResponse.json();
+      });
+
+      await Promise.all(partPromises);
+
+      setSaveStatus(prev => ({ ...prev, [group.id]: 'success' }));
+      
+      // Show success message
+      if (onUploadComplete) {
+        onUploadComplete([`Product "${group.productName}" saved with ${group.items.length} parts`]);
+      }
+
+      return { success: true, productId };
+
+    } catch (error) {
+      console.error('Error saving product to database:', error);
+      setSaveStatus(prev => ({ ...prev, [group.id]: 'error' }));
+      
+      if (onError) {
+        onError([{ file: group.productName, error: error.message }]);
+      }
+
+      return { success: false, error: error.message };
+    }
+  };
+
+  const saveAllToDatabase = async () => {
+    if (groups.length === 0) return;
+
+    setIsSaving(true);
+    const results = [];
+
+    try {
+      for (const group of groups) {
+        if (group.productName !== "UNSPECIFIED" && group.items.length > 0) {
+          const result = await saveProductToDatabase(group);
+          results.push(result);
+        }
+      }
+
+      const successCount = results.filter(r => r.success).length;
+      const errorCount = results.filter(r => !r.success).length;
+
+      if (successCount > 0) {
+        console.log(`Successfully saved ${successCount} products to database`);
+      }
+      if (errorCount > 0) {
+        console.warn(`Failed to save ${errorCount} products`);
+      }
+
+    } catch (error) {
+      console.error('Error in batch save:', error);
+      if (onError) {
+        onError([{ file: 'batch_save', error: error.message }]);
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
 
   // ---------------------- Drag & Drop (uploader) ----------------------
   const handleDrag = (e) => {
@@ -551,6 +684,7 @@ const clearAll = () => {
   setSelectedGroupIndex(0);
   setSearch("");
   setPage(1);
+  setSaveStatus({});
 };
 
 const totalParts = useMemo(
@@ -849,6 +983,12 @@ const printPdf = () => {
   if (w) w.focus();
 };
 
+// Get save status for current group
+const getCurrentSaveStatus = () => {
+  if (!currentGroup) return null;
+  return saveStatus[currentGroup.id] || null;
+};
+
 // ---------------------- Render ----------------------
 return (
   <div className="pdf-uploader">
@@ -906,7 +1046,21 @@ return (
     {/* File list */}
     {uploadedFiles.length > 0 && (
       <div className="file-list-container">
-        <h4>Uploaded Catalogues</h4>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <h4>Uploaded Catalogues</h4>
+          {groups.length > 0 && (
+            <Button
+              variant="contained"
+              color="primary"
+              startIcon={<SaveIcon />}
+              onClick={saveAllToDatabase}
+              disabled={isSaving}
+              style={{ backgroundColor: '#225095' }}
+            >
+              {isSaving ? 'Saving...' : 'Save All to Database'}
+            </Button>
+          )}
+        </div>
         <div className="file-list">
           {uploadedFiles.map((file) => (
             <div key={file.name} className="file-item">
@@ -964,7 +1118,16 @@ return (
                 title={g.productName}
               >
                 <div className="group-name">{g.productName}</div>
-                <div className="group-count">{g.items.length}</div>
+                <div className="group-count">
+                  {g.items.length}
+                  {saveStatus[g.id] && (
+                    <span className={`save-indicator ${saveStatus[g.id]}`}>
+                      {saveStatus[g.id] === 'saving' && '⏳'}
+                      {saveStatus[g.id] === 'success' && '✅'}
+                      {saveStatus[g.id] === 'error' && '❌'}
+                    </span>
+                  )}
+                </div>
               </button>
             ))}
           </div>
@@ -996,6 +1159,16 @@ return (
                       Showing {(page - 1) * pageSize + 1}–
                       {Math.min(page * pageSize, filteredItems.length)} of {filteredItems.length}
                     </span>
+                    {getCurrentSaveStatus() && (
+                      <>
+                        <span className="dot">•</span>
+                        <span className={`save-status ${getCurrentSaveStatus()}`}>
+                          {getCurrentSaveStatus() === 'saving' && '⏳ Saving...'}
+                          {getCurrentSaveStatus() === 'success' && '✅ Saved to database'}
+                          {getCurrentSaveStatus() === 'error' && '❌ Save failed'}
+                        </span>
+                      </>
+                    )}
                   </div>
 
                   <div className="group-controls">
@@ -1024,10 +1197,24 @@ return (
                         ))}
                       </select>
                     </div>
-                    <button className="btn-gradient" onClick={addRow}>
-                      <AddIcon fontSize="small" />
-                      <span>Add Row</span>
-                    </button>
+                    <div style={{ display: 'flex', gap: '0.5rem' }}>
+                      <button className="btn-gradient" onClick={addRow}>
+                        <AddIcon fontSize="small" />
+                        <span>Add Row</span>
+                      </button>
+                      {currentGroup && (
+                        <Button
+                          variant="outlined"
+                          size="small"
+                          startIcon={<SaveIcon />}
+                          onClick={() => saveProductToDatabase(currentGroup)}
+                          disabled={isSaving || saveStatus[currentGroup.id] === 'saving'}
+                          style={{ borderColor: '#225095', color: '#225095' }}
+                        >
+                          {saveStatus[currentGroup.id] === 'saving' ? 'Saving...' : 'Save This Assembly'}
+                        </Button>
+                      )}
+                    </div>
                   </div>
                 </div>
               </div>
