@@ -182,12 +182,22 @@ const PdfUploader = ({
         (ln) =>
           ln === ln.toUpperCase() &&
           /[A-Z]/.test(ln) &&
-          (ln.includes("/") || ln.includes(" "))
+          (ln.includes("/") || ln.includes(" ")) &&
+          !isBannedDescription(ln) // Only allow if not banned
       );
+
     if (!header) return "UNSPECIFIED";
+
     const afterCode = header.replace(/^\s*[EF]-\d{1,2}\s*/, "");
     const title = afterCode.replace(/\s{2,}/g, " ").replace(/\s+\d+$/, "").trim();
-    return cleanAssemblyTitle(title || header.trim());
+    const cleaned = cleanAssemblyTitle(title || header.trim());
+
+    // Additional check to ensure we don't return any of the unwanted patterns
+    if (/^\d+\.\d+\.\d+\s*[A-Z]?$/i.test(cleaned)) return "UNSPECIFIED"; // Dates like "2023.10.20"
+    if (/^[A-Z]{3}-\w{3}/i.test(cleaned)) return "UNSPECIFIED"; // Patterns like "GHB-600"
+
+    // Only return if it's a simple product name (not a banned pattern)
+    return isBannedDescription(cleaned) ? "UNSPECIFIED" : cleaned;
   };
 
   const cleanName = (s) =>
@@ -204,6 +214,9 @@ const PdfUploader = ({
   const stripTrailingCodes = (s) => {
     if (!s) return s;
     let out = s;
+    // Remove date patterns like "68 2023.10.20"
+    out = out.replace(/\s*\d+\s+\d{4}\.\d{2}\.\d{2}\s*$/, "");
+    // Remove other codes
     out = out.replace(
       /( (?:[A-Z]{1,3}(?:-\d{1,3})?|[A-Z]{2,3}|[A-Z]{1,3}\d{1,3}|NH-\d{2,3}|PB-\d{2,3}|YR-\d{2,3}|GY-\d{2,3}|B-\d{2,3}|R-\d{2,3}|G-\d{2,3}))+$/g,
       ""
@@ -214,6 +227,11 @@ const PdfUploader = ({
 
   const parseTrailingQuantities = (rawTail) => {
     let tail = stripDotLeaders(rawTail).replace(/\s{2,}/g, " ").trim();
+
+    // First check for and remove any date patterns
+    tail = tail.replace(/\d{4}\.\d{2}\.\d{2}\s*$/, '');
+
+    // Rest of your existing quantity parsing logic...
     let q1 = "", q2 = "";
 
     const m2 = tail.match(/(?:\s|^)(\d+|N)\s+(\d+|N)\s*$/);
@@ -240,7 +258,7 @@ const PdfUploader = ({
     const packed = s.match(/\b\d{5}[A-Z]{3}\d{3,4}\b/);
     if (packed) {
       const raw = packed[0];
-      return `${raw.slice(0,5)}-${raw.slice(5,8)}-${raw.slice(8)}`;
+      return `${raw.slice(0, 5)}-${raw.slice(5, 8)}-${raw.slice(8)}`;
     }
     return null;
   };
@@ -248,8 +266,19 @@ const PdfUploader = ({
   /* NEW: ban unwanted names (only allow parts that are pictured; stripes/frames are excluded) */
   const isBannedDescription = (desc = "") => {
     const d = desc.trim().toUpperCase();
+    // Only allow simple product names (like "ABS MODULATOR") and exclude complex patterns
     if (/^STRIPE\b/.test(d)) return true;                 // e.g., STRIPE, L. FR. SIDE COWL ...
     if (/^BODY\s+COMP\.,\s*FRAME\b/.test(d)) return true; // e.g., BODY COMP., FRAME ...
+    if (/^PART\s+NO\.?\s*INDEX/i.test(d)) return true;    // PART NO. INDEX
+    if (/^ILLUSTRATED\s+INDEX/i.test(d)) return true;     // ILLUSTRATED INDEX
+    if (/^PART\s+NAME\s+INDEX/i.test(d)) return true;     // PART NAME INDEX
+
+    // New checks for the specific unwanted patterns
+    if (/^\.10\.20\s+E$/i.test(d)) return true;  // ".10.20 E"
+    if (/^GHB-600/i.test(d)) return true;        // "GHB-600 79 20..."
+    if (/^KYJ-900/i.test(d)) return true;        // "KYJ-900 95 8..."
+    if (/^MGZ-J00/i.test(d)) return true;        // "MGZ-J00 55 2..."
+
     return false;
   };
 
@@ -257,7 +286,11 @@ const PdfUploader = ({
     const lines = pageText
       .split("\n")
       .map((l) => l.replace(/\u00A0/g, " ").trim())
-      .filter(Boolean);
+      .filter(Boolean)
+    // Add these filters to exclude unwanted lines
+    .filter(line => !/^\d+\s+\d{4}\.\d{2}\.\d{2}\s*$/.test(line)) // Exclude dates like "68 2023.10.20"
+    .filter(line => !/^\d+\s+\d+\s+\d+/.test(line)) // Exclude numeric sequences like "55 16 91262"
+    .filter(line => !/^[A-Z]{3}-\w{3}/i.test(line)); // Exclude patterns like "GHB-600"
 
     // Only pick lines that begin with a reference number (these are pictured/bubbled parts)
     const refStart = /^\s*(\d{1,3})\s+(.*)$/;
@@ -685,7 +718,7 @@ const PdfUploader = ({
   const closeCatalogue = () => {
     try {
       if (catalogueViewer.pdf && catalogueViewer.pdf.destroy) catalogueViewer.pdf.destroy();
-    } catch {}
+    } catch { }
     if (catalogueViewer.url) URL.revokeObjectURL(catalogueViewer.url);
     setCatalogueViewer({
       open: false,
@@ -805,9 +838,8 @@ const PdfUploader = ({
     <div className="pdf-uploader">
       {/* Upload Area */}
       <div
-        className={`upload-area ${dragActive ? "drag-active" : ""} ${
-          isUploading ? "uploading" : ""
-        }`}
+        className={`upload-area ${dragActive ? "drag-active" : ""} ${isUploading ? "uploading" : ""
+          }`}
         onDragEnter={handleDrag}
         onDragLeave={handleDrag}
         onDragOver={handleDrag}
@@ -1006,9 +1038,8 @@ const PdfUploader = ({
                         return (
                           <div
                             key={item.id}
-                            className={`table-row compact-grid ${
-                              dragState.overId === item.id ? "drop-target" : ""
-                            }`}
+                            className={`table-row compact-grid ${dragState.overId === item.id ? "drop-target" : ""
+                              }`}
                             onDragOver={(e) => onDragOverRow(e, item.id)}
                             onDrop={(e) => onDropRow(e, item.id)}
                           >
