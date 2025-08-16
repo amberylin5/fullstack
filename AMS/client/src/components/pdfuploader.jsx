@@ -373,6 +373,8 @@ const PdfUploader = ({
       /( (?:[A-Z]{1,3}(?:-\d{1,3})?|[A-Z]{2,3}|[A-Z]{1,3}\d{1,3}|NH-\d{2,3}|PB-\d{2,3}|YR-\d{2,3}|GY-\d{2,3}|B-\d{2,3}|R-\d{2,3}|G-\d{2,3}))+$/g,
       ""
     );
+    // NEW: Remove common unwanted patterns
+    out = out.replace(/\s*(?:Reqd\.? QTY|Ref\.|CB\d{3}XAR|Part No\.|Parts catalogue code).*$/i, '');
     return out.replace(/[,\-\/\s]+$/g, "").trim();
   };
 
@@ -380,12 +382,12 @@ const PdfUploader = ({
     let tail = stripDotLeaders(rawTail).replace(/\s{2,}/g, " ").trim();
 
     // First try to match two numbers at the end (like "2 2")
-    const twoNumbersMatch = tail.match(/(\d+)\s+(\d+)\s*$/);
-    if (twoNumbersMatch) {
+    const reqdQtyMatch = tail.match(/^(\d+\.?\d*)\s+Reqd\.\s+QTY/);
+    if (reqdQtyMatch) {
       return {
-        tail: tail.slice(0, twoNumbersMatch.index).trim(),
-        q1: twoNumbersMatch[1],
-        q2: twoNumbersMatch[2]
+        tail: tail.replace(reqdQtyMatch[0], '').trim(),
+        q1: reqdQtyMatch[1],
+        q2: reqdQtyMatch[1]
       };
     }
 
@@ -493,17 +495,25 @@ const PdfUploader = ({
         descriptionRaw = afterPartNo;
       }
 
+      // NEW: Clean up common unwanted patterns in description
+      descriptionRaw = descriptionRaw
+        .replace(/\b(?:Reqd\.? QTY|Ref\.|CB\d{3}XAR|Part No\.|Parts catalogue code)\b.*$/i, '')
+        .replace(/\s{2,}/g, ' ')
+        .trim();
+
       // Clean the description more aggressively
       let description = stripTrailingCodes(
-        cleanName(stripDotLeaders(descriptionRaw).replace(/\s{2,}/g, " ").trim())
+        cleanName(stripDotLeaders(descriptionRaw))
       );
 
-      // Final cleanup - remove any remaining standalone numbers
-      description = description.replace(/\s+\d+\s*$/, '').trim();
+      // Final cleanup - remove any remaining unwanted patterns
+      description = description
+        .replace(/^[^a-zA-Z0-9]+/, '') // Remove leading non-alphanumeric
+        .replace(/[^a-zA-Z0-9]+$/, '') // Remove trailing non-alphanumeric
+        .trim();
 
       // Skip banned names
       if (isBannedDescription(description)) return;
-
       // Model-tagged qty override
       let reqdCB400XAR = qtyParsed.q1;
       let qtyCB500XAR = qtyParsed.q2;
