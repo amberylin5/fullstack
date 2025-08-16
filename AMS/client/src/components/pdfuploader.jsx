@@ -7,7 +7,6 @@ import { Button } from "@mui/material";
 import {
   PictureAsPdf,
   Visibility,
-  VisibilityOff,
   Delete as DeleteIcon,
   ArrowUpward,
   ArrowDownward,
@@ -46,7 +45,6 @@ const PdfUploader = ({
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isProcessing, setIsProcessing] = useState({});
-  const [showDetails, setShowDetails] = useState({});
 
   // Extracted + grouped data
   const [groups, setGroups] = useState([]);
@@ -109,9 +107,30 @@ const PdfUploader = ({
         }
       }
 
-      formData.append('hotspots', JSON.stringify([]));
+      // Create textBoxes from hotspots and parts data
+      const textBoxes = (group.hotspots || []).map(hotspot => {
+        const matchingPart = (group.items || []).find(item => 
+          parseInt(item.referenceNo) === hotspot.number
+        );
+        
+        if (matchingPart) {
+          return {
+            id: Date.now() + Math.random(),
+            hotspotNumber: hotspot.number,
+            x: Math.min(85, hotspot.x / 10 + 20), // Convert pixel to percentage and add offset
+            y: Math.min(85, hotspot.y / 10 + 5),  // Convert pixel to percentage and add offset
+            partName: matchingPart.description || "Unknown Part",
+            partNumber: matchingPart.partNo || "",
+            price: 0, // Price will be set separately
+            quantity: parseInt(matchingPart.reqdCB400XAR) || parseInt(matchingPart.qtyCB500XAR) || 1
+          };
+        }
+        return null;
+      }).filter(Boolean);
+
+      formData.append('hotspots', JSON.stringify(group.hotspots || []));
       formData.append('lines', JSON.stringify([]));
-      formData.append('textBoxes', JSON.stringify([]));
+      formData.append('textBoxes', JSON.stringify(textBoxes));
 
       // Create the product
       const productResponse = await fetch('http://localhost:3002/api/products', {
@@ -128,7 +147,7 @@ const PdfUploader = ({
       const productId = productData.id;
 
       // Now save all parts for this product
-      const partPromises = group.items.map(async (item) => {
+      const partPromises = (group.items || []).map(async (item) => {
         const partPayload = {
           productId,
           partName: item.description || 'Unknown Part', // This is the key change - using description as partName
@@ -163,7 +182,7 @@ const PdfUploader = ({
           'Content-Type': 'application/json',
         },
         body: JSON.stringify({
-          description: group.items.map(item => item.description).join(', ')
+          description: (group.items || []).map(item => item.description).join(', ')
         }),
       });
 
@@ -174,7 +193,7 @@ const PdfUploader = ({
       setSaveStatus(prev => ({ ...prev, [group.id]: 'success' }));
 
       if (onUploadComplete) {
-        onUploadComplete([`Product "${group.productName}" saved with ${group.items.length} parts`]);
+        onUploadComplete([`Product "${group.productName}" saved with ${(group.items || []).length} parts`]);
       }
 
       return { success: true, productId };
@@ -198,7 +217,7 @@ const PdfUploader = ({
 
     try {
       for (const group of groups) {
-        if (group.productName !== "UNSPECIFIED" && group.items.length > 0) {
+        if (group.productName !== "UNSPECIFIED" && (group.items || []).length > 0) {
           const result = await saveProductToDatabase(group);
           results.push(result);
         }
@@ -264,8 +283,29 @@ const PdfUploader = ({
   };
 
   // ---------------------- Helpers for parsing ----------------------
+  const matchHotspotsWithParts = (hotspots, items) => {
+    return hotspots.map(hotspot => {
+      // Find matching part by reference number
+      const matchingPart = items.find(item => 
+        parseInt(item.referenceNo) === hotspot.number
+      );
+      
+      if (matchingPart) {
+        return {
+          ...hotspot,
+          partName: matchingPart.description || "",
+          partNumber: matchingPart.partNo || "",
+          quantity: parseInt(matchingPart.reqdCB400XAR) || parseInt(matchingPart.qtyCB500XAR) || 1,
+          price: "" // Price not available from PDF
+        };
+      }
+      
+      return hotspot;
+    });
+  };
+
   const stripDotLeaders = (s) =>
-    (s || "").replace(/[.\u00B7\u2022\u2027\u2219\u22C5\u30FB∙•·⋅‧]{3,}/g, " ");
+    (s || "").replace(/[.\u00B7\u2022\u2027\u2219\u22C5\u30FBâˆ™â€¢Â·â‹…â€§]{3,}/g, " ");
 
   const extractTextWithLineBreaks = (textContent) => {
     if (!textContent.items || textContent.items.length === 0) return "";
@@ -495,7 +535,7 @@ const PdfUploader = ({
         descriptionRaw = afterPartNo;
       }
 
-      // NEW: Clean up common unwanted patterns in description
+      //Clean up common unwanted patterns in description
       descriptionRaw = descriptionRaw
         .replace(/\b(?:Reqd\.? QTY|Ref\.|CB\d{3}XAR|Part No\.|Parts catalogue code)\b.*$/i, '')
         .replace(/\s{2,}/g, ' ')
@@ -506,7 +546,7 @@ const PdfUploader = ({
         cleanName(stripDotLeaders(descriptionRaw))
       );
 
-      // Final cleanup - remove any remaining unwanted patterns
+      // Final cleanup - remove any remaining standalone numbers
       description = description
         .replace(/^[^a-zA-Z0-9]+/, '') // Remove leading non-alphanumeric
         .replace(/[^a-zA-Z0-9]+$/, '') // Remove trailing non-alphanumeric
@@ -514,6 +554,7 @@ const PdfUploader = ({
 
       // Skip banned names
       if (isBannedDescription(description)) return;
+
       // Model-tagged qty override
       let reqdCB400XAR = qtyParsed.q1;
       let qtyCB500XAR = qtyParsed.q2;
@@ -555,6 +596,7 @@ const PdfUploader = ({
       const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
       const productImages = {};
       const allItems = [];
+      const groups = [];
 
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         const page = await pdf.getPage(pageNum);
@@ -569,22 +611,74 @@ const PdfUploader = ({
         const items = extractHondaPartsFromPage(pageText, productName);
 
         if (items.length) {
-          // ensure we capture one image per product/assembly
           if (!productImages[productName]) {
+            // ---- Render page to canvas
             const viewport = page.getViewport({ scale: 1.25 });
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
             canvas.width = viewport.width;
             canvas.height = viewport.height;
             await page.render({ canvasContext: ctx, viewport }).promise;
-            productImages[productName] = canvas.toDataURL("image/png");
+
+            // ---- Crop top 70% (diagram area)
+            const cropHeight = Math.floor(canvas.height * 0.7);
+            const croppedCanvas = document.createElement("canvas");
+            croppedCanvas.width = canvas.width;
+            croppedCanvas.height = cropHeight;
+            const croppedCtx = croppedCanvas.getContext("2d");
+            croppedCtx.drawImage(canvas, 0, 0, canvas.width, cropHeight, 0, 0, canvas.width, cropHeight);
+
+            // ---- Extract text for hotspots
+            const textContent2 = await page.getTextContent();
+            const hotspots = [];
+            textContent2.items.forEach((it) => {
+              if (/^\d+$/.test(it.str)) {
+                const [a, b, c, d, e, f] = it.transform;
+                const x = e;
+                const y = viewport.height - f;
+                if (y <= cropHeight) {
+                  // Create hotspot in the format expected by the display system
+                  hotspots.push({
+                    x: x,
+                    y: y,
+                    id: Date.now() + Math.random(), // Generate unique ID
+                    number: parseInt(it.str),
+                    style: {
+                      color: "white",
+                      backgroundColor: "#E21E27"
+                    },
+                    partName: "", // Will be filled later if we can match to parts
+                    partNumber: "",
+                    quantity: 1,
+                    price: ""
+                  });
+                }
+              }
+            });
+
+            // ✅ Save cropped image in productImages (so display works)
+            const imageData = croppedCanvas.toDataURL("image/png");
+
+            productImages[productName] = imageData;
+
+            // Save into groups state (so UI can render image + hotspots)
+            setGroups((prev) => [
+              ...prev,
+              { 
+                id: `group-${productName}`.replace(/\s+/g, "_"),
+                productName, 
+                image: imageData, 
+                hotspots: matchHotspotsWithParts(hotspots, items),
+                items: [] 
+              }
+            ]);
           }
 
           allItems.push(...items);
         }
       }
 
-      return { items: allItems, productImages };
+      return { items: allItems, productImages, groups };
     } finally {
       setIsProcessing((prev) => ({ ...prev, [file.name]: false }));
     }
@@ -628,22 +722,23 @@ const PdfUploader = ({
       }, 300);
     });
 
-  const mergeIntoGroups = (prevGroups, items, productImages, file) => {
+  const mergeIntoGroups = (prevGroups, items, productImages) => {
     const map = new Map(prevGroups.map((g) => [g.productName || "UNSPECIFIED", g]));
 
     for (const row of items) {
       const key = row.productName || "UNSPECIFIED";
       if (!map.has(key)) {
         map.set(key, {
-          id: `group-${key}-${file.name}`.replace(/\s+/g, "_"), // Include filename in ID
+          id: `group-${key}`.replace(/\s+/g, "_"),
           productName: key,
           image: productImages[key] || null,
           items: [],
-          sourceFile: file.name // Track which file this group came from
+          hotspots: []
         });
       }
       const g = map.get(key);
       if (!g.image && productImages[key]) g.image = productImages[key];
+      if (!g.items) g.items = []; // Add safety check
 
       const exists = g.items.find(
         (r) =>
@@ -655,10 +750,16 @@ const PdfUploader = ({
     }
 
     const merged = Array.from(map.values())
-      .filter(g => g.productName !== "UNSPECIFIED") // Add this line
+      .filter(g => g.productName !== "UNSPECIFIED")
       .sort((a, b) => (a.productName || "").localeCompare(b.productName || ""));
 
     merged.forEach((g) => {
+      // Add safety check for items array
+      if (!g.items || !Array.isArray(g.items)) {
+        g.items = [];
+        return;
+      }
+      
       g.items.sort((a, b) => {
         const ra = parseInt(a.referenceNo, 10);
         const rb = parseInt(b.referenceNo, 10);
@@ -666,6 +767,11 @@ const PdfUploader = ({
         return (a.partNo || "").localeCompare(b.partNo || "");
       });
       g.items = g.items.map((r, i) => ({ ...r, referenceNo: String(i + 1) }));
+      
+      // Update hotspots with the latest part information
+      if (g.hotspots && g.hotspots.length > 0) {
+        g.hotspots = matchHotspotsWithParts(g.hotspots, g.items);
+      }
     });
 
     return merged;
@@ -683,7 +789,7 @@ const PdfUploader = ({
         try {
           const { items, productImages } = await extractFromPdf(file);
           setUploadedFiles((prev) => [...prev, file]);
-          setGroups((prev) => mergeIntoGroups(prev, items, productImages, file)); // Pass file reference
+          setGroups((prev) => mergeIntoGroups(prev, items, productImages));
         } catch (e) {
           console.error("Extraction failed:", e);
           onError?.([{ file: file.name, error: `PDF processing failed: ${e.message}` }]);
@@ -714,18 +820,15 @@ const PdfUploader = ({
 
   const totalParts = useMemo(
     () => groups.reduce((sum, g) =>
-      g.productName !== "UNSPECIFIED" ? sum + g.items.length : sum,
+      g.productName !== "UNSPECIFIED" ? sum + (g.items || []).length : sum,
       0),
     [groups]
   );
 
-  const currentGroup = useMemo(() => {
-    const visibleGroups = groups.filter(g => showDetails[g.sourceFile]);
-    return visibleGroups[selectedGroupIndex] || null;
-  }, [groups, selectedGroupIndex, showDetails]);
+  const currentGroup = groups[selectedGroupIndex] || null;
 
   const filteredItems = useMemo(() => {
-    if (!currentGroup) return [];
+    if (!currentGroup || !currentGroup.items) return [];
     if (!search.trim()) return currentGroup.items;
     const s = search.toLowerCase();
     return currentGroup.items.filter(
@@ -749,7 +852,7 @@ const PdfUploader = ({
     setGroups((prev) => {
       const copy = [...prev];
       const g = copy[selectedGroupIndex];
-      if (!g) return prev;
+      if (!g || !g.items) return prev;
       const items = g.items.map((r) => (r.id === rowId ? { ...r, [field]: value } : r));
       copy[selectedGroupIndex] = { ...g, items };
       return copy;
@@ -758,7 +861,7 @@ const PdfUploader = ({
 
   const indexInGroup = (rowId) => {
     const g = groups[selectedGroupIndex];
-    if (!g) return -1;
+    if (!g || !g.items) return -1;
     return g.items.findIndex((r) => r.id === rowId);
   };
 
@@ -766,7 +869,7 @@ const PdfUploader = ({
     setGroups((prev) => {
       const copy = [...prev];
       const g = copy[selectedGroupIndex];
-      if (!g) return prev;
+      if (!g || !g.items) return prev;
       const items = g.items.filter((r) => r.id !== rowId);
       copy[selectedGroupIndex] = {
         ...g,
@@ -780,7 +883,7 @@ const PdfUploader = ({
     setGroups((prev) => {
       const copy = [...prev];
       const g = copy[selectedGroupIndex];
-      if (!g) return prev;
+      if (!g || !g.items) return prev;
       if (from < 0 || to < 0 || from >= g.items.length || to >= g.items.length) return prev;
       const items = [...g.items];
       const [moved] = items.splice(from, 1);
@@ -795,7 +898,7 @@ const PdfUploader = ({
 
   const moveRow = (rowId, dir) => {
     const g = groups[selectedGroupIndex];
-    if (!g) return;
+    if (!g || !g.items) return;
     const idx = indexInGroup(rowId);
     if (idx === -1) return;
     const newIdx = idx + dir;
@@ -808,6 +911,7 @@ const PdfUploader = ({
       const copy = [...prev];
       const g = copy[selectedGroupIndex];
       if (!g) return prev;
+      if (!g.items) g.items = [];
       const newRow = {
         id: `manual-${Date.now()}`,
         productName: g.productName || "UNSPECIFIED",
@@ -1017,52 +1121,6 @@ const PdfUploader = ({
     return saveStatus[currentGroup.id] || null;
   };
 
-  const [selectedFiles, setSelectedFiles] = useState([]);
-
-  // Add this function to handle file selection
-  const toggleFileSelection = (fileName) => {
-    setSelectedFiles(prev =>
-      prev.includes(fileName)
-        ? prev.filter(f => f !== fileName)
-        : [...prev, fileName]
-    );
-  };
-
-  // Add this function to clear selected files
-  const clearSelectedFiles = () => {
-    setUploadedFiles(prev => prev.filter(f => !selectedFiles.includes(f.name)));
-    setGroups(prev => prev.filter(g => !selectedFiles.includes(g.sourceFile)));
-    setSelectedFiles([]);
-
-    // Also clear any related state
-    setUploadProgress(prev => {
-      const newProgress = { ...prev };
-      selectedFiles.forEach(f => delete newProgress[f]);
-      return newProgress;
-    });
-
-    setIsProcessing(prev => {
-      const newProcessing = { ...prev };
-      selectedFiles.forEach(f => delete newProcessing[f]);
-      return newProcessing;
-    });
-
-    setShowDetails(prev => {
-      const newDetails = { ...prev };
-      selectedFiles.forEach(f => delete newDetails[f]);
-      return newDetails;
-    });
-  };
-
-  // Add this function to select/deselect all files
-  const toggleSelectAllFiles = () => {
-    if (selectedFiles.length === uploadedFiles.length) {
-      setSelectedFiles([]);
-    } else {
-      setSelectedFiles(uploadedFiles.map(f => f.name));
-    }
-  };
-
   // ---------------------- Render ----------------------
   return (
     <div className="pdf-uploader">
@@ -1120,32 +1178,7 @@ const PdfUploader = ({
       {/* File list */}
       {uploadedFiles.length > 0 && (
         <div className="file-list-container">
-          <div className="file-list-header">
-            <div className="file-selection-controls">
-              <div className="select-all-container">
-                <input
-                  type="checkbox"
-                  id="select-all-files"
-                  checked={selectedFiles.length === uploadedFiles.length && uploadedFiles.length > 0}
-                  onChange={toggleSelectAllFiles}
-                  disabled={uploadedFiles.length === 0}
-                />
-                <label htmlFor="select-all-files">
-                  {selectedFiles.length === uploadedFiles.length && uploadedFiles.length > 0
-                    ? 'Deselect All'
-                    : 'Select All'}
-                </label>
-              </div>
-
-              <button
-                type="button"
-                className="clear-selected-btn"
-                onClick={clearSelectedFiles}
-                disabled={selectedFiles.length === 0}
-              >
-                🗑️ Clear Selected ({selectedFiles.length})
-              </button>
-            </div>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
             <h4>Uploaded Catalogues</h4>
             {groups.length > 0 && (
               <Button
@@ -1162,14 +1195,8 @@ const PdfUploader = ({
           </div>
           <div className="file-list">
             {uploadedFiles.map((file) => (
-              <div key={file.name} className={`file-item ${selectedFiles.includes(file.name) ? 'selected' : ''}`}>
+              <div key={file.name} className="file-item">
                 <div className="file-info">
-                  <input
-                    type="checkbox"
-                    checked={selectedFiles.includes(file.name)}
-                    onChange={() => toggleFileSelection(file.name)}
-                    onClick={(e) => e.stopPropagation()}
-                  />
                   <PictureAsPdf className="pdf-icon" />
                   <span className="file-name">{file.name}</span>
                   <span className="file-size">
@@ -1180,26 +1207,22 @@ const PdfUploader = ({
                   <Button
                     variant="contained"
                     size="small"
-                    startIcon={showDetails[file.name] ? <VisibilityOff /> : <Visibility />}
-                    onClick={() => setShowDetails(prev => ({
-                      ...prev,
-                      [file.name]: !prev[file.name]
-                    }))}
-                    className="view-catalogue-btn"
-                    style={{ whiteSpace: 'nowrap' }}
-                  >
-                    {showDetails[file.name] ? 'Hide Details' : 'Show Details'}
-                  </Button>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    startIcon={<OpenInNewIcon />}
+                    startIcon={<Visibility />}
                     onClick={() => openCatalogue(file)}
                     className="view-catalogue-btn"
-                    style={{ whiteSpace: 'nowrap' }}
                   >
-                    View PDF
+                    View Catalogue
                   </Button>
+                  <a
+                    className="btn-ghost"
+                    href={URL.createObjectURL(file)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Open in new tab"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <OpenInNewIcon fontSize="small" />
+                  </a>
                 </div>
               </div>
             ))}
@@ -1207,51 +1230,47 @@ const PdfUploader = ({
         </div>
       )}
 
-      {/* Grouped layout - only show when details are shown for any file */}
-      {(groups.length > 0 && Object.values(showDetails).some(Boolean)) && (
+      {/* Grouped layout */}
+      {groups.length > 0 && (
         <div className="content-layout">
           {/* Left: Product groups */}
           <aside className="group-panel">
             <div className="group-panel-header">
               <div className="title">Assemblies</div>
               <div className="sub">
-                {groups.filter(g => showDetails[g.sourceFile]).length} groups ·
-                {groups.filter(g => showDetails[g.sourceFile])
-                  .reduce((sum, g) => sum + g.items.length, 0)} parts
+                {groups.length} groups · {totalParts} parts
               </div>
             </div>
             <div className="group-list">
-              {groups
-                .filter(g => showDetails[g.sourceFile]) // Only show groups from visible PDFs
-                .map((g, idx) => (
-                  <button
-                    key={g.id}
-                    className={`group-item ${idx === selectedGroupIndex ? "active" : ""}`}
-                    onClick={() => changeGroup(idx)}
-                    title={g.productName}
-                  >
-                    <div className="group-name">{g.productName}</div>
-                    <div className="group-count">
-                      {g.items.length}
-                      {saveStatus[g.id] && (
-                        <span className={`save-indicator ${saveStatus[g.id]}`}>
-                          {saveStatus[g.id] === 'saving' && '⏳'}
-                          {saveStatus[g.id] === 'success' && '✅'}
-                          {saveStatus[g.id] === 'error' && '❌'}
-                        </span>
-                      )}
-                    </div>
-                  </button>
-                ))}
+              {groups.map((g, idx) => (
+                <button
+                  key={g.id}
+                  className={`group-item ${idx === selectedGroupIndex ? "active" : ""}`}
+                  onClick={() => changeGroup(idx)}
+                  title={g.productName}
+                >
+                  <div className="group-name">{g.productName}</div>
+                  <div className="group-count">
+                    {(g.items || []).length}
+                    {saveStatus[g.id] && (
+                      <span className={`save-indicator ${saveStatus[g.id]}`}>
+                        {saveStatus[g.id] === 'saving' && '⏳'}
+                        {saveStatus[g.id] === 'success' && '✅'}
+                        {saveStatus[g.id] === 'error' && '❌'}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ))}
             </div>
           </aside>
 
           {/* Right: Selected group details */}
           <main className="group-content">
-            {currentGroup && showDetails[currentGroup.sourceFile] && (
+            {currentGroup && (
               <>
                 <div className="group-hero">
-                  {/* Image first (smaller column), then text/meta/search (wider column) */}
+                  {/* Image WITHOUT hotspots rendered on it */}
                   {currentGroup.image && (
                     <div className="group-hero-image">
                       <img
@@ -1259,6 +1278,7 @@ const PdfUploader = ({
                         alt={currentGroup.productName}
                         onClick={() => openImageModal(currentGroup.image, currentGroup.productName)}
                       />
+                      {/* REMOVED: Hotspot rendering from here */}
                       <div className="image-tip">Click to enlarge</div>
                     </div>
                   )}
@@ -1266,7 +1286,7 @@ const PdfUploader = ({
                   <div className="group-hero-text">
                     <h3 className="group-title">{currentGroup.productName}</h3>
                     <div className="group-meta">
-                      <span>{currentGroup.items.length} parts</span>
+                      <span>{(currentGroup.items || []).length} parts</span>
                       <span className="dot">•</span>
                       <span>
                         Showing {(page - 1) * pageSize + 1}–
@@ -1349,7 +1369,7 @@ const PdfUploader = ({
                         const g = groups[selectedGroupIndex];
                         const idxGlobal = indexInGroup(item.id);
                         const isFirst = idxGlobal <= 0;
-                        const isLast = g ? idxGlobal >= g.items.length - 1 : false;
+                        const isLast = g && g.items ? idxGlobal >= g.items.length - 1 : false;
 
                         return (
                           <div
@@ -1485,6 +1505,12 @@ const PdfUploader = ({
             )}
           </main>
         </div>
+      )}
+
+      {(uploadedFiles.length > 0 || groups.length > 0) && (
+        <button type="button" className="clear-all-btn" onClick={clearAll}>
+          🗑️ Clear All
+        </button>
       )}
 
       {/* Image Lightbox */}
