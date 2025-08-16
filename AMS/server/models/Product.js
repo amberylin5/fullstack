@@ -12,8 +12,16 @@ module.exports = (sequelize, DataTypes) => {
         description: {
             type: DataTypes.TEXT,
             allowNull: true,
+            get() {
+                // Get associated parts and join their names
+                const parts = this.getDataValue('parts');
+                if (parts && parts.length > 0) {
+                    return parts.map(part => part.partName).join(', ');
+                }
+                return this.getDataValue('description');
+            },
             set(value) {
-                // Convert array/object to string before saving
+                // Keep original setter logic
                 if (Array.isArray(value)) {
                     this.setDataValue('description', value.join('\n'));
                 } else if (typeof value === 'object' && value !== null) {
@@ -54,10 +62,10 @@ module.exports = (sequelize, DataTypes) => {
     });
 
     Product.associate = (models) => {
-    Product.hasMany(models.Part, {
-        foreignKey: 'productId',
-        as: 'parts'
-    });
+        Product.hasMany(models.Part, {
+            foreignKey: 'productId',
+            as: 'parts'
+        });
     };
 
     return Product;

@@ -89,14 +89,14 @@ const PdfUploader = ({
 
       // Create FormData for the product
       const formData = new FormData();
-      
+
       // Basic product information
       formData.append('title', group.productName || 'UNSPECIFIED');
-      formData.append('description', `Motorcycle parts assembly: ${group.productName}`);
-      formData.append('destination', 'Parts Category: Frame'); // Default destination for PDF uploads
-      formData.append('price', 0); // Default price for assemblies
+      // Description will be populated from parts after creation
+      formData.append('description', '');
+      formData.append('destination', 'Parts Category: Frame');
+      formData.append('price', 0);
 
-      // Convert image to blob if available
       if (group.image) {
         try {
           const response = await fetch(group.image);
@@ -107,7 +107,6 @@ const PdfUploader = ({
         }
       }
 
-      // Empty arrays for editor data since this is a PDF upload
       formData.append('hotspots', JSON.stringify([]));
       formData.append('lines', JSON.stringify([]));
       formData.append('textBoxes', JSON.stringify([]));
@@ -130,9 +129,9 @@ const PdfUploader = ({
       const partPromises = group.items.map(async (item) => {
         const partPayload = {
           productId,
-          partName: item.description || 'Unknown Part',
+          partName: item.description || 'Unknown Part', // This is the key change - using description as partName
           partNumber: item.partNo || '',
-          price: 0, // Default price, can be updated later
+          price: 0,
           quantity: parseInt(item.reqdCB400XAR) || parseInt(item.qtyCB500XAR) || 1,
           referenceNo: item.referenceNo
         };
@@ -155,19 +154,32 @@ const PdfUploader = ({
 
       await Promise.all(partPromises);
 
+      // Update product description with parts list
+      const updateResponse = await fetch(`http://localhost:3002/api/products/${productId}`, {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          description: group.items.map(item => item.description).join(', ')
+        }),
+      });
+
+      if (!updateResponse.ok) {
+        console.warn('Failed to update product description');
+      }
+
       setSaveStatus(prev => ({ ...prev, [group.id]: 'success' }));
-      
-      // Show success message
+
       if (onUploadComplete) {
         onUploadComplete([`Product "${group.productName}" saved with ${group.items.length} parts`]);
       }
 
       return { success: true, productId };
-
     } catch (error) {
       console.error('Error saving product to database:', error);
       setSaveStatus(prev => ({ ...prev, [group.id]: 'error' }));
-      
+
       if (onError) {
         onError([{ file: group.productName, error: error.message }]);
       }
@@ -366,28 +378,28 @@ const PdfUploader = ({
     let tail = stripDotLeaders(rawTail).replace(/\s{2,}/g, " ").trim();
 
     // First try to match two numbers at the end (like "2 2")
-  const twoNumbersMatch = tail.match(/(\d+)\s+(\d+)\s*$/);
-  if (twoNumbersMatch) {
-    return {
-      tail: tail.slice(0, twoNumbersMatch.index).trim(),
-      q1: twoNumbersMatch[1],
-      q2: twoNumbersMatch[2]
-    };
-  }
+    const twoNumbersMatch = tail.match(/(\d+)\s+(\d+)\s*$/);
+    if (twoNumbersMatch) {
+      return {
+        tail: tail.slice(0, twoNumbersMatch.index).trim(),
+        q1: twoNumbersMatch[1],
+        q2: twoNumbersMatch[2]
+      };
+    }
 
-  // Then try to match a single number at the end (applies to both fields)
-  const singleNumberMatch = tail.match(/(\d+)\s*$/);
-  if (singleNumberMatch) {
-    return {
-      tail: tail.slice(0, singleNumberMatch.index).trim(),
-      q1: singleNumberMatch[1],
-      q2: singleNumberMatch[1]
-    };
-  }
+    // Then try to match a single number at the end (applies to both fields)
+    const singleNumberMatch = tail.match(/(\d+)\s*$/);
+    if (singleNumberMatch) {
+      return {
+        tail: tail.slice(0, singleNumberMatch.index).trim(),
+        q1: singleNumberMatch[1],
+        q2: singleNumberMatch[1]
+      };
+    }
 
-  // Changed from "1" to "-" when no quantities found
-  return { tail, q1: "-", q2: "-" };
-};
+    // Changed from "1" to "-" when no quantities found
+    return { tail, q1: "-", q2: "-" };
+  };
 
   const findPartNo = (s) => {
     const hyphen = s.match(/\b[0-9A-Z]{3,}-[0-9A-Z]{2,}-[0-9A-Z]{2,}\b/);
@@ -514,576 +526,940 @@ const PdfUploader = ({
       });
     });
 
-  // Deduplicate within page
-  const seen = new Set();
-  return items.filter((r) => {
-    const key = `${r.referenceNo}::${r.partNo}`;
-    if (seen.has(key)) return false;
-    seen.add(key);
-    return true;
-  });
-};
-
-const extractFromPdf = async (file) => {
-  setIsProcessing((prev) => ({ ...prev, [file.name]: true }));
-  try {
-    const buf = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-    const productImages = {};
-    const allItems = [];
-
-    for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
-      const page = await pdf.getPage(pageNum);
-
-      // Render once per product to get its illustration
-      const textContent = await page.getTextContent();
-      const pageText = extractTextWithLineBreaks(textContent);
-
-      const rawProductName = detectProductNameOnPage(pageText) || "UNSPECIFIED";
-      const productName = cleanAssemblyTitle(rawProductName);
-
-      const items = extractHondaPartsFromPage(pageText, productName);
-
-      if (items.length) {
-        // ensure we capture one image per product/assembly
-        if (!productImages[productName]) {
-          const viewport = page.getViewport({ scale: 1.25 });
-          const canvas = document.createElement("canvas");
-          const ctx = canvas.getContext("2d");
-          canvas.width = viewport.width;
-          canvas.height = viewport.height;
-          await page.render({ canvasContext: ctx, viewport }).promise;
-          productImages[productName] = canvas.toDataURL("image/png");
-        }
-
-        allItems.push(...items);
-      }
-    }
-
-    return { items: allItems, productImages };
-  } finally {
-    setIsProcessing((prev) => ({ ...prev, [file.name]: false }));
-  }
-};
-
-// ---------------------- File Handling ----------------------
-const handleFiles = async (files) => {
-  const list = Array.from(files);
-  const valid = [];
-  const errs = [];
-
-  list.forEach((f) => {
-    const err = validateFile(f);
-    if (err) errs.push({ file: f.name, error: err });
-    else valid.push(f);
-  });
-
-  if (errs.length && onError) onError(errs);
-  if (!valid.length) return;
-
-  onFilesSelected?.(valid);
-  await uploadFiles(valid);
-};
-
-const simulateFileUpload = (file) =>
-  new Promise((resolve) => {
-    let progress = 0;
-    const interval = setInterval(() => {
-      progress += Math.random() * 15;
-      if (progress >= 100) {
-        progress = 100;
-        clearInterval(interval);
-        setUploadProgress((prev) => ({ ...prev, [file.name]: 100 }));
-        resolve();
-      } else {
-        setUploadProgress((prev) => ({
-          ...prev,
-          [file.name]: Math.floor(progress),
-        }));
-      }
-    }, 300);
-  });
-
-const mergeIntoGroups = (prevGroups, items, productImages) => {
-  const map = new Map(prevGroups.map((g) => [g.productName || "UNSPECIFIED", g]));
-
-  for (const row of items) {
-    const key = row.productName || "UNSPECIFIED";
-    if (!map.has(key)) {
-      map.set(key, {
-        id: `group-${key}`.replace(/\s+/g, "_"),
-        productName: key,
-        image: productImages[key] || null,
-        items: [],
-      });
-    }
-    const g = map.get(key);
-    if (!g.image && productImages[key]) g.image = productImages[key];
-
-    const exists = g.items.find(
-      (r) =>
-        r.referenceNo === row.referenceNo &&
-        r.partNo === row.partNo &&
-        r.description === row.description
-    );
-    if (!exists) g.items.push(row);
-  }
-
-  const merged = Array.from(map.values())
-    .filter(g => g.productName !== "UNSPECIFIED") // Add this line
-    .sort((a, b) => (a.productName || "").localeCompare(b.productName || ""));
-
-  merged.forEach((g) => {
-    g.items.sort((a, b) => {
-      const ra = parseInt(a.referenceNo, 10);
-      const rb = parseInt(b.referenceNo, 10);
-      if (!isNaN(ra) && !isNaN(rb) && ra !== rb) return ra - rb;
-      return (a.partNo || "").localeCompare(b.partNo || "");
+    // Deduplicate within page
+    const seen = new Set();
+    return items.filter((r) => {
+      const key = `${r.referenceNo}::${r.partNo}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
     });
-    g.items = g.items.map((r, i) => ({ ...r, referenceNo: String(i + 1) }));
-  });
-
-  return merged;
-};
-
-const uploadFiles = async (files) => {
-  setIsUploading(true);
-  const newProgress = {};
-  for (const f of files) newProgress[f.name] = 0;
-  setUploadProgress(newProgress);
-
-  try {
-    for (const file of files) {
-      await simulateFileUpload(file);
-      try {
-        const { items, productImages } = await extractFromPdf(file);
-        setUploadedFiles((prev) => [...prev, file]);
-        setGroups((prev) => mergeIntoGroups(prev, items, productImages));
-      } catch (e) {
-        console.error("Extraction failed:", e);
-        onError?.([{ file: file.name, error: `PDF processing failed: ${e.message}` }]);
-      }
-    }
-    onUploadComplete?.(files);
-  } catch (e) {
-    onError?.([{ file: "upload", error: e.message }]);
-  } finally {
-    setIsUploading(false);
-  }
-};
-
-// ---------------------- Editing & Helpers ----------------------
-const openFileDialog = () => fileInputRef.current?.click();
-
-const clearAll = () => {
-  setUploadedFiles([]);
-  setUploadProgress({});
-  setIsUploading(false);
-  setIsProcessing({});
-  setGroups([]);
-  setSelectedGroupIndex(0);
-  setSearch("");
-  setPage(1);
-  setSaveStatus({});
-};
-
-const totalParts = useMemo(
-  () => groups.reduce((sum, g) =>
-    g.productName !== "UNSPECIFIED" ? sum + g.items.length : sum,
-    0),
-  [groups]
-);
-
-const currentGroup = groups[selectedGroupIndex] || null;
-
-const filteredItems = useMemo(() => {
-  if (!currentGroup) return [];
-  if (!search.trim()) return currentGroup.items;
-  const s = search.toLowerCase();
-  return currentGroup.items.filter(
-    (it) =>
-      (it.partNo || "").toLowerCase().includes(s) ||
-      (it.description || "").toLowerCase().includes(s) ||
-      (it.referenceNo || "").toLowerCase().includes(s)
-  );
-}, [currentGroup, search]);
-
-const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
-const pagedItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
-
-const changeGroup = (idx) => {
-  setSelectedGroupIndex(idx);
-  setSearch("");
-  setPage(1);
-};
-
-const updateRow = (rowId, field, value) => {
-  setGroups((prev) => {
-    const copy = [...prev];
-    const g = copy[selectedGroupIndex];
-    if (!g) return prev;
-    const items = g.items.map((r) => (r.id === rowId ? { ...r, [field]: value } : r));
-    copy[selectedGroupIndex] = { ...g, items };
-    return copy;
-  });
-};
-
-const indexInGroup = (rowId) => {
-  const g = groups[selectedGroupIndex];
-  if (!g) return -1;
-  return g.items.findIndex((r) => r.id === rowId);
-};
-
-const deleteRow = (rowId) => {
-  setGroups((prev) => {
-    const copy = [...prev];
-    const g = copy[selectedGroupIndex];
-    if (!g) return prev;
-    const items = g.items.filter((r) => r.id !== rowId);
-    copy[selectedGroupIndex] = {
-      ...g,
-      items: items.map((r, i) => ({ ...r, referenceNo: String(i + 1) })),
-    };
-    return copy;
-  });
-};
-
-const moveRowByIndex = (from, to) => {
-  setGroups((prev) => {
-    const copy = [...prev];
-    const g = copy[selectedGroupIndex];
-    if (!g) return prev;
-    if (from < 0 || to < 0 || from >= g.items.length || to >= g.items.length) return prev;
-    const items = [...g.items];
-    const [moved] = items.splice(from, 1);
-    items.splice(to, 0, moved);
-    copy[selectedGroupIndex] = {
-      ...g,
-      items: items.map((r, i) => ({ ...r, referenceNo: String(i + 1) })),
-    };
-    return copy;
-  });
-};
-
-const moveRow = (rowId, dir) => {
-  const g = groups[selectedGroupIndex];
-  if (!g) return;
-  const idx = indexInGroup(rowId);
-  if (idx === -1) return;
-  const newIdx = idx + dir;
-  if (newIdx < 0 || newIdx >= g.items.length) return;
-  moveRowByIndex(idx, newIdx);
-};
-
-const addRow = () => {
-  setGroups((prev) => {
-    const copy = [...prev];
-    const g = copy[selectedGroupIndex];
-    if (!g) return prev;
-    const newRow = {
-      id: `manual-${Date.now()}`,
-      productName: g.productName || "UNSPECIFIED",
-      referenceNo: "",
-      partNo: "",
-      description: "",
-      reqdCB400XAR: "",
-      qtyCB500XAR: "",
-    };
-    const items = [...g.items, newRow].map((r, i) => ({ ...r, referenceNo: String(i + 1) }));
-    copy[selectedGroupIndex] = { ...g, items };
-    const count = items.length;
-    const newTotalPages = Math.max(1, Math.ceil(count / pageSize));
-    if (page !== newTotalPages) setPage(newTotalPages);
-    return copy;
-  });
-};
-
-// ---------------------- Row Drag & Drop (reorder) ----------------------
-const [dragState, setDragState] = useState({ draggingId: null, overId: null });
-
-const onDragStartRow = (e, rowId) => {
-  e.dataTransfer.effectAllowed = "move";
-  setDragState({ draggingId: rowId, overId: null });
-};
-const onDragOverRow = (e, rowId) => {
-  e.preventDefault();
-  if (dragState.overId !== rowId) setDragState((s) => ({ ...s, overId: rowId }));
-};
-const onDragEndRow = () => setDragState({ draggingId: null, overId: null });
-const onDropRow = (e, targetRowId) => {
-  e.preventDefault();
-  const from = indexInGroup(dragState.draggingId);
-  const to = indexInGroup(targetRowId);
-  if (from !== -1 && to !== -1 && from !== to) moveRowByIndex(from, to);
-  setDragState({ draggingId: null, overId: null });
-};
-
-// ---------------------- Image Lightbox ----------------------
-const openImageModal = (src, title = "") => setImageModal({ open: true, src, title });
-const closeImageModal = () => setImageModal({ open: false, src: null, title: "" });
-
-// ---------------------- Full Catalogue Viewer ----------------------
-const openCatalogue = async (file) => {
-  if (catalogueViewer.url) URL.revokeObjectURL(catalogueViewer.url);
-
-  setCatalogueViewer({
-    open: true,
-    file,
-    pdf: null,
-    pageCount: 0,
-    url: URL.createObjectURL(file),
-    zoom: 1,
-    search: "",
-    loading: true,
-    error: null,
-  });
-  setViewerPages([]);
-
-  try {
-    const buf = await file.arrayBuffer();
-    const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
-    const pageCount = pdf.numPages;
-
-    const initPages = Array.from({ length: pageCount }, (_, i) => ({
-      pageNumber: i + 1,
-      rendered: false,
-      width: 0,
-      height: 0,
-      dataUrl: null,
-      items: [],
-      highlights: [],
-    }));
-
-    setViewerPages(initPages);
-    setCatalogueViewer((v) => ({ ...v, pdf, pageCount, loading: false }));
-  } catch (e) {
-    setCatalogueViewer((v) => ({
-      ...v,
-      loading: false,
-      error: e.message || "Failed to open catalogue",
-    }));
-  }
-};
-
-const closeCatalogue = () => {
-  try {
-    if (catalogueViewer.pdf && catalogueViewer.pdf.destroy) catalogueViewer.pdf.destroy();
-  } catch { }
-  if (catalogueViewer.url) URL.revokeObjectURL(catalogueViewer.url);
-  setCatalogueViewer({
-    open: false,
-    file: null,
-    pdf: null,
-    pageCount: 0,
-    url: null,
-    zoom: 1,
-    search: "",
-    loading: false,
-    error: null,
-  });
-  setViewerPages([]);
-  if (observerRef.current) {
-    observerRef.current.disconnect();
-    observerRef.current = null;
-  }
-};
-
-const renderPageToCanvas = async (pageNumber, scale = 1.5) => {
-  if (!catalogueViewer.pdf) return null;
-  const pageObj = await catalogueViewer.pdf.getPage(pageNumber);
-  const viewport = pageObj.getViewport({ scale });
-  const canvas = document.createElement("canvas");
-  const ctx = canvas.getContext("2d");
-  canvas.width = viewport.width;
-  canvas.height = viewport.height;
-  await pageObj.render({ canvasContext: ctx, viewport }).promise;
-
-  const textContent = await pageObj.getTextContent();
-  const items = (textContent.items || []).map((it) => ({
-    text: it.str,
-    x: it.transform[4],
-    y: it.transform[5],
-    w: it.width || 50,
-    h: it.height || 20,
-  }));
-
-  return {
-    dataUrl: canvas.toDataURL("image/png"),
-    width: viewport.width,
-    height: viewport.height,
-    items,
   };
-};
 
-useEffect(() => {
-  if (!catalogueViewer.open || !pagesContainerRef.current || viewerPages.length === 0) return;
+  const extractFromPdf = async (file) => {
+    setIsProcessing((prev) => ({ ...prev, [file.name]: true }));
+    try {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const productImages = {};
+      const allItems = [];
 
-  const container = pagesContainerRef.current;
-  const obs = new IntersectionObserver(
-    (entries) => {
-      entries.forEach(async (entry) => {
-        const idx = Number(entry.target.getAttribute("data-index"));
-        if (entry.isIntersecting && viewerPages[idx] && !viewerPages[idx].rendered) {
-          const pageNumber = idx + 1;
-          const result = await renderPageToCanvas(pageNumber, 1.5);
-          if (!result) return;
-          setViewerPages((prev) => {
-            const copy = [...prev];
-            copy[idx] = {
-              ...copy[idx],
-              rendered: true,
-              dataUrl: result.dataUrl,
-              width: result.width,
-              height: result.height,
-              items: result.items,
-            };
-            return copy;
-          });
+      for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
+        const page = await pdf.getPage(pageNum);
+
+        // Render once per product to get its illustration
+        const textContent = await page.getTextContent();
+        const pageText = extractTextWithLineBreaks(textContent);
+
+        const rawProductName = detectProductNameOnPage(pageText) || "UNSPECIFIED";
+        const productName = cleanAssemblyTitle(rawProductName);
+
+        const items = extractHondaPartsFromPage(pageText, productName);
+
+        if (items.length) {
+          // ensure we capture one image per product/assembly
+          if (!productImages[productName]) {
+            const viewport = page.getViewport({ scale: 1.25 });
+            const canvas = document.createElement("canvas");
+            const ctx = canvas.getContext("2d");
+            canvas.width = viewport.width;
+            canvas.height = viewport.height;
+            await page.render({ canvasContext: ctx, viewport }).promise;
+            productImages[productName] = canvas.toDataURL("image/png");
+          }
+
+          allItems.push(...items);
         }
+      }
+
+      return { items: allItems, productImages };
+    } finally {
+      setIsProcessing((prev) => ({ ...prev, [file.name]: false }));
+    }
+  };
+
+  // ---------------------- File Handling ----------------------
+  const handleFiles = async (files) => {
+    const list = Array.from(files);
+    const valid = [];
+    const errs = [];
+
+    list.forEach((f) => {
+      const err = validateFile(f);
+      if (err) errs.push({ file: f.name, error: err });
+      else valid.push(f);
+    });
+
+    if (errs.length && onError) onError(errs);
+    if (!valid.length) return;
+
+    onFilesSelected?.(valid);
+    await uploadFiles(valid);
+  };
+
+  const simulateFileUpload = (file) =>
+    new Promise((resolve) => {
+      let progress = 0;
+      const interval = setInterval(() => {
+        progress += Math.random() * 15;
+        if (progress >= 100) {
+          progress = 100;
+          clearInterval(interval);
+          setUploadProgress((prev) => ({ ...prev, [file.name]: 100 }));
+          resolve();
+        } else {
+          setUploadProgress((prev) => ({
+            ...prev,
+            [file.name]: Math.floor(progress),
+          }));
+        }
+      }, 300);
+    });
+
+  const mergeIntoGroups = (prevGroups, items, productImages) => {
+    const map = new Map(prevGroups.map((g) => [g.productName || "UNSPECIFIED", g]));
+
+    for (const row of items) {
+      const key = row.productName || "UNSPECIFIED";
+      if (!map.has(key)) {
+        map.set(key, {
+          id: `group-${key}`.replace(/\s+/g, "_"),
+          productName: key,
+          image: productImages[key] || null,
+          items: [],
+        });
+      }
+      const g = map.get(key);
+      if (!g.image && productImages[key]) g.image = productImages[key];
+
+      const exists = g.items.find(
+        (r) =>
+          r.referenceNo === row.referenceNo &&
+          r.partNo === row.partNo &&
+          r.description === row.description
+      );
+      if (!exists) g.items.push(row);
+    }
+
+    const merged = Array.from(map.values())
+      .filter(g => g.productName !== "UNSPECIFIED") // Add this line
+      .sort((a, b) => (a.productName || "").localeCompare(b.productName || ""));
+
+    merged.forEach((g) => {
+      g.items.sort((a, b) => {
+        const ra = parseInt(a.referenceNo, 10);
+        const rb = parseInt(b.referenceNo, 10);
+        if (!isNaN(ra) && !isNaN(rb) && ra !== rb) return ra - rb;
+        return (a.partNo || "").localeCompare(b.partNo || "");
       });
-    },
-    { root: container, rootMargin: "400px 0px", threshold: 0.01 }
+      g.items = g.items.map((r, i) => ({ ...r, referenceNo: String(i + 1) }));
+    });
+
+    return merged;
+  };
+
+  const uploadFiles = async (files) => {
+    setIsUploading(true);
+    const newProgress = {};
+    for (const f of files) newProgress[f.name] = 0;
+    setUploadProgress(newProgress);
+
+    try {
+      for (const file of files) {
+        await simulateFileUpload(file);
+        try {
+          const { items, productImages } = await extractFromPdf(file);
+          setUploadedFiles((prev) => [...prev, file]);
+          setGroups((prev) => mergeIntoGroups(prev, items, productImages));
+        } catch (e) {
+          console.error("Extraction failed:", e);
+          onError?.([{ file: file.name, error: `PDF processing failed: ${e.message}` }]);
+        }
+      }
+      onUploadComplete?.(files);
+    } catch (e) {
+      onError?.([{ file: "upload", error: e.message }]);
+    } finally {
+      setIsUploading(false);
+    }
+  };
+
+  // ---------------------- Editing & Helpers ----------------------
+  const openFileDialog = () => fileInputRef.current?.click();
+
+  const clearAll = () => {
+    setUploadedFiles([]);
+    setUploadProgress({});
+    setIsUploading(false);
+    setIsProcessing({});
+    setGroups([]);
+    setSelectedGroupIndex(0);
+    setSearch("");
+    setPage(1);
+    setSaveStatus({});
+  };
+
+  const totalParts = useMemo(
+    () => groups.reduce((sum, g) =>
+      g.productName !== "UNSPECIFIED" ? sum + g.items.length : sum,
+      0),
+    [groups]
   );
 
-  const children = container.querySelectorAll(".pdfv-page");
-  children.forEach((el) => obs.observe(el));
+  const currentGroup = groups[selectedGroupIndex] || null;
 
-  observerRef.current = obs;
-  return () => obs.disconnect();
-}, [catalogueViewer.open, viewerPages.length]);
+  const filteredItems = useMemo(() => {
+    if (!currentGroup) return [];
+    if (!search.trim()) return currentGroup.items;
+    const s = search.toLowerCase();
+    return currentGroup.items.filter(
+      (it) =>
+        (it.partNo || "").toLowerCase().includes(s) ||
+        (it.description || "").toLowerCase().includes(s) ||
+        (it.referenceNo || "").toLowerCase().includes(s)
+    );
+  }, [currentGroup, search]);
 
-// Search highlights on viewer
-useEffect(() => {
-  if (!catalogueViewer.open) return;
-  const term = catalogueViewer.search.trim().toLowerCase();
-  setViewerPages((prev) =>
-    prev.map((p) => {
-      if (!p.rendered || !term) return { ...p, highlights: [] };
-      const boxes = [];
-      p.items.forEach((it) => {
-        if (!it.text) return;
-        if (it.text.toLowerCase().includes(term)) {
-          boxes.push({ x: it.x, y: it.y, w: it.w || 50, h: it.h || 20 });
-        }
-      });
-      return { ...p, highlights: boxes };
-    })
-  );
-}, [catalogueViewer.search, catalogueViewer.open]);
+  const totalPages = Math.max(1, Math.ceil(filteredItems.length / pageSize));
+  const pagedItems = filteredItems.slice((page - 1) * pageSize, page * pageSize);
 
-const zoomIn = () =>
-  setCatalogueViewer((v) => ({ ...v, zoom: Math.min(2.5, (v.zoom || 1) + 0.25) }));
-const zoomOut = () =>
-  setCatalogueViewer((v) => ({ ...v, zoom: Math.max(0.6, (v.zoom || 1) - 0.25) }));
-const zoomReset = () => setCatalogueViewer((v) => ({ ...v, zoom: 1 }));
+  const changeGroup = (idx) => {
+    setSelectedGroupIndex(idx);
+    setSearch("");
+    setPage(1);
+  };
 
-const printPdf = () => {
-  if (!catalogueViewer.url) return;
-  const w = window.open(catalogueViewer.url, "_blank");
-  if (w) w.focus();
-};
+  const updateRow = (rowId, field, value) => {
+    setGroups((prev) => {
+      const copy = [...prev];
+      const g = copy[selectedGroupIndex];
+      if (!g) return prev;
+      const items = g.items.map((r) => (r.id === rowId ? { ...r, [field]: value } : r));
+      copy[selectedGroupIndex] = { ...g, items };
+      return copy;
+    });
+  };
 
-// Get save status for current group
-const getCurrentSaveStatus = () => {
-  if (!currentGroup) return null;
-  return saveStatus[currentGroup.id] || null;
-};
+  const indexInGroup = (rowId) => {
+    const g = groups[selectedGroupIndex];
+    if (!g) return -1;
+    return g.items.findIndex((r) => r.id === rowId);
+  };
 
-// ---------------------- Render ----------------------
-return (
-  <div className="pdf-uploader">
-    {/* Upload Area */}
-    <div
-      className={`upload-area ${dragActive ? "drag-active" : ""} ${isUploading ? "uploading" : ""
-        }`}
-      onDragEnter={handleDrag}
-      onDragLeave={handleDrag}
-      onDragOver={handleDrag}
-      onDrop={handleDrop}
-      onClick={openFileDialog}
-    >
-      <input
-        ref={fileInputRef}
-        type="file"
-        multiple={multiple}
-        onChange={handleChange}
-        accept=".pdf,application/pdf"
-        style={{ display: "none" }}
-      />
-      <div className="upload-content">
-        <div className="upload-icon">📄</div>
-        <h3>
-          {uploadedFiles.length > 0
-            ? "Upload more catalogues"
-            : "Drop PDF files here or click to browse"}
-        </h3>
-        <p>Supports: PDF only · Max size {(maxFileSize / (1024 * 1024)).toFixed(1)}MB</p>
+  const deleteRow = (rowId) => {
+    setGroups((prev) => {
+      const copy = [...prev];
+      const g = copy[selectedGroupIndex];
+      if (!g) return prev;
+      const items = g.items.filter((r) => r.id !== rowId);
+      copy[selectedGroupIndex] = {
+        ...g,
+        items: items.map((r, i) => ({ ...r, referenceNo: String(i + 1) })),
+      };
+      return copy;
+    });
+  };
+
+  const moveRowByIndex = (from, to) => {
+    setGroups((prev) => {
+      const copy = [...prev];
+      const g = copy[selectedGroupIndex];
+      if (!g) return prev;
+      if (from < 0 || to < 0 || from >= g.items.length || to >= g.items.length) return prev;
+      const items = [...g.items];
+      const [moved] = items.splice(from, 1);
+      items.splice(to, 0, moved);
+      copy[selectedGroupIndex] = {
+        ...g,
+        items: items.map((r, i) => ({ ...r, referenceNo: String(i + 1) })),
+      };
+      return copy;
+    });
+  };
+
+  const moveRow = (rowId, dir) => {
+    const g = groups[selectedGroupIndex];
+    if (!g) return;
+    const idx = indexInGroup(rowId);
+    if (idx === -1) return;
+    const newIdx = idx + dir;
+    if (newIdx < 0 || newIdx >= g.items.length) return;
+    moveRowByIndex(idx, newIdx);
+  };
+
+  const addRow = () => {
+    setGroups((prev) => {
+      const copy = [...prev];
+      const g = copy[selectedGroupIndex];
+      if (!g) return prev;
+      const newRow = {
+        id: `manual-${Date.now()}`,
+        productName: g.productName || "UNSPECIFIED",
+        referenceNo: "",
+        partNo: "",
+        description: "",
+        reqdCB400XAR: "",
+        qtyCB500XAR: "",
+      };
+      const items = [...g.items, newRow].map((r, i) => ({ ...r, referenceNo: String(i + 1) }));
+      copy[selectedGroupIndex] = { ...g, items };
+      const count = items.length;
+      const newTotalPages = Math.max(1, Math.ceil(count / pageSize));
+      if (page !== newTotalPages) setPage(newTotalPages);
+      return copy;
+    });
+  };
+
+  // ---------------------- Row Drag & Drop (reorder) ----------------------
+  const [dragState, setDragState] = useState({ draggingId: null, overId: null });
+
+  const onDragStartRow = (e, rowId) => {
+    e.dataTransfer.effectAllowed = "move";
+    setDragState({ draggingId: rowId, overId: null });
+  };
+  const onDragOverRow = (e, rowId) => {
+    e.preventDefault();
+    if (dragState.overId !== rowId) setDragState((s) => ({ ...s, overId: rowId }));
+  };
+  const onDragEndRow = () => setDragState({ draggingId: null, overId: null });
+  const onDropRow = (e, targetRowId) => {
+    e.preventDefault();
+    const from = indexInGroup(dragState.draggingId);
+    const to = indexInGroup(targetRowId);
+    if (from !== -1 && to !== -1 && from !== to) moveRowByIndex(from, to);
+    setDragState({ draggingId: null, overId: null });
+  };
+
+  // ---------------------- Image Lightbox ----------------------
+  const openImageModal = (src, title = "") => setImageModal({ open: true, src, title });
+  const closeImageModal = () => setImageModal({ open: false, src: null, title: "" });
+
+  // ---------------------- Full Catalogue Viewer ----------------------
+  const openCatalogue = async (file) => {
+    if (catalogueViewer.url) URL.revokeObjectURL(catalogueViewer.url);
+
+    setCatalogueViewer({
+      open: true,
+      file,
+      pdf: null,
+      pageCount: 0,
+      url: URL.createObjectURL(file),
+      zoom: 1,
+      search: "",
+      loading: true,
+      error: null,
+    });
+    setViewerPages([]);
+
+    try {
+      const buf = await file.arrayBuffer();
+      const pdf = await pdfjsLib.getDocument({ data: buf }).promise;
+      const pageCount = pdf.numPages;
+
+      const initPages = Array.from({ length: pageCount }, (_, i) => ({
+        pageNumber: i + 1,
+        rendered: false,
+        width: 0,
+        height: 0,
+        dataUrl: null,
+        items: [],
+        highlights: [],
+      }));
+
+      setViewerPages(initPages);
+      setCatalogueViewer((v) => ({ ...v, pdf, pageCount, loading: false }));
+    } catch (e) {
+      setCatalogueViewer((v) => ({
+        ...v,
+        loading: false,
+        error: e.message || "Failed to open catalogue",
+      }));
+    }
+  };
+
+  const closeCatalogue = () => {
+    try {
+      if (catalogueViewer.pdf && catalogueViewer.pdf.destroy) catalogueViewer.pdf.destroy();
+    } catch { }
+    if (catalogueViewer.url) URL.revokeObjectURL(catalogueViewer.url);
+    setCatalogueViewer({
+      open: false,
+      file: null,
+      pdf: null,
+      pageCount: 0,
+      url: null,
+      zoom: 1,
+      search: "",
+      loading: false,
+      error: null,
+    });
+    setViewerPages([]);
+    if (observerRef.current) {
+      observerRef.current.disconnect();
+      observerRef.current = null;
+    }
+  };
+
+  const renderPageToCanvas = async (pageNumber, scale = 1.5) => {
+    if (!catalogueViewer.pdf) return null;
+    const pageObj = await catalogueViewer.pdf.getPage(pageNumber);
+    const viewport = pageObj.getViewport({ scale });
+    const canvas = document.createElement("canvas");
+    const ctx = canvas.getContext("2d");
+    canvas.width = viewport.width;
+    canvas.height = viewport.height;
+    await pageObj.render({ canvasContext: ctx, viewport }).promise;
+
+    const textContent = await pageObj.getTextContent();
+    const items = (textContent.items || []).map((it) => ({
+      text: it.str,
+      x: it.transform[4],
+      y: it.transform[5],
+      w: it.width || 50,
+      h: it.height || 20,
+    }));
+
+    return {
+      dataUrl: canvas.toDataURL("image/png"),
+      width: viewport.width,
+      height: viewport.height,
+      items,
+    };
+  };
+
+  useEffect(() => {
+    if (!catalogueViewer.open || !pagesContainerRef.current || viewerPages.length === 0) return;
+
+    const container = pagesContainerRef.current;
+    const obs = new IntersectionObserver(
+      (entries) => {
+        entries.forEach(async (entry) => {
+          const idx = Number(entry.target.getAttribute("data-index"));
+          if (entry.isIntersecting && viewerPages[idx] && !viewerPages[idx].rendered) {
+            const pageNumber = idx + 1;
+            const result = await renderPageToCanvas(pageNumber, 1.5);
+            if (!result) return;
+            setViewerPages((prev) => {
+              const copy = [...prev];
+              copy[idx] = {
+                ...copy[idx],
+                rendered: true,
+                dataUrl: result.dataUrl,
+                width: result.width,
+                height: result.height,
+                items: result.items,
+              };
+              return copy;
+            });
+          }
+        });
+      },
+      { root: container, rootMargin: "400px 0px", threshold: 0.01 }
+    );
+
+    const children = container.querySelectorAll(".pdfv-page");
+    children.forEach((el) => obs.observe(el));
+
+    observerRef.current = obs;
+    return () => obs.disconnect();
+  }, [catalogueViewer.open, viewerPages.length]);
+
+  // Search highlights on viewer
+  useEffect(() => {
+    if (!catalogueViewer.open) return;
+    const term = catalogueViewer.search.trim().toLowerCase();
+    setViewerPages((prev) =>
+      prev.map((p) => {
+        if (!p.rendered || !term) return { ...p, highlights: [] };
+        const boxes = [];
+        p.items.forEach((it) => {
+          if (!it.text) return;
+          if (it.text.toLowerCase().includes(term)) {
+            boxes.push({ x: it.x, y: it.y, w: it.w || 50, h: it.h || 20 });
+          }
+        });
+        return { ...p, highlights: boxes };
+      })
+    );
+  }, [catalogueViewer.search, catalogueViewer.open]);
+
+  const zoomIn = () =>
+    setCatalogueViewer((v) => ({ ...v, zoom: Math.min(2.5, (v.zoom || 1) + 0.25) }));
+  const zoomOut = () =>
+    setCatalogueViewer((v) => ({ ...v, zoom: Math.max(0.6, (v.zoom || 1) - 0.25) }));
+  const zoomReset = () => setCatalogueViewer((v) => ({ ...v, zoom: 1 }));
+
+  const printPdf = () => {
+    if (!catalogueViewer.url) return;
+    const w = window.open(catalogueViewer.url, "_blank");
+    if (w) w.focus();
+  };
+
+  // Get save status for current group
+  const getCurrentSaveStatus = () => {
+    if (!currentGroup) return null;
+    return saveStatus[currentGroup.id] || null;
+  };
+
+  // ---------------------- Render ----------------------
+  return (
+    <div className="pdf-uploader">
+      {/* Upload Area */}
+      <div
+        className={`upload-area ${dragActive ? "drag-active" : ""} ${isUploading ? "uploading" : ""
+          }`}
+        onDragEnter={handleDrag}
+        onDragLeave={handleDrag}
+        onDragOver={handleDrag}
+        onDrop={handleDrop}
+        onClick={openFileDialog}
+      >
+        <input
+          ref={fileInputRef}
+          type="file"
+          multiple={multiple}
+          onChange={handleChange}
+          accept=".pdf,application/pdf"
+          style={{ display: "none" }}
+        />
+        <div className="upload-content">
+          <div className="upload-icon">📄</div>
+          <h3>
+            {uploadedFiles.length > 0
+              ? "Upload more catalogues"
+              : "Drop PDF files here or click to browse"}
+          </h3>
+          <p>Supports: PDF only · Max size {(maxFileSize / (1024 * 1024)).toFixed(1)}MB</p>
+        </div>
       </div>
-    </div>
 
-    {/* Upload progress */}
-    {Object.keys(uploadProgress).length > 0 && (
-      <div className="upload-progress-section">
-        {Object.entries(uploadProgress).map(([fileName, progress]) => (
-          <div key={fileName} className="progress-item">
-            <div className="progress-info">
-              <span className="file-name">{fileName}</span>
-              <span className="progress-percent">{progress}%</span>
-            </div>
-            <div className="progress-bar">
-              <div className="progress-fill" style={{ width: `${progress}%` }} />
-            </div>
-            {isProcessing[fileName] && (
-              <div className="processing-indicator">
-                <span>🔄 Extracting parts…</span>
+      {/* Upload progress */}
+      {Object.keys(uploadProgress).length > 0 && (
+        <div className="upload-progress-section">
+          {Object.entries(uploadProgress).map(([fileName, progress]) => (
+            <div key={fileName} className="progress-item">
+              <div className="progress-info">
+                <span className="file-name">{fileName}</span>
+                <span className="progress-percent">{progress}%</span>
               </div>
+              <div className="progress-bar">
+                <div className="progress-fill" style={{ width: `${progress}%` }} />
+              </div>
+              {isProcessing[fileName] && (
+                <div className="processing-indicator">
+                  <span>🔄 Extracting parts…</span>
+                </div>
+              )}
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* File list */}
+      {uploadedFiles.length > 0 && (
+        <div className="file-list-container">
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+            <h4>Uploaded Catalogues</h4>
+            {groups.length > 0 && (
+              <Button
+                variant="contained"
+                color="primary"
+                startIcon={<SaveIcon />}
+                onClick={saveAllToDatabase}
+                disabled={isSaving}
+                style={{ backgroundColor: '#225095' }}
+              >
+                {isSaving ? 'Saving...' : 'Save All to Database'}
+              </Button>
             )}
           </div>
-        ))}
-      </div>
-    )}
-
-    {/* File list */}
-    {uploadedFiles.length > 0 && (
-      <div className="file-list-container">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
-          <h4>Uploaded Catalogues</h4>
-          {groups.length > 0 && (
-            <Button
-              variant="contained"
-              color="primary"
-              startIcon={<SaveIcon />}
-              onClick={saveAllToDatabase}
-              disabled={isSaving}
-              style={{ backgroundColor: '#225095' }}
-            >
-              {isSaving ? 'Saving...' : 'Save All to Database'}
-            </Button>
-          )}
-        </div>
-        <div className="file-list">
-          {uploadedFiles.map((file) => (
-            <div key={file.name} className="file-item">
-              <div className="file-info">
-                <PictureAsPdf className="pdf-icon" />
-                <span className="file-name">{file.name}</span>
-                <span className="file-size">
-                  {(file.size / (1024 * 1024)).toFixed(2)} MB
-                </span>
+          <div className="file-list">
+            {uploadedFiles.map((file) => (
+              <div key={file.name} className="file-item">
+                <div className="file-info">
+                  <PictureAsPdf className="pdf-icon" />
+                  <span className="file-name">{file.name}</span>
+                  <span className="file-size">
+                    {(file.size / (1024 * 1024)).toFixed(2)} MB
+                  </span>
+                </div>
+                <div className="file-actions">
+                  <Button
+                    variant="contained"
+                    size="small"
+                    startIcon={<Visibility />}
+                    onClick={() => openCatalogue(file)}
+                    className="view-catalogue-btn"
+                  >
+                    View Catalogue
+                  </Button>
+                  <a
+                    className="btn-ghost"
+                    href={URL.createObjectURL(file)}
+                    target="_blank"
+                    rel="noreferrer"
+                    title="Open in new tab"
+                    onClick={(e) => e.stopPropagation()}
+                  >
+                    <OpenInNewIcon fontSize="small" />
+                  </a>
+                </div>
               </div>
-              <div className="file-actions">
-                <Button
-                  variant="contained"
-                  size="small"
-                  startIcon={<Visibility />}
-                  onClick={() => openCatalogue(file)}
-                  className="view-catalogue-btn"
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Grouped layout */}
+      {groups.length > 0 && (
+        <div className="content-layout">
+          {/* Left: Product groups */}
+          <aside className="group-panel">
+            <div className="group-panel-header">
+              <div className="title">Assemblies</div>
+              <div className="sub">
+                {groups.length} groups · {totalParts} parts
+              </div>
+            </div>
+            <div className="group-list">
+              {groups.map((g, idx) => (
+                <button
+                  key={g.id}
+                  className={`group-item ${idx === selectedGroupIndex ? "active" : ""}`}
+                  onClick={() => changeGroup(idx)}
+                  title={g.productName}
                 >
-                  View Catalogue
-                </Button>
+                  <div className="group-name">{g.productName}</div>
+                  <div className="group-count">
+                    {g.items.length}
+                    {saveStatus[g.id] && (
+                      <span className={`save-indicator ${saveStatus[g.id]}`}>
+                        {saveStatus[g.id] === 'saving' && '⏳'}
+                        {saveStatus[g.id] === 'success' && '✅'}
+                        {saveStatus[g.id] === 'error' && '❌'}
+                      </span>
+                    )}
+                  </div>
+                </button>
+              ))}
+            </div>
+          </aside>
+
+          {/* Right: Selected group details */}
+          <main className="group-content">
+            {currentGroup && (
+              <>
+                <div className="group-hero">
+                  {/* Image first (smaller column), then text/meta/search (wider column) */}
+                  {currentGroup.image && (
+                    <div className="group-hero-image">
+                      <img
+                        src={currentGroup.image}
+                        alt={currentGroup.productName}
+                        onClick={() => openImageModal(currentGroup.image, currentGroup.productName)}
+                      />
+                      <div className="image-tip">Click to enlarge</div>
+                    </div>
+                  )}
+
+                  <div className="group-hero-text">
+                    <h3 className="group-title">{currentGroup.productName}</h3>
+                    <div className="group-meta">
+                      <span>{currentGroup.items.length} parts</span>
+                      <span className="dot">•</span>
+                      <span>
+                        Showing {(page - 1) * pageSize + 1}–
+                        {Math.min(page * pageSize, filteredItems.length)} of {filteredItems.length}
+                      </span>
+                      {getCurrentSaveStatus() && (
+                        <>
+                          <span className="dot">•</span>
+                          <span className={`save-status ${getCurrentSaveStatus()}`}>
+                            {getCurrentSaveStatus() === 'saving' && '⏳ Saving...'}
+                            {getCurrentSaveStatus() === 'success' && '✅ Saved to database'}
+                            {getCurrentSaveStatus() === 'error' && '❌ Save failed'}
+                          </span>
+                        </>
+                      )}
+                    </div>
+
+                    <div className="group-controls">
+                      <input
+                        className="search-input"
+                        placeholder="Search in this assembly (Ref, Part No, Description)…"
+                        value={search}
+                        onChange={(e) => {
+                          setSearch(e.target.value);
+                          setPage(1);
+                        }}
+                      />
+                      <div className="rows-select">
+                        <label>Rows:</label>
+                        <select
+                          value={pageSize}
+                          onChange={(e) => {
+                            setPageSize(parseInt(e.target.value, 10));
+                            setPage(1);
+                          }}
+                        >
+                          {[25, 50, 100].map((n) => (
+                            <option key={n} value={n}>
+                              {n}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      <div style={{ display: 'flex', gap: '0.5rem' }}>
+                        <button className="btn-gradient" onClick={addRow}>
+                          <AddIcon fontSize="small" />
+                          <span>Add Row</span>
+                        </button>
+                        {currentGroup && (
+                          <Button
+                            variant="outlined"
+                            size="small"
+                            startIcon={<SaveIcon />}
+                            onClick={() => saveProductToDatabase(currentGroup)}
+                            disabled={isSaving || saveStatus[currentGroup.id] === 'saving'}
+                            style={{ borderColor: '#225095', color: '#225095' }}
+                          >
+                            {saveStatus[currentGroup.id] === 'saving' ? 'Saving...' : 'Save This Assembly'}
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Table */}
+                <div className="table-form-section">
+                  <div className="table-form">
+                    <div className="table-header compact-grid">
+                      <div className="col-refcircle">Ref. No.</div>
+                      <div className="col-partno">Part No.</div>
+                      <div className="col-desc">Description</div>
+                      <div className="col-qty">Reqd. CB400XAR</div>
+                      <div className="col-qty">Qty CB500XAR</div>
+                      <div className="col-actions">Actions</div>
+                    </div>
+
+                    <div className="table-rows">
+                      {pagedItems.map((item) => {
+                        const g = groups[selectedGroupIndex];
+                        const idxGlobal = indexInGroup(item.id);
+                        const isFirst = idxGlobal <= 0;
+                        const isLast = g ? idxGlobal >= g.items.length - 1 : false;
+
+                        return (
+                          <div
+                            key={item.id}
+                            className={`table-row compact-grid ${dragState.overId === item.id ? "drop-target" : ""
+                              }`}
+                            onDragOver={(e) => onDragOverRow(e, item.id)}
+                            onDrop={(e) => onDropRow(e, item.id)}
+                          >
+                            <div className="col-refcircle">
+                              <input
+                                type="text"
+                                className="ref-circle-input"
+                                value={item.referenceNo || ""}
+                                onChange={(e) =>
+                                  updateRow(item.id, "referenceNo", e.target.value)
+                                }
+                                placeholder="1"
+                              />
+                            </div>
+
+                            <div className="col-partno">
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={item.partNo || ""}
+                                onChange={(e) => updateRow(item.id, "partNo", e.target.value)}
+                                placeholder="17500-MLR-J80"
+                              />
+                            </div>
+
+                            <div className="col-desc">
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={item.description || ""}
+                                onChange={(e) =>
+                                  updateRow(item.id, "description", e.target.value)
+                                }
+                                placeholder="Description / Notes"
+                              />
+                            </div>
+
+                            <div className="col-qty">
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={item.reqdCB400XAR || ""}
+                                onChange={(e) =>
+                                  updateRow(item.id, "reqdCB400XAR", e.target.value)
+                                }
+                                placeholder="1"
+                              />
+                            </div>
+
+                            <div className="col-qty">
+                              <input
+                                type="text"
+                                className="form-input"
+                                value={item.qtyCB500XAR || ""}
+                                onChange={(e) =>
+                                  updateRow(item.id, "qtyCB500XAR", e.target.value)
+                                }
+                                placeholder="1"
+                              />
+                            </div>
+
+                            <div className="col-actions actions-inline">
+                              {/* First button = drag handle (move row position) */}
+                              <button
+                                className="icon-btn handle"
+                                title="Drag to reorder"
+                                draggable
+                                onDragStart={(e) => onDragStartRow(e, item.id)}
+                                onDragEnd={onDragEndRow}
+                              >
+                                ⋮⋮
+                              </button>
+
+                              <button
+                                className="icon-btn"
+                                title="Move up"
+                                onClick={() => moveRow(item.id, -1)}
+                                disabled={isFirst}
+                              >
+                                <ArrowUpward fontSize="small" />
+                              </button>
+                              <button
+                                className="icon-btn"
+                                title="Move down"
+                                onClick={() => moveRow(item.id, +1)}
+                                disabled={isLast}
+                              >
+                                <ArrowDownward fontSize="small" />
+                              </button>
+                              <button
+                                className="icon-btn danger"
+                                title="Delete row"
+                                onClick={() => deleteRow(item.id)}
+                              >
+                                <DeleteIcon fontSize="small" />
+                              </button>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    <div className="table-footer pager">
+                      <div className="pager-left">
+                        Page {page} / {totalPages}
+                      </div>
+                      <div className="pager-right">
+                        <button
+                          className="btn-ghost"
+                          onClick={() => setPage((p) => Math.max(1, p - 1))}
+                          disabled={page <= 1}
+                        >
+                          ‹ Prev
+                        </button>
+                        <button
+                          className="btn-ghost"
+                          onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                          disabled={page >= totalPages}
+                        >
+                          Next ›
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </>
+            )}
+          </main>
+        </div>
+      )}
+
+      {(uploadedFiles.length > 0 || groups.length > 0) && (
+        <button type="button" className="clear-all-btn" onClick={clearAll}>
+          🗑️ Clear All
+        </button>
+      )}
+
+      {/* Image Lightbox */}
+      {imageModal.open && (
+        <div className="modal-overlay" onClick={closeImageModal}>
+          <div className="modal-content image-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title">{imageModal.title || "Assembly Image"}</div>
+              <button className="modal-close" onClick={closeImageModal}>
+                ✕
+              </button>
+            </div>
+            <div className="image-modal-body">
+              <img src={imageModal.src} alt={imageModal.title || "Assembly"} />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Catalogue Viewer */}
+      {catalogueViewer.open && (
+        <div className="modal-overlay" onClick={closeCatalogue}>
+          <div className="modal-content catalogue-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="modal-header">
+              <div className="modal-title">
+                {catalogueViewer.file ? catalogueViewer.file.name : "Catalogue"}
+              </div>
+              <button className="modal-close" onClick={closeCatalogue}>✕</button>
+            </div>
+
+            <div className="catalogue-toolbar">
+              <div className="toolbar-left">
+                <button className="btn-ghost" onClick={zoomOut} title="Zoom out">
+                  <ZoomOut fontSize="small" />
+                </button>
+                <button className="btn-ghost" onClick={zoomIn} title="Zoom in">
+                  <ZoomIn fontSize="small" />
+                </button>
+                <button className="btn-ghost" onClick={zoomReset} title="Reset zoom">
+                  <RestartAlt fontSize="small" />
+                </button>
+              </div>
+
+              <div className="toolbar-center">
+                <div className="search-wrap">
+                  <SearchIcon fontSize="small" className="search-icon" />
+                  <input
+                    className="search-field"
+                    placeholder="Search in document…"
+                    value={catalogueViewer.search}
+                    onChange={(e) =>
+                      setCatalogueViewer((v) => ({ ...v, search: e.target.value }))
+                    }
+                  />
+                  {catalogueViewer.search && (
+                    <button
+                      className="btn-ghost clear"
+                      onClick={() => setCatalogueViewer((v) => ({ ...v, search: "" }))}
+                      title="Clear"
+                    >
+                      ✕
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              <div className="toolbar-right">
                 <a
                   className="btn-ghost"
-                  href={URL.createObjectURL(file)}
+                  href={catalogueViewer.url || "#"}
                   target="_blank"
                   rel="noreferrer"
                   title="Open in new tab"
@@ -1091,444 +1467,80 @@ return (
                 >
                   <OpenInNewIcon fontSize="small" />
                 </a>
+                <a
+                  className="btn-ghost"
+                  href={catalogueViewer.url || "#"}
+                  download={catalogueViewer.file?.name || "catalogue.pdf"}
+                  title="Download"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <DownloadIcon fontSize="small" />
+                </a>
+                <button className="btn-ghost" onClick={printPdf} title="Print">
+                  <PrintIcon fontSize="small" />
+                </button>
               </div>
             </div>
-          ))}
-        </div>
-      </div>
-    )}
 
-    {/* Grouped layout */}
-    {groups.length > 0 && (
-      <div className="content-layout">
-        {/* Left: Product groups */}
-        <aside className="group-panel">
-          <div className="group-panel-header">
-            <div className="title">Assemblies</div>
-            <div className="sub">
-              {groups.length} groups · {totalParts} parts
-            </div>
-          </div>
-          <div className="group-list">
-            {groups.map((g, idx) => (
-              <button
-                key={g.id}
-                className={`group-item ${idx === selectedGroupIndex ? "active" : ""}`}
-                onClick={() => changeGroup(idx)}
-                title={g.productName}
-              >
-                <div className="group-name">{g.productName}</div>
-                <div className="group-count">
-                  {g.items.length}
-                  {saveStatus[g.id] && (
-                    <span className={`save-indicator ${saveStatus[g.id]}`}>
-                      {saveStatus[g.id] === 'saving' && '⏳'}
-                      {saveStatus[g.id] === 'success' && '✅'}
-                      {saveStatus[g.id] === 'error' && '❌'}
-                    </span>
-                  )}
-                </div>
-              </button>
-            ))}
-          </div>
-        </aside>
+            <div className="catalogue-body">
+              {catalogueViewer.error && (
+                <div className="catalogue-error">⚠️ {catalogueViewer.error}</div>
+              )}
 
-        {/* Right: Selected group details */}
-        <main className="group-content">
-          {currentGroup && (
-            <>
-              <div className="group-hero">
-                {/* Image first (smaller column), then text/meta/search (wider column) */}
-                {currentGroup.image && (
-                  <div className="group-hero-image">
-                    <img
-                      src={currentGroup.image}
-                      alt={currentGroup.productName}
-                      onClick={() => openImageModal(currentGroup.image, currentGroup.productName)}
-                    />
-                    <div className="image-tip">Click to enlarge</div>
-                  </div>
-                )}
-
-                <div className="group-hero-text">
-                  <h3 className="group-title">{currentGroup.productName}</h3>
-                  <div className="group-meta">
-                    <span>{currentGroup.items.length} parts</span>
-                    <span className="dot">•</span>
-                    <span>
-                      Showing {(page - 1) * pageSize + 1}–
-                      {Math.min(page * pageSize, filteredItems.length)} of {filteredItems.length}
-                    </span>
-                    {getCurrentSaveStatus() && (
-                      <>
-                        <span className="dot">•</span>
-                        <span className={`save-status ${getCurrentSaveStatus()}`}>
-                          {getCurrentSaveStatus() === 'saving' && '⏳ Saving...'}
-                          {getCurrentSaveStatus() === 'success' && '✅ Saved to database'}
-                          {getCurrentSaveStatus() === 'error' && '❌ Save failed'}
-                        </span>
-                      </>
-                    )}
-                  </div>
-
-                  <div className="group-controls">
-                    <input
-                      className="search-input"
-                      placeholder="Search in this assembly (Ref, Part No, Description)…"
-                      value={search}
-                      onChange={(e) => {
-                        setSearch(e.target.value);
-                        setPage(1);
-                      }}
-                    />
-                    <div className="rows-select">
-                      <label>Rows:</label>
-                      <select
-                        value={pageSize}
-                        onChange={(e) => {
-                          setPageSize(parseInt(e.target.value, 10));
-                          setPage(1);
+              {!catalogueViewer.error && (
+                <div className="pdfv-pages-outer" ref={pagesContainerRef}>
+                  <div
+                    className="pdfv-pages-inner"
+                    style={{
+                      transform: `scale(${catalogueViewer.zoom})`,
+                      transformOrigin: "top left",
+                    }}
+                  >
+                    {viewerPages.map((pg, idx) => (
+                      <div
+                        key={pg.pageNumber}
+                        className={`pdfv-page ${pg.rendered ? "" : "loading"}`}
+                        data-index={idx}
+                        style={{
+                          width: pg.width ? `${pg.width}px` : "800px",
+                          height: pg.height ? `${pg.height}px` : "1100px",
                         }}
                       >
-                        {[25, 50, 100].map((n) => (
-                          <option key={n} value={n}>
-                            {n}
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div style={{ display: 'flex', gap: '0.5rem' }}>
-                      <button className="btn-gradient" onClick={addRow}>
-                        <AddIcon fontSize="small" />
-                        <span>Add Row</span>
-                      </button>
-                      {currentGroup && (
-                        <Button
-                          variant="outlined"
-                          size="small"
-                          startIcon={<SaveIcon />}
-                          onClick={() => saveProductToDatabase(currentGroup)}
-                          disabled={isSaving || saveStatus[currentGroup.id] === 'saving'}
-                          style={{ borderColor: '#225095', color: '#225095' }}
-                        >
-                          {saveStatus[currentGroup.id] === 'saving' ? 'Saving...' : 'Save This Assembly'}
-                        </Button>
-                      )}
-                    </div>
+                        {pg.dataUrl ? (
+                          <>
+                            <img
+                              src={pg.dataUrl}
+                              alt={`Page ${pg.pageNumber}`}
+                              className="pdfv-canvas"
+                              draggable={false}
+                            />
+                            {pg.highlights?.map((h, i) => (
+                              <div
+                                key={i}
+                                className="pdfv-highlight"
+                                style={{
+                                  left: `${h.x}px`,
+                                  top: `${h.y}px`,
+                                  width: `${h.w}px`,
+                                  height: `${h.h}px`,
+                                }}
+                              />
+                            ))}
+                          </>
+                        ) : (
+                          <div className="pdfv-placeholder">Rendering…</div>
+                        )}
+                      </div>
+                    ))}
                   </div>
                 </div>
-              </div>
-
-              {/* Table */}
-              <div className="table-form-section">
-                <div className="table-form">
-                  <div className="table-header compact-grid">
-                    <div className="col-refcircle">Ref. No.</div>
-                    <div className="col-partno">Part No.</div>
-                    <div className="col-desc">Description</div>
-                    <div className="col-qty">Reqd. CB400XAR</div>
-                    <div className="col-qty">Qty CB500XAR</div>
-                    <div className="col-actions">Actions</div>
-                  </div>
-
-                  <div className="table-rows">
-                    {pagedItems.map((item) => {
-                      const g = groups[selectedGroupIndex];
-                      const idxGlobal = indexInGroup(item.id);
-                      const isFirst = idxGlobal <= 0;
-                      const isLast = g ? idxGlobal >= g.items.length - 1 : false;
-
-                      return (
-                        <div
-                          key={item.id}
-                          className={`table-row compact-grid ${dragState.overId === item.id ? "drop-target" : ""
-                            }`}
-                          onDragOver={(e) => onDragOverRow(e, item.id)}
-                          onDrop={(e) => onDropRow(e, item.id)}
-                        >
-                          <div className="col-refcircle">
-                            <input
-                              type="text"
-                              className="ref-circle-input"
-                              value={item.referenceNo || ""}
-                              onChange={(e) =>
-                                updateRow(item.id, "referenceNo", e.target.value)
-                              }
-                              placeholder="1"
-                            />
-                          </div>
-
-                          <div className="col-partno">
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={item.partNo || ""}
-                              onChange={(e) => updateRow(item.id, "partNo", e.target.value)}
-                              placeholder="17500-MLR-J80"
-                            />
-                          </div>
-
-                          <div className="col-desc">
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={item.description || ""}
-                              onChange={(e) =>
-                                updateRow(item.id, "description", e.target.value)
-                              }
-                              placeholder="Description / Notes"
-                            />
-                          </div>
-
-                          <div className="col-qty">
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={item.reqdCB400XAR || ""}
-                              onChange={(e) =>
-                                updateRow(item.id, "reqdCB400XAR", e.target.value)
-                              }
-                              placeholder="1"
-                            />
-                          </div>
-
-                          <div className="col-qty">
-                            <input
-                              type="text"
-                              className="form-input"
-                              value={item.qtyCB500XAR || ""}
-                              onChange={(e) =>
-                                updateRow(item.id, "qtyCB500XAR", e.target.value)
-                              }
-                              placeholder="1"
-                            />
-                          </div>
-
-                          <div className="col-actions actions-inline">
-                            {/* First button = drag handle (move row position) */}
-                            <button
-                              className="icon-btn handle"
-                              title="Drag to reorder"
-                              draggable
-                              onDragStart={(e) => onDragStartRow(e, item.id)}
-                              onDragEnd={onDragEndRow}
-                            >
-                              ⋮⋮
-                            </button>
-
-                            <button
-                              className="icon-btn"
-                              title="Move up"
-                              onClick={() => moveRow(item.id, -1)}
-                              disabled={isFirst}
-                            >
-                              <ArrowUpward fontSize="small" />
-                            </button>
-                            <button
-                              className="icon-btn"
-                              title="Move down"
-                              onClick={() => moveRow(item.id, +1)}
-                              disabled={isLast}
-                            >
-                              <ArrowDownward fontSize="small" />
-                            </button>
-                            <button
-                              className="icon-btn danger"
-                              title="Delete row"
-                              onClick={() => deleteRow(item.id)}
-                            >
-                              <DeleteIcon fontSize="small" />
-                            </button>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-
-                  <div className="table-footer pager">
-                    <div className="pager-left">
-                      Page {page} / {totalPages}
-                    </div>
-                    <div className="pager-right">
-                      <button
-                        className="btn-ghost"
-                        onClick={() => setPage((p) => Math.max(1, p - 1))}
-                        disabled={page <= 1}
-                      >
-                        ‹ Prev
-                      </button>
-                      <button
-                        className="btn-ghost"
-                        onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                        disabled={page >= totalPages}
-                      >
-                        Next ›
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </>
-          )}
-        </main>
-      </div>
-    )}
-
-    {(uploadedFiles.length > 0 || groups.length > 0) && (
-      <button type="button" className="clear-all-btn" onClick={clearAll}>
-        🗑️ Clear All
-      </button>
-    )}
-
-    {/* Image Lightbox */}
-    {imageModal.open && (
-      <div className="modal-overlay" onClick={closeImageModal}>
-        <div className="modal-content image-modal" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-header">
-            <div className="modal-title">{imageModal.title || "Assembly Image"}</div>
-            <button className="modal-close" onClick={closeImageModal}>
-              ✕
-            </button>
-          </div>
-          <div className="image-modal-body">
-            <img src={imageModal.src} alt={imageModal.title || "Assembly"} />
+              )}
+            </div>
           </div>
         </div>
-      </div>
-    )}
-
-    {/* Catalogue Viewer */}
-    {catalogueViewer.open && (
-      <div className="modal-overlay" onClick={closeCatalogue}>
-        <div className="modal-content catalogue-modal" onClick={(e) => e.stopPropagation()}>
-          <div className="modal-header">
-            <div className="modal-title">
-              {catalogueViewer.file ? catalogueViewer.file.name : "Catalogue"}
-            </div>
-            <button className="modal-close" onClick={closeCatalogue}>✕</button>
-          </div>
-
-          <div className="catalogue-toolbar">
-            <div className="toolbar-left">
-              <button className="btn-ghost" onClick={zoomOut} title="Zoom out">
-                <ZoomOut fontSize="small" />
-              </button>
-              <button className="btn-ghost" onClick={zoomIn} title="Zoom in">
-                <ZoomIn fontSize="small" />
-              </button>
-              <button className="btn-ghost" onClick={zoomReset} title="Reset zoom">
-                <RestartAlt fontSize="small" />
-              </button>
-            </div>
-
-            <div className="toolbar-center">
-              <div className="search-wrap">
-                <SearchIcon fontSize="small" className="search-icon" />
-                <input
-                  className="search-field"
-                  placeholder="Search in document…"
-                  value={catalogueViewer.search}
-                  onChange={(e) =>
-                    setCatalogueViewer((v) => ({ ...v, search: e.target.value }))
-                  }
-                />
-                {catalogueViewer.search && (
-                  <button
-                    className="btn-ghost clear"
-                    onClick={() => setCatalogueViewer((v) => ({ ...v, search: "" }))}
-                    title="Clear"
-                  >
-                    ✕
-                  </button>
-                )}
-              </div>
-            </div>
-
-            <div className="toolbar-right">
-              <a
-                className="btn-ghost"
-                href={catalogueViewer.url || "#"}
-                target="_blank"
-                rel="noreferrer"
-                title="Open in new tab"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <OpenInNewIcon fontSize="small" />
-              </a>
-              <a
-                className="btn-ghost"
-                href={catalogueViewer.url || "#"}
-                download={catalogueViewer.file?.name || "catalogue.pdf"}
-                title="Download"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <DownloadIcon fontSize="small" />
-              </a>
-              <button className="btn-ghost" onClick={printPdf} title="Print">
-                <PrintIcon fontSize="small" />
-              </button>
-            </div>
-          </div>
-
-          <div className="catalogue-body">
-            {catalogueViewer.error && (
-              <div className="catalogue-error">⚠️ {catalogueViewer.error}</div>
-            )}
-
-            {!catalogueViewer.error && (
-              <div className="pdfv-pages-outer" ref={pagesContainerRef}>
-                <div
-                  className="pdfv-pages-inner"
-                  style={{
-                    transform: `scale(${catalogueViewer.zoom})`,
-                    transformOrigin: "top left",
-                  }}
-                >
-                  {viewerPages.map((pg, idx) => (
-                    <div
-                      key={pg.pageNumber}
-                      className={`pdfv-page ${pg.rendered ? "" : "loading"}`}
-                      data-index={idx}
-                      style={{
-                        width: pg.width ? `${pg.width}px` : "800px",
-                        height: pg.height ? `${pg.height}px` : "1100px",
-                      }}
-                    >
-                      {pg.dataUrl ? (
-                        <>
-                          <img
-                            src={pg.dataUrl}
-                            alt={`Page ${pg.pageNumber}`}
-                            className="pdfv-canvas"
-                            draggable={false}
-                          />
-                          {pg.highlights?.map((h, i) => (
-                            <div
-                              key={i}
-                              className="pdfv-highlight"
-                              style={{
-                                left: `${h.x}px`,
-                                top: `${h.y}px`,
-                                width: `${h.w}px`,
-                                height: `${h.h}px`,
-                              }}
-                            />
-                          ))}
-                        </>
-                      ) : (
-                        <div className="pdfv-placeholder">Rendering…</div>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
-      </div>
-    )}
-  </div>
-);
+      )}
+    </div>
+  );
 };
 
 export default PdfUploader;
