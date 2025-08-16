@@ -1,6 +1,9 @@
-import { Box, Typography, Paper, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Snackbar, Alert, Fab, CircularProgress } from '@mui/material';
+import { Box, Typography, Paper, Button, Dialog, DialogTitle, DialogContent, DialogActions, TextField, Snackbar, Alert, Fab, CircularProgress, Switch, FormControlLabel, Chip } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import VisibilityIcon from '@mui/icons-material/Visibility';
+import VisibilityOffIcon from '@mui/icons-material/VisibilityOff';
 import { useState, useEffect } from 'react';
+import apiService from '../../services/api';
 import '../../styles/PageLayout.css';
 import Breadcrumb from '../../components/Breadcrumb';
 import ReviewActions from '../../components/ReviewActions';
@@ -17,6 +20,7 @@ const Reviews = () => {
   // State for dialogs and forms
   const [open, setOpen] = useState(false);
   const [snackbar, setSnackbar] = useState(false);
+  const [snackbarMsg, setSnackbarMsg] = useState('');
   const [errorSnackbar, setErrorSnackbar] = useState(false);
   const [form, setForm] = useState({ name: '', rating: '', text: '' });
   const [posting, setPosting] = useState(false);
@@ -28,15 +32,26 @@ const Reviews = () => {
   const [deleteSuccess, setDeleteSuccess] = useState(false);
   const [summary, setSummary] = useState(null);
   const [loadingSummary, setLoadingSummary] = useState(false);
+  const [showAIInsights, setShowAIInsights] = useState(false);
 
+  // Check if we're in admin mode based on current path
+  const isAdminView = window.location.pathname.startsWith('/admin');
+  
   // Fetch reviews and summary from backend
   const fetchReviews = async () => {
     try {
-      const res = await fetch('/api/reviews');
-      if (!res.ok) throw new Error('Failed to fetch reviews');
+      // Always use the public reviews endpoint
+      let endpoint = '/api/reviews';
+      // Add role/email as query params for admin
+      if (isAdminView && isAdmin) {
+        endpoint += `?role=admin&email=${encodeURIComponent(userEmail || '')}`;
+      }
+      
+      const res = await apiService.get(endpoint);
       const data = await res.json();
       setReviews(data);
     } catch (err) {
+      console.error('❌ Error fetching reviews:', err);
       setReviews([]);
     }
   };
@@ -45,8 +60,7 @@ const Reviews = () => {
     if (reviews.length === 0) return;
     setLoadingSummary(true);
     try {
-      const res = await fetch('/api/reviews/summary');
-      if (!res.ok) throw new Error('Failed to fetch summary');
+      const res = await apiService.get('/api/reviews/summary');
       const data = await res.json();
       setSummary(data);
     } catch (err) {
@@ -62,9 +76,18 @@ const Reviews = () => {
     return () => clearInterval(interval);
   }, []);
 
-  useEffect(() => {
-    fetchSummary();
-  }, [reviews]);
+  // Remove automatic fetching - only fetch when user clicks button
+  // useEffect(() => {
+  //   fetchSummary();
+  // }, [reviews]);
+
+  // Handler for AI insights button
+  const handleGetAIInsights = async () => {
+    setShowAIInsights(true);
+    if (!summary) {
+      await fetchSummary();
+    }
+  };
 
   // Dialog handlers
   const handleOpen = () => {
@@ -94,21 +117,20 @@ const Reviews = () => {
       return;
     }
     try {
-      const response = await fetch('/api/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          rating: Number(form.rating),
-          content: form.text,
-          email: userEmail,
-        }),
-      });
-      if (!response.ok) {
-        const data = await response.json();
-        throw new Error(data.error || 'Failed to add review');
+      // Split name into firstName and lastName (if possible)
+      let firstName = '';
+      if (form.name) {
+        firstName = form.name.trim();
       }
+      const response = await apiService.post('/api/reviews', {
+        rating: Number(form.rating),
+        content: form.text,
+        email: userEmail,
+        firstName
+      });
       setPosting(false);
       setOpen(false);
+      setSnackbarMsg('Review added successfully!');
       setSnackbar(true);
       setForm({ name: '', rating: '', text: '' });
       fetchReviews();
@@ -119,10 +141,21 @@ const Reviews = () => {
     }
   };
 
+  // Login state
+  const isLoggedIn = !!localStorage.getItem('userEmail');
+  
   // Edit review handlers
   const userEmail = localStorage.getItem('userEmail');
   const userRole = localStorage.getItem('userRole');
   const isAdmin = userRole === 'admin';
+  
+  // Debug logs
+  console.log('🔍 Debug Info:');
+  console.log('- isAdminView:', isAdminView);
+  console.log('- userEmail:', userEmail);
+  console.log('- userRole:', userRole);
+  console.log('- isAdmin:', isAdmin);
+  console.log('- isLoggedIn:', isLoggedIn);
 
   const handleEditOpen = (review) => {
     setEditForm({ id: review.id, rating: review.rating, text: review.content });
@@ -137,17 +170,12 @@ const Reviews = () => {
   const handleEditSubmit = async (e) => {
     e.preventDefault();
     try {
-      const response = await fetch(`/api/reviews/${editForm.id}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          rating: Number(editForm.rating),
-          content: editForm.text,
-          email: userEmail,
-          role: userRole,
-        }),
+      const response = await apiService.put(`/api/reviews/${editForm.id}`, {
+        rating: Number(editForm.rating),
+        content: editForm.text,
+        email: userEmail,
+        role: userRole,
       });
-      if (!response.ok) throw new Error('Failed to update review');
       setEditDialog(false);
       fetchReviews();
     } catch (err) {
@@ -167,12 +195,11 @@ const Reviews = () => {
     const id = deleteDialog.id;
     setDeleteDialog({ open: false, id: null });
     try {
-      const response = await fetch(`/api/reviews/${id}`, {
+      const response = await apiService.request(`/api/reviews/${id}`, {
         method: 'DELETE',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ email: userEmail, role: userRole }),
       });
-      if (!response.ok) throw new Error('Failed to delete review');
       setDeleteSuccess(true);
       fetchReviews();
     } catch (err) {
@@ -181,8 +208,23 @@ const Reviews = () => {
     }
   };
 
-  // Login state
-  const isLoggedIn = !!localStorage.getItem('userEmail');
+  // Admin visibility toggle handler
+  const handleVisibilityToggle = async (reviewId, currentVisibility) => {
+    if (!isAdmin) return;
+    try {
+      const response = await apiService.put(`/api/reviews/${reviewId}`, {
+        isVisible: !currentVisibility,
+        role: userRole,
+        email: userEmail
+      });
+  setSnackbarMsg(response.message || (currentVisibility ? 'Review hidden successfully!' : 'Review is now visible!'));
+  setSnackbar(true);
+  fetchReviews();
+    } catch (err) {
+      setErrorMsg(err.message);
+      setErrorSnackbar(true);
+    }
+  };
 
   // Close dialog if user logs out while open
   useEffect(() => {
@@ -239,38 +281,71 @@ const Reviews = () => {
             </Typography>
           </Box>
 
-          {/* GenAI Analysis Section */}
-          <Box sx={{ 
-            mt: 3, 
-            p: 2, 
-            backgroundColor: '#f0f4ff', 
-            borderRadius: 2,
-            borderLeft: '4px solid #3f51b5'
-          }}>
-            {loadingSummary ? (
-              <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
-                <CircularProgress size={24} />
-              </Box>
-            ) : summary?.aiAnalysis ? (
-              <>
-                <Typography variant="subtitle2" sx={{ mb: 1, color: '#3f51b5' }}>
-                  AI-Powered Insights
-                </Typography>
-                <Typography variant="body2">
-                  {summary.aiAnalysis}
-                </Typography>
-              </>
+          {/* AI Insights Button and Section */}
+          <Box sx={{ mt: 3, textAlign: 'center' }}>
+            {!showAIInsights ? (
+              <Button
+                variant="contained"
+                onClick={handleGetAIInsights}
+                sx={{
+                  backgroundColor: '#3f51b5',
+                  '&:hover': {
+                    backgroundColor: '#303f9f'
+                  },
+                  borderRadius: 2,
+                  px: 3,
+                  py: 1
+                }}
+              >
+                🤖 Get AI-Powered Insights
+              </Button>
             ) : (
-              <Typography variant="body2" sx={{ color: '#666' }}>
-                {(() => {
-                  if (reviews.length === 0) return '';
-                  const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
-                  if (avg >= 4.5) return 'Customers overwhelmingly love our products and service.';
-                  if (avg >= 3.5) return 'Most customers are happy with their experience.';
-                  if (avg >= 2.5) return 'Reviews are mixed, with both positive and negative feedback.';
-                  return 'Customers have expressed concerns. We are working to improve.';
-                })()}
-              </Typography>
+              <Box sx={{ 
+                p: 2, 
+                backgroundColor: '#f0f4ff', 
+                borderRadius: 2,
+                borderLeft: '4px solid #3f51b5',
+                textAlign: 'left'
+              }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 1 }}>
+                  <Typography variant="subtitle2" sx={{ color: '#3f51b5' }}>
+                    🤖 AI-Powered Insights
+                  </Typography>
+                  <Button
+                    size="small"
+                    onClick={() => {
+                      setShowAIInsights(false);
+                      setSummary(null); // Clear to refresh next time
+                    }}
+                    sx={{ minWidth: 'auto', p: 0.5 }}
+                  >
+                    ✕
+                  </Button>
+                </Box>
+                {loadingSummary ? (
+                  <Box sx={{ display: 'flex', justifyContent: 'center', py: 2 }}>
+                    <CircularProgress size={24} />
+                    <Typography variant="body2" sx={{ ml: 2, color: '#666' }}>
+                      Analyzing reviews...
+                    </Typography>
+                  </Box>
+                ) : summary?.aiAnalysis ? (
+                  <Typography variant="body2">
+                    {summary.aiAnalysis}
+                  </Typography>
+                ) : (
+                  <Typography variant="body2" sx={{ color: '#666' }}>
+                    {(() => {
+                      if (reviews.length === 0) return 'No reviews to analyze yet.';
+                      const avg = reviews.reduce((sum, r) => sum + r.rating, 0) / reviews.length;
+                      if (avg >= 4.5) return 'Initial analysis: Customers overwhelmingly love our products and service.';
+                      if (avg >= 3.5) return 'Initial analysis: Most customers are happy with their experience.';
+                      if (avg >= 2.5) return 'Initial analysis: Reviews are mixed, with both positive and negative feedback.';
+                      return 'Initial analysis: Customers have expressed concerns. We are working to improve.';
+                    })()}
+                  </Typography>
+                )}
+              </Box>
             )}
           </Box>
 
@@ -330,30 +405,87 @@ const Reviews = () => {
                 }
               }}
             >
-              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <Box>
-                  {getStars(review.rating)}
-                  <Typography variant="caption" sx={{ ml: 1, color: '#666' }}>
-                    {new Date(review.createdAt).toLocaleDateString()}
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start' }}>
+                <Box sx={{ flex: 1 }}>
+                  {/* Customer Name */}
+                  <Typography variant="h6" sx={{ fontWeight: 'bold', mb: 1 }}>
+                    {review.account ? 
+                      `${review.account.firstName || ''}`.trim() || 'Anonymous Customer'
+                      : 'Anonymous Customer'
+                    }
                   </Typography>
+                  
+                  {/* Rating and Date */}
+                  <Box sx={{ display: 'flex', alignItems: 'center', mb: 2 }}>
+                    {getStars(review.rating)}
+                    <Typography variant="body2" sx={{ ml: 2, color: '#666' }}>
+                      {review.rating}/5 stars
+                    </Typography>
+                    <Typography variant="caption" sx={{ ml: 2, color: '#999' }}>
+                      • {new Date(review.createdAt).toLocaleDateString()}
+                    </Typography>
+                  </Box>
                 </Box>
-                {(isLoggedIn && (isAdmin || review.email === userEmail)) && (
-                  <div>
+                
+                {/* Action Buttons - Show for all reviews when admin is in admin view, or for user's own reviews in customer view */}
+                {(isAdminView && isAdmin) || (!isAdminView && isLoggedIn && review.email === userEmail) ? (
+                  <Box>
                     <ReviewActions
                       onEdit={() => handleEditOpen(review)}
                       onDelete={() => handleDeleteRequest(review.id)}
                     />
-                  </div>
-                )}
+                  </Box>
+                ) : null}
               </Box>
-              <Typography variant="body1" sx={{ mt: 2 }}>
+              
+              {/* Review Content */}
+              <Typography variant="body1" sx={{ mt: 1, lineHeight: 1.6 }}>
                 {review.content}
               </Typography>
-              {review.email === userEmail && (
-                <Typography variant="caption" sx={{ display: 'block', mt: 1, color: '#666' }}>
-                  (Your review)
-                </Typography>
-              )}
+              
+              {/* Admin Controls and Status */}
+              <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mt: 2 }}>
+                <Box sx={{ display: 'flex', gap: 1 }}>
+                  {/* Your Review Indicator */}
+                  {review.email === userEmail && (
+                    <Chip 
+                      label="Your review" 
+                      size="small" 
+                      color="primary" 
+                      variant="outlined"
+                    />
+                  )}
+                  
+                  {/* Admin Visibility Status */}
+                  {isAdminView && isAdmin && (
+                    <Chip 
+                      icon={review.isVisible ? <VisibilityIcon /> : <VisibilityOffIcon />}
+                      label={review.isVisible ? 'Visible to Public' : 'Hidden from Public'}
+                      size="small"
+                      color={review.isVisible ? 'success' : 'warning'}
+                      variant="filled"
+                    />
+                  )}
+                </Box>
+                
+                {/* Admin Visibility Toggle */}
+                {isAdminView && isAdmin && (
+                  <Button
+                    size="small"
+                    variant="outlined"
+                    color={review.isVisible ? 'warning' : 'success'}
+                    startIcon={review.isVisible ? <VisibilityOffIcon /> : <VisibilityIcon />}
+                    onClick={() => handleVisibilityToggle(review.id, review.isVisible)}
+                    sx={{ 
+                      minWidth: 'auto',
+                      fontSize: '0.75rem',
+                      textTransform: 'none'
+                    }}
+                  >
+                    {review.isVisible ? 'Hide' : 'Show'}
+                  </Button>
+                )}
+              </Box>
             </Paper>
           ))
         )}
@@ -383,10 +515,10 @@ const Reviews = () => {
       )}
 
       {/* Add Review Dialog */}
-      <Dialog open={open} onClose={handleClose}>
+  <Dialog open={open} onClose={handleClose} fullWidth maxWidth="sm">
         <DialogTitle>Add a Review</DialogTitle>
         <form onSubmit={handleSubmit}>
-          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 350 }}>
+          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%' }}>
             <TextField
               label="Name"
               name="name"
@@ -422,7 +554,7 @@ const Reviews = () => {
               minRows={4}
               required
               fullWidth
-              sx={{ mb: 2 }}
+              sx={{ mb: 2, width: '100%' }}
             />
           </DialogContent>
           <DialogActions>
@@ -440,10 +572,10 @@ const Reviews = () => {
       </Dialog>
 
       {/* Edit Review Dialog */}
-      <Dialog open={editDialog} onClose={handleEditClose}>
+  <Dialog open={editDialog} onClose={handleEditClose} fullWidth maxWidth="sm">
         <DialogTitle>Edit Review</DialogTitle>
         <form onSubmit={handleEditSubmit}>
-          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, minWidth: 350 }}>
+          <DialogContent sx={{ display: 'flex', flexDirection: 'column', gap: 2, width: '100%' }}>
             <Box sx={{ display: 'flex', alignItems: 'center', gap: 1, mb: 2 }}>
               <Typography>Rating:</Typography>
               {[1,2,3,4,5].map(star => (
@@ -470,6 +602,7 @@ const Reviews = () => {
               minRows={4}
               required
               fullWidth
+              sx={{ width: '100%' }}
             />
           </DialogContent>
           <DialogActions>
@@ -497,7 +630,7 @@ const Reviews = () => {
       {/* Snackbars */}
       <Snackbar open={snackbar} autoHideDuration={3000} onClose={() => setSnackbar(false)}>
         <Alert severity="success" sx={{ width: '100%' }}>
-          Review added successfully!
+          {snackbarMsg}
         </Alert>
       </Snackbar>
       <Snackbar open={errorSnackbar} autoHideDuration={4000} onClose={() => setErrorSnackbar(false)}>

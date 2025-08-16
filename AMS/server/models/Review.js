@@ -23,6 +23,11 @@ module.exports = (sequelize, DataTypes) => {
         rating: {
             type: DataTypes.INTEGER,
             allowNull: false
+        },
+        isVisible: {
+            type: DataTypes.BOOLEAN,
+            defaultValue: true,
+            allowNull: false
         }
     }, {
         tableName: 'reviews'
@@ -30,6 +35,7 @@ module.exports = (sequelize, DataTypes) => {
 
     Review.associate = (models) => {
         Review.belongsTo(models.Account, {
+            as: 'account',
             foreignKey: 'email',
             targetKey: 'email',
             onDelete: 'CASCADE',

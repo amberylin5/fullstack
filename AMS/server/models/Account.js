@@ -15,6 +15,11 @@ module.exports = (sequelize, DataTypes) => {
             type: DataTypes.STRING,
             allowNull: false
         },
+        firstName: {
+            type: DataTypes.STRING(50),
+            allowNull: true
+        },
+    // lastName removed
         role: {
             type: DataTypes.ENUM('admin', 'customer'),
             allowNull: false,
