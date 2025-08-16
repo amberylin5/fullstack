@@ -7,6 +7,7 @@ import { Button } from "@mui/material";
 import {
   PictureAsPdf,
   Visibility,
+  VisibilityOff,
   Delete as DeleteIcon,
   ArrowUpward,
   ArrowDownward,
@@ -45,6 +46,7 @@ const PdfUploader = ({
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isProcessing, setIsProcessing] = useState({});
+  const [showDetails, setShowDetails] = useState({});
 
   // Extracted + grouped data
   const [groups, setGroups] = useState([]);
@@ -616,17 +618,18 @@ const PdfUploader = ({
       }, 300);
     });
 
-  const mergeIntoGroups = (prevGroups, items, productImages) => {
+  const mergeIntoGroups = (prevGroups, items, productImages, file) => {
     const map = new Map(prevGroups.map((g) => [g.productName || "UNSPECIFIED", g]));
 
     for (const row of items) {
       const key = row.productName || "UNSPECIFIED";
       if (!map.has(key)) {
         map.set(key, {
-          id: `group-${key}`.replace(/\s+/g, "_"),
+          id: `group-${key}-${file.name}`.replace(/\s+/g, "_"), // Include filename in ID
           productName: key,
           image: productImages[key] || null,
           items: [],
+          sourceFile: file.name // Track which file this group came from
         });
       }
       const g = map.get(key);
@@ -670,7 +673,7 @@ const PdfUploader = ({
         try {
           const { items, productImages } = await extractFromPdf(file);
           setUploadedFiles((prev) => [...prev, file]);
-          setGroups((prev) => mergeIntoGroups(prev, items, productImages));
+          setGroups((prev) => mergeIntoGroups(prev, items, productImages, file)); // Pass file reference
         } catch (e) {
           console.error("Extraction failed:", e);
           onError?.([{ file: file.name, error: `PDF processing failed: ${e.message}` }]);
@@ -706,7 +709,10 @@ const PdfUploader = ({
     [groups]
   );
 
-  const currentGroup = groups[selectedGroupIndex] || null;
+  const currentGroup = useMemo(() => {
+    const visibleGroups = groups.filter(g => showDetails[g.sourceFile]);
+    return visibleGroups[selectedGroupIndex] || null;
+  }, [groups, selectedGroupIndex, showDetails]);
 
   const filteredItems = useMemo(() => {
     if (!currentGroup) return [];
@@ -1001,6 +1007,52 @@ const PdfUploader = ({
     return saveStatus[currentGroup.id] || null;
   };
 
+  const [selectedFiles, setSelectedFiles] = useState([]);
+
+  // Add this function to handle file selection
+  const toggleFileSelection = (fileName) => {
+    setSelectedFiles(prev =>
+      prev.includes(fileName)
+        ? prev.filter(f => f !== fileName)
+        : [...prev, fileName]
+    );
+  };
+
+  // Add this function to clear selected files
+  const clearSelectedFiles = () => {
+    setUploadedFiles(prev => prev.filter(f => !selectedFiles.includes(f.name)));
+    setGroups(prev => prev.filter(g => !selectedFiles.includes(g.sourceFile)));
+    setSelectedFiles([]);
+
+    // Also clear any related state
+    setUploadProgress(prev => {
+      const newProgress = { ...prev };
+      selectedFiles.forEach(f => delete newProgress[f]);
+      return newProgress;
+    });
+
+    setIsProcessing(prev => {
+      const newProcessing = { ...prev };
+      selectedFiles.forEach(f => delete newProcessing[f]);
+      return newProcessing;
+    });
+
+    setShowDetails(prev => {
+      const newDetails = { ...prev };
+      selectedFiles.forEach(f => delete newDetails[f]);
+      return newDetails;
+    });
+  };
+
+  // Add this function to select/deselect all files
+  const toggleSelectAllFiles = () => {
+    if (selectedFiles.length === uploadedFiles.length) {
+      setSelectedFiles([]);
+    } else {
+      setSelectedFiles(uploadedFiles.map(f => f.name));
+    }
+  };
+
   // ---------------------- Render ----------------------
   return (
     <div className="pdf-uploader">
@@ -1058,7 +1110,32 @@ const PdfUploader = ({
       {/* File list */}
       {uploadedFiles.length > 0 && (
         <div className="file-list-container">
-          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '1rem' }}>
+          <div className="file-list-header">
+            <div className="file-selection-controls">
+              <div className="select-all-container">
+                <input
+                  type="checkbox"
+                  id="select-all-files"
+                  checked={selectedFiles.length === uploadedFiles.length && uploadedFiles.length > 0}
+                  onChange={toggleSelectAllFiles}
+                  disabled={uploadedFiles.length === 0}
+                />
+                <label htmlFor="select-all-files">
+                  {selectedFiles.length === uploadedFiles.length && uploadedFiles.length > 0
+                    ? 'Deselect All'
+                    : 'Select All'}
+                </label>
+              </div>
+
+              <button
+                type="button"
+                className="clear-selected-btn"
+                onClick={clearSelectedFiles}
+                disabled={selectedFiles.length === 0}
+              >
+                🗑️ Clear Selected ({selectedFiles.length})
+              </button>
+            </div>
             <h4>Uploaded Catalogues</h4>
             {groups.length > 0 && (
               <Button
@@ -1075,8 +1152,14 @@ const PdfUploader = ({
           </div>
           <div className="file-list">
             {uploadedFiles.map((file) => (
-              <div key={file.name} className="file-item">
+              <div key={file.name} className={`file-item ${selectedFiles.includes(file.name) ? 'selected' : ''}`}>
                 <div className="file-info">
+                  <input
+                    type="checkbox"
+                    checked={selectedFiles.includes(file.name)}
+                    onChange={() => toggleFileSelection(file.name)}
+                    onClick={(e) => e.stopPropagation()}
+                  />
                   <PictureAsPdf className="pdf-icon" />
                   <span className="file-name">{file.name}</span>
                   <span className="file-size">
@@ -1087,22 +1170,26 @@ const PdfUploader = ({
                   <Button
                     variant="contained"
                     size="small"
-                    startIcon={<Visibility />}
+                    startIcon={showDetails[file.name] ? <VisibilityOff /> : <Visibility />}
+                    onClick={() => setShowDetails(prev => ({
+                      ...prev,
+                      [file.name]: !prev[file.name]
+                    }))}
+                    className="view-catalogue-btn"
+                    style={{ whiteSpace: 'nowrap' }}
+                  >
+                    {showDetails[file.name] ? 'Hide Details' : 'Show Details'}
+                  </Button>
+                  <Button
+                    variant="contained"
+                    size="small"
+                    startIcon={<OpenInNewIcon />}
                     onClick={() => openCatalogue(file)}
                     className="view-catalogue-btn"
+                    style={{ whiteSpace: 'nowrap' }}
                   >
-                    View Catalogue
+                    View PDF
                   </Button>
-                  <a
-                    className="btn-ghost"
-                    href={URL.createObjectURL(file)}
-                    target="_blank"
-                    rel="noreferrer"
-                    title="Open in new tab"
-                    onClick={(e) => e.stopPropagation()}
-                  >
-                    <OpenInNewIcon fontSize="small" />
-                  </a>
                 </div>
               </div>
             ))}
@@ -1110,44 +1197,48 @@ const PdfUploader = ({
         </div>
       )}
 
-      {/* Grouped layout */}
-      {groups.length > 0 && (
+      {/* Grouped layout - only show when details are shown for any file */}
+      {(groups.length > 0 && Object.values(showDetails).some(Boolean)) && (
         <div className="content-layout">
           {/* Left: Product groups */}
           <aside className="group-panel">
             <div className="group-panel-header">
               <div className="title">Assemblies</div>
               <div className="sub">
-                {groups.length} groups · {totalParts} parts
+                {groups.filter(g => showDetails[g.sourceFile]).length} groups ·
+                {groups.filter(g => showDetails[g.sourceFile])
+                  .reduce((sum, g) => sum + g.items.length, 0)} parts
               </div>
             </div>
             <div className="group-list">
-              {groups.map((g, idx) => (
-                <button
-                  key={g.id}
-                  className={`group-item ${idx === selectedGroupIndex ? "active" : ""}`}
-                  onClick={() => changeGroup(idx)}
-                  title={g.productName}
-                >
-                  <div className="group-name">{g.productName}</div>
-                  <div className="group-count">
-                    {g.items.length}
-                    {saveStatus[g.id] && (
-                      <span className={`save-indicator ${saveStatus[g.id]}`}>
-                        {saveStatus[g.id] === 'saving' && '⏳'}
-                        {saveStatus[g.id] === 'success' && '✅'}
-                        {saveStatus[g.id] === 'error' && '❌'}
-                      </span>
-                    )}
-                  </div>
-                </button>
-              ))}
+              {groups
+                .filter(g => showDetails[g.sourceFile]) // Only show groups from visible PDFs
+                .map((g, idx) => (
+                  <button
+                    key={g.id}
+                    className={`group-item ${idx === selectedGroupIndex ? "active" : ""}`}
+                    onClick={() => changeGroup(idx)}
+                    title={g.productName}
+                  >
+                    <div className="group-name">{g.productName}</div>
+                    <div className="group-count">
+                      {g.items.length}
+                      {saveStatus[g.id] && (
+                        <span className={`save-indicator ${saveStatus[g.id]}`}>
+                          {saveStatus[g.id] === 'saving' && '⏳'}
+                          {saveStatus[g.id] === 'success' && '✅'}
+                          {saveStatus[g.id] === 'error' && '❌'}
+                        </span>
+                      )}
+                    </div>
+                  </button>
+                ))}
             </div>
           </aside>
 
           {/* Right: Selected group details */}
           <main className="group-content">
-            {currentGroup && (
+            {currentGroup && showDetails[currentGroup.sourceFile] && (
               <>
                 <div className="group-hero">
                   {/* Image first (smaller column), then text/meta/search (wider column) */}
@@ -1384,12 +1475,6 @@ const PdfUploader = ({
             )}
           </main>
         </div>
-      )}
-
-      {(uploadedFiles.length > 0 || groups.length > 0) && (
-        <button type="button" className="clear-all-btn" onClick={clearAll}>
-          🗑️ Clear All
-        </button>
       )}
 
       {/* Image Lightbox */}
