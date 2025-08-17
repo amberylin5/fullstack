@@ -4,7 +4,10 @@
   "private": true,
   "devDependencies": {
     "concurrently": "^8.2.2",
-    "nodemon": "^3.1.10"
+    "customize-cra": "^1.0.0",
+    "nodemon": "^3.1.10",
+    "react-app-rewired": "^2.2.1",
+    "source-map-loader": "^5.0.0"
   },
   "dependencies": {
     "@emotion/react": "^11.14.0",
