@@ -412,11 +412,18 @@ const PdfUploader = ({
           partName: matchingPart.description || "",
           partNumber: matchingPart.partNo || "",
           quantity: parseInt(matchingPart.reqdCB400XAR) || parseInt(matchingPart.qtyCB500XAR) || 1,
-          price: "" // Price not available from PDF
+          price: 0
         };
       }
       
-      return hotspot;
+      // Return hotspot even if no matching part found (so the number still shows on diagram)
+      return {
+        ...hotspot,
+        partName: `Reference ${hotspot.number}`,
+        partNumber: "",
+        quantity: 1,
+        price: 0
+      };
     });
   };
 
@@ -711,7 +718,7 @@ const PdfUploader = ({
       for (let pageNum = 1; pageNum <= pdf.numPages; pageNum++) {
         const page = await pdf.getPage(pageNum);
 
-        // Render once per product to get its illustration
+        // Get text content first to detect product name
         const textContent = await page.getTextContent();
         const pageText = extractTextWithLineBreaks(textContent);
 
@@ -722,15 +729,16 @@ const PdfUploader = ({
 
         if (items.length) {
           if (!productImages[productName]) {
-            // ---- Render page to canvas
-            const viewport = page.getViewport({ scale: 1.25 });
+            // ---- Render page to canvas at higher resolution for better quality
+            const renderScale = 2.0; // Increased scale for better quality
+            const viewport = page.getViewport({ scale: renderScale });
             const canvas = document.createElement("canvas");
             const ctx = canvas.getContext("2d");
             canvas.width = viewport.width;
             canvas.height = viewport.height;
             await page.render({ canvasContext: ctx, viewport }).promise;
 
-            // ---- Crop top 70% (diagram area)
+            // ---- Crop top 70% (diagram area) - this is where the diagram is
             const cropHeight = Math.floor(canvas.height * 0.7);
             const croppedCanvas = document.createElement("canvas");
             croppedCanvas.width = canvas.width;
@@ -738,47 +746,55 @@ const PdfUploader = ({
             const croppedCtx = croppedCanvas.getContext("2d");
             croppedCtx.drawImage(canvas, 0, 0, canvas.width, cropHeight, 0, 0, canvas.width, cropHeight);
 
-            // ---- Extract text for hotspots
-            const textContent2 = await page.getTextContent();
+            // ---- FIXED: Extract hotspots with correct coordinate mapping
             const hotspots = [];
-            textContent2.items.forEach((it) => {
-              if (/^\d+$/.test(it.str)) {
-                const [a, b, c, d, e, f] = it.transform;
-                const x = e;
-                const y = viewport.height - f;
-                if (y <= cropHeight) {
-                  // Create hotspot in the format expected by the display system
+            textContent.items.forEach((textItem) => {
+              // Look for standalone numbers (reference numbers in diagram)
+              const text = textItem.str.trim();
+              if (/^\d+$/.test(text)) {
+                const number = parseInt(text);
+                
+                // Get the transformation matrix values
+                const [a, b, c, d, e, f] = textItem.transform;
+                
+                // Calculate position in the rendered viewport
+                const x = e * renderScale;
+                const y = (viewport.height - f * renderScale);
+                
+                // Only include hotspots that are in the cropped diagram area (top 70%)
+                if (y <= cropHeight && number >= 1 && number <= 20) { // Reasonable range for reference numbers
+                  console.log(`Found reference number ${number} at coordinates (${x}, ${y})`);
+                  
                   hotspots.push({
+                    id: `hotspot-${number}-${Date.now()}`,
+                    number: number,
                     x: x,
                     y: y,
-                    id: Date.now() + Math.random(), // Generate unique ID
-                    number: parseInt(it.str),
                     style: {
                       color: "white",
                       backgroundColor: "#E21E27"
-                    },
-                    partName: "", // Will be filled later if we can match to parts
-                    partNumber: "",
-                    quantity: 1,
-                    price: ""
+                    }
                   });
                 }
               }
             });
 
-            // ✅ Save cropped image in productImages (so display works)
-            const imageData = croppedCanvas.toDataURL("image/png");
+            console.log(`Extracted ${hotspots.length} hotspots for ${productName}:`, hotspots);
 
+            // ✅ Save cropped image
+            const imageData = croppedCanvas.toDataURL("image/png");
             productImages[productName] = imageData;
 
-            // Save into groups state (so UI can render image + hotspots)
+            // FIXED: Match hotspots with parts data and save to groups
+            const matchedHotspots = matchHotspotsWithParts(hotspots, items);
+            
             setGroups((prev) => [
               ...prev,
               { 
                 id: `group-${productName}`.replace(/\s+/g, "_"),
                 productName, 
                 image: imageData, 
-                hotspots: matchHotspotsWithParts(hotspots, items),
+                hotspots: matchedHotspots, // Use the matched hotspots with part data
                 items: [],
                 sourceFile: file.name
               }
