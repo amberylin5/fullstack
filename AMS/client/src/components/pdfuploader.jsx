@@ -89,11 +89,11 @@ const PdfUploader = ({
 
   const clearSelectedFiles = () => {
     setUploadedFiles(prev => prev.filter(f => !selectedFiles.includes(f.name)));
-    setGroups(prev => prev.filter(g => 
+    setGroups(prev => prev.filter(g =>
       !g.items.some(item => selectedFiles.includes(item.sourceFile))
     ));
     setSelectedFiles([]);
-    
+
     // Clear visibility for removed files
     setVisibleGroupIds(prev => {
       const newSet = new Set(prev);
@@ -174,7 +174,7 @@ const PdfUploader = ({
 
       // FIXED: Create hotspots from items if group.hotspots is empty
       let hotspotsToSave = [];
-      
+
       if (group.hotspots && group.hotspots.length > 0) {
         // Use existing hotspots if available
         hotspotsToSave = group.hotspots.map(hotspot => ({
@@ -214,15 +214,30 @@ const PdfUploader = ({
 
       // Prepare textBoxes data to match hotspots
       const textBoxes = (group.items || []).map(item => {
-        const matchingHotspot = hotspotsToSave.find(h => 
+        const matchingHotspot = hotspotsToSave.find(h =>
           h.number === parseInt(item.referenceNo)
         );
 
+        if (matchingHotspot) {
+          // Position textbox to the right of the hotspot with some offset
+          return {
+            id: Date.now() + Math.random(),
+            hotspotNumber: parseInt(item.referenceNo) || 0,
+            x: matchingHotspot.x + 15, // 15% to the right of hotspot
+            y: matchingHotspot.y,      // Same vertical position
+            partName: item.description || "Unknown Part",
+            partNumber: item.partNo || "",
+            price: 0,
+            quantity: parseInt(item.reqdCB400XAR) || parseInt(item.qtyCB500XAR) || 1
+          };
+        }
+
+        // Fallback position if no matching hotspot found
         return {
           id: Date.now() + Math.random(),
           hotspotNumber: parseInt(item.referenceNo) || 0,
-          x: matchingHotspot ? matchingHotspot.x : 50,
-          y: matchingHotspot ? matchingHotspot.y : 50,
+          x: 70, // Default position if no hotspot
+          y: 50,
           partName: item.description || "Unknown Part",
           partNumber: item.partNo || "",
           price: 0,
@@ -402,10 +417,10 @@ const PdfUploader = ({
   const matchHotspotsWithParts = (hotspots, items) => {
     return hotspots.map(hotspot => {
       // Find matching part by reference number
-      const matchingPart = items.find(item => 
+      const matchingPart = items.find(item =>
         parseInt(item.referenceNo) === hotspot.number
       );
-      
+
       if (matchingPart) {
         return {
           ...hotspot,
@@ -415,7 +430,7 @@ const PdfUploader = ({
           price: 0
         };
       }
-      
+
       // Return hotspot even if no matching part found (so the number still shows on diagram)
       return {
         ...hotspot,
@@ -753,18 +768,18 @@ const PdfUploader = ({
               const text = textItem.str.trim();
               if (/^\d+$/.test(text)) {
                 const number = parseInt(text);
-                
+
                 // Get the transformation matrix values
                 const [a, b, c, d, e, f] = textItem.transform;
-                
+
                 // Calculate position in the rendered viewport
                 const x = e * renderScale;
                 const y = (viewport.height - f * renderScale);
-                
+
                 // Only include hotspots that are in the cropped diagram area (top 70%)
                 if (y <= cropHeight && number >= 1 && number <= 20) { // Reasonable range for reference numbers
                   console.log(`Found reference number ${number} at coordinates (${x}, ${y})`);
-                  
+
                   hotspots.push({
                     id: `hotspot-${number}-${Date.now()}`,
                     number: number,
@@ -787,13 +802,13 @@ const PdfUploader = ({
 
             // FIXED: Match hotspots with parts data and save to groups
             const matchedHotspots = matchHotspotsWithParts(hotspots, items);
-            
+
             setGroups((prev) => [
               ...prev,
-              { 
+              {
                 id: `group-${productName}`.replace(/\s+/g, "_"),
-                productName, 
-                image: imageData, 
+                productName,
+                image: imageData,
                 hotspots: matchedHotspots, // Use the matched hotspots with part data
                 items: [],
                 sourceFile: file.name
@@ -812,7 +827,7 @@ const PdfUploader = ({
   };
 
   // ---------------------- File Handling ----------------------
-  const belongsToFile = (group, fileName) => 
+  const belongsToFile = (group, fileName) =>
     group.items.some(item => item.sourceFile === fileName);
 
   const groupsFromFile = (groups, fileName) =>
@@ -859,9 +874,9 @@ const PdfUploader = ({
     // First, remove any existing groups that contain items from the same source file
     const sourceFile = items[0]?.sourceFile;
     const filteredPrevGroups = sourceFile
-      ? prevGroups.filter(g => 
-          !g.items.some(item => item.sourceFile === sourceFile)
-        )
+      ? prevGroups.filter(g =>
+        !g.items.some(item => item.sourceFile === sourceFile)
+      )
       : prevGroups;
 
     const map = new Map(filteredPrevGroups.map((g) => [g.productName || "UNSPECIFIED", g]));
@@ -900,7 +915,7 @@ const PdfUploader = ({
         g.items = [];
         return;
       }
-      
+
       g.items.sort((a, b) => {
         const ra = parseInt(a.referenceNo, 10);
         const rb = parseInt(b.referenceNo, 10);
@@ -908,7 +923,7 @@ const PdfUploader = ({
         return (a.partNo || "").localeCompare(b.partNo || "");
       });
       g.items = g.items.map((r, i) => ({ ...r, referenceNo: String(i + 1) }));
-      
+
       if (g.hotspots && g.hotspots.length > 0) {
         g.hotspots = matchHotspotsWithParts(g.hotspots, g.items);
       }
@@ -929,11 +944,11 @@ const PdfUploader = ({
         try {
           const { items, productImages } = await extractFromPdf(file);
           setUploadedFiles((prev) => [...prev, file]);
-          
+
           // Update groups and track visibility
           setGroups((prev) => {
             const newGroups = mergeIntoGroups(prev, items, productImages);
-            
+
             // Make all new groups from this file visible by default
             setVisibleGroupIds(prevIds => {
               const newSet = new Set(prevIds);
@@ -945,7 +960,7 @@ const PdfUploader = ({
               });
               return newSet;
             });
-            
+
             return newGroups;
           });
 
@@ -1386,7 +1401,7 @@ const PdfUploader = ({
             {uploadedFiles.map((file) => {
               const fileGroups = groups.filter(g => g.items.some(item => item.sourceFile === file.name));
               const allGroupsVisible = fileGroups.every(g => visibleGroupIds.has(g.id));
-              
+
               return (
                 <div key={file.name} className={`file-item ${selectedFiles.includes(file.name) ? 'selected' : ''}`}>
                   <div className="file-info">
@@ -1459,7 +1474,7 @@ const PdfUploader = ({
               {groups.map((g, idx) => {
                 const isVisible = visibleGroupIds.has(g.id);
                 const isActive = isVisible && visibleGroups.findIndex(vg => vg.id === g.id) === selectedGroupIndex;
-                
+
                 return (
                   <button
                     key={g.id}
