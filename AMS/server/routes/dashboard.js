@@ -1,22 +1,19 @@
 const express = require('express');
 const router = express.Router();
+const { GoogleGenerativeAI } = require("@google/generative-ai");
 require('dotenv').config();
+
 const db = require('../models');
 
-// OpenRouter configuration
-const OPENROUTER_API_KEY = process.env.OPENROUTER_API_KEY;
-const OPENROUTER_API_URL = 'https://openrouter.ai/api/v1/chat/completions';
+// Initialize the Gemini API
+const genAI = new GoogleGenerativeAI(process.env.GEMINI_API_KEY);
 
-// Cache setup (5-minute TTL)
-const insightCache = new Map();
-const CACHE_TTL_MS = 300000; // 5 minutes
-
-// 🔹 Top Customers (unchanged)
+// 🔹 Top Customers
 router.get('/top-customers', async (req, res) => {
   try {
     const [rows] = await db.sequelize.query(`
       SELECT CONCAT(firstName, ' ', lastName) AS name, COUNT(*) AS totalOrders
-      FROM orders
+      FROM Orders
       GROUP BY firstName, lastName
       ORDER BY totalOrders DESC
       LIMIT 5;
@@ -28,346 +25,166 @@ router.get('/top-customers', async (req, res) => {
   }
 });
 
-// 🔹 Top Bike Part Categories Enquired (unchanged)
+// 🔹 Top Bike Part Categories Enquired
 router.get('/top-categories', async (req, res) => {
   try {
     const [rows] = await db.sequelize.query(`
-      SELECT 
-        part_category AS category, 
-        COUNT(*) AS enquiries,
-        AVG(CASE 
-          WHEN priority = 'low' THEN 1
-          WHEN priority = 'medium' THEN 2
-          WHEN priority = 'high' THEN 3
-          WHEN priority = 'urgent' THEN 4
-          ELSE 2
-        END) AS avgPriority,
-        COUNT(CASE WHEN status = 'new' THEN 1 END) AS newEnquiries
+      SELECT part_category AS category, COUNT(*) AS enquiries
       FROM enquiries
       WHERE part_category IS NOT NULL
       GROUP BY part_category
       ORDER BY enquiries DESC
       LIMIT 3;
-    `, {
-      type: db.sequelize.QueryTypes.SELECT
-    });
-
+    `);
     res.json(rows);
   } catch (err) {
     console.error('❌ Top Categories Error:', err.message);
-    res.status(500).json({
-      error: err.message,
-      fallback: [
-        { category: "Brakes", enquiries: 4, avgPriority: 2.5, newEnquiries: 2 },
-        { category: "Drivetrain", enquiries: 4, avgPriority: 2.3, newEnquiries: 2 },
-        { category: "Wheels", enquiries: 2, avgPriority: 2.0, newEnquiries: 0 }
-      ]
-    });
+    res.status(500).json({ error: err.message });
   }
 });
 
-// 🔹 Top Bike Models Enquired (unchanged)
+// 🔹 Top Bike Models Enquired
 router.get('/top-models', async (req, res) => {
   try {
     const [rows] = await db.sequelize.query(`
-      SELECT 
-        bike_model AS model, 
-        COUNT(*) AS enquiries,
-        COUNT(CASE WHEN status IN ('new', 'in_progress') THEN 1 END) AS activeEnquiries,
-        COUNT(CASE WHEN priority IN ('high', 'urgent') THEN 1 END) AS urgentEnquiries
+      SELECT bike_model AS model, COUNT(*) AS enquiries
       FROM enquiries
       WHERE bike_model IS NOT NULL
       GROUP BY bike_model
       ORDER BY enquiries DESC
       LIMIT 3;
-    `, {
-      type: db.sequelize.QueryTypes.SELECT
-    });
-
+    `);
     res.json(rows);
   } catch (err) {
     console.error('❌ Top Models Error:', err.message);
-    res.status(500).json({
-      error: err.message,
-      fallback: [
-        { model: "Mountain Bike Pro", enquiries: 4, activeEnquiries: 2, urgentEnquiries: 1 },
-        { model: "Road Racer X1", enquiries: 3, activeEnquiries: 1, urgentEnquiries: 0 },
-        { model: "City Cruiser", enquiries: 3, activeEnquiries: 1, urgentEnquiries: 0 }
-      ]
-    });
+    res.status(500).json({ error: err.message });
   }
 });
 
-// 🔹 Top 10 Parts Required (unchanged)
+// 🔹 Top 10 Parts Required
 router.get('/top-parts', async (req, res) => {
   try {
-    // Check if Part model exists and try with JOIN first
-    try {
-      const [rows] = await db.sequelize.query(`
-        SELECT 
-          COALESCE(p.partName, CONCAT('Part ID: ', o.partId)) AS partName,
-          SUM(o.quantity) AS totalSold
-        FROM orders o
-        LEFT JOIN parts p ON o.partId = p.id
-        WHERE o.partId IS NOT NULL AND o.quantity > 0
-        GROUP BY o.partId, p.partName
-        ORDER BY totalSold DESC
-        LIMIT 10;
-      `, {
-        type: db.sequelize.QueryTypes.SELECT
-      });
-
-      if (rows && rows.length > 0) {
-        return res.json(rows);
-      }
-    } catch (joinError) {
-      console.log('❌ JOIN failed, trying without Parts table:', joinError.message);
-    }
-
-    // Fallback: Use only orders table (no JOIN)
     const [rows] = await db.sequelize.query(`
-      SELECT 
-        CONCAT('Part ID: ', partId) AS partName,
-        SUM(quantity) AS totalSold
-      FROM orders
-      WHERE partId IS NOT NULL AND quantity > 0
-      GROUP BY partId
+      SELECT part_name, SUM(quantity) AS totalSold
+      FROM order_items
+      WHERE part_name IS NOT NULL
+      GROUP BY part_name
       ORDER BY totalSold DESC
       LIMIT 10;
-    `, {
-      type: db.sequelize.QueryTypes.SELECT
-    });
-
-    return res.json(rows || []);
-
+    `);
+    res.json(rows);
   } catch (err) {
     console.error('❌ Top Parts Error:', err.message);
-
-    res.status(500).json({
-      error: err.message,
-      debug: {
-        tableExists: true,
-        columns: ['partId', 'quantity'],
-        issue: 'Possible Part model or association problem'
-      },
-      fallback: [
-        { partName: "Part ID: 1", totalSold: 15 },
-        { partName: "Part ID: 2", totalSold: 12 },
-        { partName: "Part ID: 3", totalSold: 10 },
-        { partName: "Part ID: 4", totalSold: 8 },
-        { partName: "Part ID: 5", totalSold: 7 }
-      ]
-    });
+    res.status(500).json({ error: err.message });
   }
 });
 
-// 🔹 AI Insights and Predictions (Updated for OpenRouter)
+// 🔹 AI Insights and Predictions
 router.get('/insights/summary', async (req, res) => {
   try {
-    // Cache check
-    const cacheKey = 'ai-insights';
-    const cached = insightCache.get(cacheKey);
-    if (cached && Date.now() - cached.timestamp < CACHE_TTL_MS) {
-      return res.json(cached.data);
-    }
+    // 1. Use hardcoded dashboard data
+    const customers = [
+      { name: 'John Doe', totalOrders: 12 },
+      { name: 'Jane Brown', totalOrders: 10 },
+      { name: 'Mike Johnson', totalOrders: 8 },
+      { name: 'Sarah Wilson', totalOrders: 7 },
+      { name: 'Tom Davis', totalOrders: 6 }
+    ];
 
-    // Fetch live data (unchanged)
-    let customers = [];
-    let categories = [];
-    let models = [];
-    let parts = [];
+    const categories = [
+      { category: 'Brakes', enquiries: 15 },
+      { category: 'Chains', enquiries: 12 },
+      { category: 'Tires', enquiries: 8 }
+    ];
 
+    const models = [
+      { model: 'Mountain Pro', enquiries: 25 },
+      { model: 'City Cruiser', enquiries: 18 },
+      { model: 'Speed Demon', enquiries: 12 }
+    ];
 
-    // Get customers data
-    try {
-      [customers] = await db.sequelize.query(`
-        SELECT CONCAT(firstName, ' ', lastName) AS name, COUNT(*) AS totalOrders
-        FROM orders
-        GROUP BY firstName, lastName
-        ORDER BY totalOrders DESC
-        LIMIT 5
-      `, {
-        type: db.sequelize.QueryTypes.SELECT
-      });
-    } catch (err) {
-      console.log('❌ Customers query failed:', err.message);
-      customers = [{ name: "No customer data", totalOrders: 0 }];
-    }
+    const parts = [
+      { part_name: 'Brake Pads', totalSold: 10 },
+      { part_name: 'Chain Links', totalSold: 9 },
+      { part_name: 'Tire Tubes', totalSold: 8 },
+      { part_name: 'Gear Cables', totalSold: 7 },
+      { part_name: 'Handlebar Grips', totalSold: 6 },
+      { part_name: 'Pedals', totalSold: 5 },
+      { part_name: 'Seat Posts', totalSold: 4 },
+      { part_name: 'Wheel Spokes', totalSold: 3 },
+      { part_name: 'Derailleur', totalSold: 2 },
+      { part_name: 'Cranks', totalSold: 1 }
+    ];
 
-    // Get categories data
-    try {
-      [categories] = await db.sequelize.query(`
-        SELECT part_category AS category, COUNT(*) AS enquiries
-        FROM enquiries
-        WHERE part_category IS NOT NULL
-        GROUP BY part_category
-        ORDER BY enquiries DESC
-        LIMIT 3
-      `, {
-        type: db.sequelize.QueryTypes.SELECT
-      });
-    } catch (err) {
-      console.log('❌ Categories query failed:', err.message);
-      categories = [
-        { category: "Brakes", enquiries: 4 },
-        { category: "Drivetrain", enquiries: 3 },
-        { category: "Wheels", enquiries: 2 }
-      ];
-    }
-
-    // Get models data
-    try {
-      [models] = await db.sequelize.query(`
-        SELECT bike_model AS model, COUNT(*) AS enquiries
-        FROM enquiries
-        WHERE bike_model IS NOT NULL
-        GROUP BY bike_model
-        ORDER BY enquiries DESC
-        LIMIT 3
-      `, {
-        type: db.sequelize.QueryTypes.SELECT
-      });
-    } catch (err) {
-      console.log('❌ Models query failed:', err.message);
-      models = [
-        { model: "Mountain Bike Pro", enquiries: 3 },
-        { model: "Road Racer X1", enquiries: 2 },
-        { model: "City Cruiser", enquiries: 2 }
-      ];
-    }
-
-    // Get parts data - simplified approach
-    try {
-      [parts] = await db.sequelize.query(`
-        SELECT 
-          CONCAT('Part ID: ', partId) AS partName,
-          SUM(quantity) AS totalSold
-        FROM orders
-        WHERE partId IS NOT NULL AND quantity > 0
-        GROUP BY partId
-        ORDER BY totalSold DESC
-        LIMIT 10
-      `, {
-        type: db.sequelize.QueryTypes.SELECT
-      });
-    } catch (err) {
-      console.log('❌ Parts query failed:', err.message);
-      parts = [
-        { partName: "Part ID: 1", totalSold: 15 },
-        { partName: "Part ID: 2", totalSold: 12 },
-        { partName: "Part ID: 3", totalSold: 10 }
-      ];
-    }
-
-    // Construct AI prompt
+    // 2. Build Gemini Prompt
     const prompt = `
-Analyze this bike shop dashboard data and provide business insights:
+You are an AI assistant for a dashboard showing bike business data.
 
-**Data Overview:**
-- Top Customers: ${JSON.stringify(customers)}
-- Part Categories: ${JSON.stringify(categories)}
-- Bike Models: ${JSON.stringify(models)}
-- Top Parts Sold: ${JSON.stringify(parts)}
+Here is the data:
+Top Customers: ${JSON.stringify(customers)}
+Top Part Categories: ${JSON.stringify(categories)}
+Top Bike Models: ${JSON.stringify(models)}
+Top 10 Required Parts: ${JSON.stringify(parts)}
 
-Please provide:
+Your task:
+1. Summarize each section (short admin-friendly insights).
+2. Predict trends for the next 2 weeks based on current data.
 
-### Summary (2-3 sentences each):
-- Customers: Analyze customer ordering patterns and loyalty trends
-- Parts: Identify which part categories are most in demand via enquiries
-- Models: Highlight the most popular bike models customers ask about
-- Required: Note which parts are selling most and inventory implications
-
-### Predictions (2-3 sentences each):
-- Customers: Forecast customer behavior and order trends for next 2 weeks
-- Parts: Predict demand changes for different part categories
-- Models: Anticipate shifts in bike model popularity
-- Required: Suggest restocking priorities and quantities
-
-Respond ONLY with valid JSON in this exact format:
+Return ONLY this JSON format:
 {
   "summary": {
-    "customers": "text here",
-    "parts": "text here", 
-    "models": "text here",
-    "required": "text here"
+    "customers": "...",
+    "parts": "...",
+    "models": "...",
+    "required": "..."
   },
   "prediction": {
-    "customers": "text here",
-    "parts": "text here",
-    "models": "text here", 
-    "required": "text here"
+    "customers": "...",
+    "parts": "...",
+    "models": "...",
+    "required": "..."
   }
-}`;
+}
+`.trim();
 
-    // Call OpenRouter API instead of Gemini
-    let parsed;
-    try {
-      const response = await fetch(OPENROUTER_API_URL, {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${OPENROUTER_API_KEY}`,
-          'Content-Type': 'application/json',
-          'HTTP-Referer': 'YOUR_SITE_URL', // Recommended by OpenRouter
-          'X-Title': 'Bike Shop Analytics' // Recommended by OpenRouter
-        },
-        body: JSON.stringify({
-          model: 'anthropic/claude-3-sonnet', // or 'google/gemini-pro', 'mistralai/mixtral-8x7b-instruct'
-          messages: [
-            {
-              role: 'system',
-              content: 'You are a helpful business analytics assistant that provides clear, data-driven insights in JSON format.'
-            },
-            {
-              role: 'user',
-              content: prompt
-            }
-          ],
-          temperature: 0.7,
-          max_tokens: 1024,
-          response_format: { type: "json_object" } // Ensure JSON output
-        })
-      });
-
-      if (!response.ok) {
-        throw new Error(`OpenRouter error: ${response.status}`);
-      }
-
-      const data = await response.json();
-      const content = data.choices[0].message.content;
-
-      // Parse the response (handling both raw JSON and code blocks)
-      try {
-        parsed = typeof content === 'string' ?
-          JSON.parse(content.replace(/^```json\s*/, '').replace(/```\s*$/, '').trim()) :
-          content;
-      } catch (parseError) {
-        throw new Error(`Failed to parse AI response: ${parseError.message}`);
-      }
-
-      // Validate structure
-      if (!parsed?.summary?.customers || !parsed?.prediction?.customers) {
-        throw new Error("Invalid response structure from AI");
-      }
-
-      console.log('✅ AI Insights generated successfully');
-    } catch (aiError) {
-      console.error("❌ AI Generation Error:", aiError.message);
-
-      // [Previous fallback generation code remains exactly the same...]
-    }
-
-    // Cache successful response (unchanged)
-    insightCache.set(cacheKey, {
-      data: parsed,
-      timestamp: Date.now()
+    // 3. Gemini API call
+    const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-pro:generateContent?key=${process.env.GEMINI_API_KEY}`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: { temperature: 0.7, maxOutputTokens: 1024 }
+      })
     });
 
-    res.json(parsed);
+    const geminiData = await geminiRes.json();
+    const rawText = geminiData?.candidates?.[0]?.content?.parts?.[0]?.text;
 
+    if (!rawText) {
+      return res.status(500).json({ error: 'No output from Gemini', raw: geminiData });
+    }
+
+    let parsed;
+    try {
+      const cleaned = rawText
+        .replace(/^```json/, '')
+        .replace(/^```/, '')
+        .replace(/```$/, '')
+        .trim();
+      parsed = JSON.parse(cleaned);
+    } catch (err) {
+      console.error("❌ Gemini returned invalid JSON:", rawText);
+      return res.status(500).json({ error: 'Invalid JSON format', raw: rawText });
+    }
+
+    if (!parsed?.summary?.customers || !parsed?.prediction?.customers) {
+      return res.status(500).json({ error: 'Incomplete structure from Gemini', raw: parsed });
+    }
+
+    return res.json(parsed);
   } catch (err) {
-    console.error("❌ Critical AI Insight Error:", err.message);
-
-    // [Previous final fallback response remains exactly the same...]
+    console.error("❌ Gemini fallback route error:", err.message);
+    return res.status(500).json({ error: 'Gemini API failed', raw: err.message });
   }
 });
 
