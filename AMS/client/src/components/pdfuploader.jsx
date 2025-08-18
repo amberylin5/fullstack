@@ -46,8 +46,9 @@ const PdfUploader = ({
   const [uploadedFiles, setUploadedFiles] = useState([]);
   const [isUploading, setIsUploading] = useState(false);
   const [isProcessing, setIsProcessing] = useState({});
-  const [showDetails, setShowDetails] = useState({});
   const [selectedFiles, setSelectedFiles] = useState([]);
+
+  const [visibleGroupIds, setVisibleGroupIds] = useState(new Set());
 
   // Extracted + grouped data
   const [groups, setGroups] = useState([]);
@@ -88,10 +89,23 @@ const PdfUploader = ({
 
   const clearSelectedFiles = () => {
     setUploadedFiles(prev => prev.filter(f => !selectedFiles.includes(f.name)));
-    setGroups(prev => prev.filter(g => !selectedFiles.includes(g.sourceFile)));
+    setGroups(prev => prev.filter(g => 
+      !g.items.some(item => selectedFiles.includes(item.sourceFile))
+    ));
     setSelectedFiles([]);
+    
+    // Clear visibility for removed files
+    setVisibleGroupIds(prev => {
+      const newSet = new Set(prev);
+      groups.forEach(g => {
+        if (selectedFiles.some(sf => g.items.some(i => i.sourceFile === sf))) {
+          newSet.delete(g.id);
+        }
+      });
+      return newSet;
+    });
 
-    // Also clear any related state
+    // Clear related state
     setUploadProgress(prev => {
       const newProgress = { ...prev };
       selectedFiles.forEach(f => delete newProgress[f]);
@@ -102,12 +116,6 @@ const PdfUploader = ({
       const newProcessing = { ...prev };
       selectedFiles.forEach(f => delete newProcessing[f]);
       return newProcessing;
-    });
-
-    setShowDetails(prev => {
-      const newDetails = { ...prev };
-      selectedFiles.forEach(f => delete newDetails[f]);
-      return newDetails;
     });
   };
 
@@ -136,11 +144,11 @@ const PdfUploader = ({
 
       // Basic product information
       formData.append('title', group.productName || 'UNSPECIFIED');
-      // Description will be populated from parts after creation
       formData.append('description', '');
       formData.append('destination', 'Parts Category: Frame');
       formData.append('price', 0);
 
+      // Handle image
       if (group.image) {
         try {
           const response = await fetch(group.image);
@@ -151,30 +159,66 @@ const PdfUploader = ({
         }
       }
 
-      // Create textBoxes from hotspots and parts data
-      const textBoxes = (group.hotspots || []).map(hotspot => {
-        const matchingPart = (group.items || []).find(item =>
-          parseInt(item.referenceNo) === hotspot.number
+      // Prepare hotspots data with proper positions
+      const hotspotsToSave = (group.hotspots || []).map(hotspot => {
+        // Transform coordinates for display system
+        const x = Math.min(85, (hotspot.x || 0) / 10 + 20);
+        const y = Math.min(85, (hotspot.y || 0) / 10 + 5);
+        
+        // Find matching part
+        const matchingPart = group.items?.find(item => 
+          parseInt(item.referenceNo) === parseInt(hotspot.number)
         );
 
-        if (matchingPart) {
-          return {
-            id: Date.now() + Math.random(),
-            hotspotNumber: hotspot.number,
-            x: Math.min(85, hotspot.x / 10 + 20), // Convert pixel to percentage and add offset
-            y: Math.min(85, hotspot.y / 10 + 5),  // Convert pixel to percentage and add offset
-            partName: matchingPart.description || "Unknown Part",
-            partNumber: matchingPart.partNo || "",
-            price: 0, // Price will be set separately
-            quantity: parseInt(matchingPart.reqdCB400XAR) || parseInt(matchingPart.qtyCB500XAR) || 1
-          };
-        }
-        return null;
-      }).filter(Boolean);
+        return {
+          number: parseInt(hotspot.number),
+          x,
+          y,
+          style: hotspot.style || {
+            color: "white",
+            backgroundColor: "#E21E27"
+          },
+          partName: matchingPart?.description || "",
+          partNumber: matchingPart?.partNo || "",
+          quantity: matchingPart ? 
+            parseInt(matchingPart.reqdCB400XAR) || 
+            parseInt(matchingPart.qtyCB500XAR) || 1 
+            : 1,
+          price: 0
+        };
+      }).filter(h => !isNaN(h.number)); // Filter out invalid hotspots
 
-      formData.append('hotspots', JSON.stringify(group.hotspots || []));
-      formData.append('lines', JSON.stringify([]));
+      console.log('Hotspots to save:', hotspotsToSave); // Debug log
+
+      // Prepare textBoxes data with proper hotspot matching
+      const textBoxes = (group.items || []).map(item => {
+        const matchingHotspot = hotspotsToSave.find(h => 
+          h.number === parseInt(item.referenceNo)
+        );
+
+        return {
+          id: Date.now() + Math.random(),
+          hotspotNumber: parseInt(item.referenceNo) || 0,
+          x: matchingHotspot ? matchingHotspot.x : 50,
+          y: matchingHotspot ? matchingHotspot.y : 50,
+          partName: item.description || "Unknown Part",
+          partNumber: item.partNo || "",
+          price: 0,
+          quantity: parseInt(item.reqdCB400XAR) || parseInt(item.qtyCB500XAR) || 1
+        };
+      });
+
+      console.log('Textboxes to save:', textBoxes); // Debug log
+
+      // Append data to formData
+      formData.append('hotspots', JSON.stringify(hotspotsToSave));
       formData.append('textBoxes', JSON.stringify(textBoxes));
+      formData.append('lines', JSON.stringify([]));
+
+      // Debug: Log the FormData contents
+      for (let [key, value] of formData.entries()) {
+        console.log(key, value);
+      }
 
       // Create the product
       const productResponse = await fetch('http://localhost:3002/api/products', {
@@ -190,11 +234,11 @@ const PdfUploader = ({
       const productData = await productResponse.json();
       const productId = productData.id;
 
-      // Now save all parts for this product
+      // Save parts
       const partPromises = (group.items || []).map(async (item) => {
         const partPayload = {
           productId,
-          partName: item.description || 'Unknown Part', // This is the key change - using description as partName
+          partName: item.description || 'Unknown Part',
           partNumber: item.partNo || '',
           price: 0,
           quantity: parseInt(item.reqdCB400XAR) || parseInt(item.qtyCB500XAR) || 1,
@@ -219,7 +263,7 @@ const PdfUploader = ({
 
       await Promise.all(partPromises);
 
-      // Update product description with parts list
+      // Update product description
       const updateResponse = await fetch(`http://localhost:3002/api/products/${productId}`, {
         method: 'PATCH',
         headers: {
@@ -330,10 +374,10 @@ const PdfUploader = ({
   const matchHotspotsWithParts = (hotspots, items) => {
     return hotspots.map(hotspot => {
       // Find matching part by reference number
-      const matchingPart = items.find(item =>
+      const matchingPart = items.find(item => 
         parseInt(item.referenceNo) === hotspot.number
       );
-
+      
       if (matchingPart) {
         return {
           ...hotspot,
@@ -343,7 +387,7 @@ const PdfUploader = ({
           price: "" // Price not available from PDF
         };
       }
-
+      
       return hotspot;
     });
   };
@@ -702,13 +746,13 @@ const PdfUploader = ({
             // Save into groups state (so UI can render image + hotspots)
             setGroups((prev) => [
               ...prev,
-              {
+              { 
                 id: `group-${productName}`.replace(/\s+/g, "_"),
-                productName,
-                image: imageData,
+                productName, 
+                image: imageData, 
                 hotspots: matchHotspotsWithParts(hotspots, items),
                 items: [],
-                sourceFile: file.name // Add this line
+                sourceFile: file.name
               }
             ]);
           }
@@ -724,6 +768,12 @@ const PdfUploader = ({
   };
 
   // ---------------------- File Handling ----------------------
+  const belongsToFile = (group, fileName) => 
+    group.items.some(item => item.sourceFile === fileName);
+
+  const groupsFromFile = (groups, fileName) =>
+    groups.filter(g => g.items.some(item => item.sourceFile === fileName));
+
   const handleFiles = async (files) => {
     const list = Array.from(files);
     const valid = [];
@@ -762,10 +812,12 @@ const PdfUploader = ({
     });
 
   const mergeIntoGroups = (prevGroups, items, productImages) => {
-    // First, remove any existing groups from the same source file
+    // First, remove any existing groups that contain items from the same source file
     const sourceFile = items[0]?.sourceFile;
     const filteredPrevGroups = sourceFile
-      ? prevGroups.filter(g => g.sourceFile !== sourceFile)
+      ? prevGroups.filter(g => 
+          !g.items.some(item => item.sourceFile === sourceFile)
+        )
       : prevGroups;
 
     const map = new Map(filteredPrevGroups.map((g) => [g.productName || "UNSPECIFIED", g]));
@@ -778,13 +830,13 @@ const PdfUploader = ({
           productName: key,
           image: productImages[key] || null,
           items: [],
-          hotspots: [],
-          sourceFile: row.sourceFile
+          hotspots: []
+          // Removed sourceFile from group object
         });
       }
       const g = map.get(key);
       if (!g.image && productImages[key]) g.image = productImages[key];
-      if (!g.items) g.items = []; // Add safety check
+      if (!g.items) g.items = [];
 
       const exists = g.items.find(
         (r) =>
@@ -800,12 +852,11 @@ const PdfUploader = ({
       .sort((a, b) => (a.productName || "").localeCompare(b.productName || ""));
 
     merged.forEach((g) => {
-      // Add safety check for items array
       if (!g.items || !Array.isArray(g.items)) {
         g.items = [];
         return;
       }
-
+      
       g.items.sort((a, b) => {
         const ra = parseInt(a.referenceNo, 10);
         const rb = parseInt(b.referenceNo, 10);
@@ -813,8 +864,7 @@ const PdfUploader = ({
         return (a.partNo || "").localeCompare(b.partNo || "");
       });
       g.items = g.items.map((r, i) => ({ ...r, referenceNo: String(i + 1) }));
-
-      // Update hotspots with the latest part information
+      
       if (g.hotspots && g.hotspots.length > 0) {
         g.hotspots = matchHotspotsWithParts(g.hotspots, g.items);
       }
@@ -835,7 +885,26 @@ const PdfUploader = ({
         try {
           const { items, productImages } = await extractFromPdf(file);
           setUploadedFiles((prev) => [...prev, file]);
-          setGroups((prev) => mergeIntoGroups(prev, items, productImages));
+          
+          // Update groups and track visibility
+          setGroups((prev) => {
+            const newGroups = mergeIntoGroups(prev, items, productImages);
+            
+            // Make all new groups from this file visible by default
+            setVisibleGroupIds(prevIds => {
+              const newSet = new Set(prevIds);
+              newGroups.forEach(g => {
+                // Only add if it's a new group from this file
+                if (g.items.some(item => item.sourceFile === file.name)) {
+                  newSet.add(g.id);
+                }
+              });
+              return newSet;
+            });
+            
+            return newGroups;
+          });
+
         } catch (e) {
           console.error("Extraction failed:", e);
           onError?.([{ file: file.name, error: `PDF processing failed: ${e.message}` }]);
@@ -858,6 +927,7 @@ const PdfUploader = ({
     setIsUploading(false);
     setIsProcessing({});
     setGroups([]);
+    setVisibleGroupIds(new Set());
     setSelectedGroupIndex(0);
     setSearch("");
     setPage(1);
@@ -871,10 +941,11 @@ const PdfUploader = ({
     [groups]
   );
 
-  const currentGroup = useMemo(() => {
-    const visibleGroups = groups.filter(g => showDetails[g.sourceFile]);
-    return visibleGroups[selectedGroupIndex] || null;
-  }, [groups, selectedGroupIndex, showDetails]);
+  const visibleGroups = useMemo(() => {
+    return groups.filter(g => visibleGroupIds.has(g.id));
+  }, [groups, visibleGroupIds]);
+
+  const currentGroup = visibleGroups[selectedGroupIndex] || null;
 
   const filteredItems = useMemo(() => {
     if (!currentGroup || !currentGroup.items) return [];
@@ -1254,7 +1325,7 @@ const PdfUploader = ({
               </button>
             </div>
             <h4>Uploaded Catalogues</h4>
-            {groups.length > 0 && (
+            {(groups.length > 0 && visibleGroupIds.size > 0) && (
               <Button
                 variant="contained"
                 color="primary"
@@ -1268,54 +1339,69 @@ const PdfUploader = ({
             )}
           </div>
           <div className="file-list">
-            {uploadedFiles.map((file) => (
-              <div key={file.name} className={`file-item ${selectedFiles.includes(file.name) ? 'selected' : ''}`}>
-                <div className="file-info">
-                  <input
-                    type="checkbox"
-                    checked={selectedFiles.includes(file.name)}
-                    onChange={() => toggleFileSelection(file.name)}
-                    onClick={(e) => e.stopPropagation()}
-                  />
-                  <PictureAsPdf className="pdf-icon" />
-                  <span className="file-name">{file.name}</span>
-                  <span className="file-size">
-                    {(file.size / (1024 * 1024)).toFixed(2)} MB
-                  </span>
+            {uploadedFiles.map((file) => {
+              const fileGroups = groups.filter(g => g.items.some(item => item.sourceFile === file.name));
+              const allGroupsVisible = fileGroups.every(g => visibleGroupIds.has(g.id));
+              
+              return (
+                <div key={file.name} className={`file-item ${selectedFiles.includes(file.name) ? 'selected' : ''}`}>
+                  <div className="file-info">
+                    <input
+                      type="checkbox"
+                      checked={selectedFiles.includes(file.name)}
+                      onChange={() => toggleFileSelection(file.name)}
+                      onClick={(e) => e.stopPropagation()}
+                    />
+                    <PictureAsPdf className="pdf-icon" />
+                    <span className="file-name">{file.name}</span>
+                    <span className="file-size">
+                      {(file.size / (1024 * 1024)).toFixed(2)} MB
+                    </span>
+                  </div>
+                  <div className="file-actions">
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={allGroupsVisible ? <VisibilityOff /> : <Visibility />}
+                      onClick={() => {
+                        const groupsToToggle = groups.filter(g => g.items.some(item => item.sourceFile === file.name));
+                        setVisibleGroupIds(prev => {
+                          const newSet = new Set(prev);
+                          groupsToToggle.forEach(g => {
+                            if (allGroupsVisible) {
+                              newSet.delete(g.id);
+                            } else {
+                              newSet.add(g.id);
+                            }
+                          });
+                          return newSet;
+                        });
+                      }}
+                      className="view-catalogue-btn"
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
+                      {allGroupsVisible ? 'Hide Details' : 'Show Details'}
+                    </Button>
+                    <Button
+                      variant="contained"
+                      size="small"
+                      startIcon={<OpenInNewIcon />}
+                      onClick={() => openCatalogue(file)}
+                      className="view-catalogue-btn"
+                      style={{ whiteSpace: 'nowrap' }}
+                    >
+                      View PDF
+                    </Button>
+                  </div>
                 </div>
-                <div className="file-actions">
-                  <Button
-                    variant="contained"
-                    size="small"
-                    startIcon={showDetails[file.name] ? <VisibilityOff /> : <Visibility />}
-                    onClick={() => setShowDetails(prev => ({
-                      ...prev,
-                      [file.name]: !prev[file.name]
-                    }))}
-                    className="view-catalogue-btn"
-                    style={{ whiteSpace: 'nowrap' }}
-                  >
-                    {showDetails[file.name] ? 'Hide Details' : 'Show Details'}
-                  </Button>
-                  <Button
-                    variant="contained"
-                    size="small"
-                    startIcon={<OpenInNewIcon />}
-                    onClick={() => openCatalogue(file)}
-                    className="view-catalogue-btn"
-                    style={{ whiteSpace: 'nowrap' }}
-                  >
-                    View PDF
-                  </Button>
-                </div>
-              </div>
-            ))}
+              );
+            })}
           </div>
         </div>
       )}
 
       {/* Grouped layout */}
-      {(groups.length > 0 && Object.values(showDetails).some(Boolean)) && (
+      {(groups.length > 0 && visibleGroupIds.size > 0) && (
         <div className="content-layout">
           {/* Left: Product groups */}
           <aside className="group-panel">
@@ -1326,13 +1412,20 @@ const PdfUploader = ({
               </div>
             </div>
             <div className="group-list">
-              {groups
-                .filter(g => showDetails[g.sourceFile])
-                .map((g, idx) => (
+              {groups.map((g, idx) => {
+                const isVisible = visibleGroupIds.has(g.id);
+                const isActive = isVisible && visibleGroups.findIndex(vg => vg.id === g.id) === selectedGroupIndex;
+                
+                return (
                   <button
                     key={g.id}
-                    className={`group-item ${idx === selectedGroupIndex ? "active" : ""}`}
-                    onClick={() => changeGroup(idx)}
+                    className={`group-item ${isActive ? "active" : ""} ${isVisible ? "visible" : "hidden"}`}
+                    onClick={() => {
+                      if (isVisible) {
+                        const visibleIndex = visibleGroups.findIndex(vg => vg.id === g.id);
+                        setSelectedGroupIndex(visibleIndex);
+                      }
+                    }}
                     title={g.productName}
                   >
                     <div className="group-name">{g.productName}</div>
@@ -1347,7 +1440,8 @@ const PdfUploader = ({
                       )}
                     </div>
                   </button>
-                ))}
+                );
+              })}
             </div>
           </aside>
 
@@ -1358,13 +1452,42 @@ const PdfUploader = ({
                 <div className="group-hero">
                   {/* Image WITHOUT hotspots rendered on it */}
                   {currentGroup.image && (
-                    <div className="group-hero-image">
+                    <div className="group-hero-image" style={{ position: 'relative' }}>
                       <img
                         src={currentGroup.image}
                         alt={currentGroup.productName}
                         onClick={() => openImageModal(currentGroup.image, currentGroup.productName)}
                       />
-                      {/* REMOVED: Hotspot rendering from here */}
+                      {/* Render hotspots */}
+                      {currentGroup.hotspots && currentGroup.hotspots.map((hotspot, index) => (
+                        <div
+                          key={hotspot.id || index}
+                          className="hotspot-marker"
+                          style={{
+                            position: 'absolute',
+                            left: `${hotspot.x}px`,
+                            top: `${hotspot.y}px`,
+                            width: '24px',
+                            height: '24px',
+                            borderRadius: '50%',
+                            backgroundColor: hotspot.style?.backgroundColor || '#E21E27',
+                            color: hotspot.style?.color || 'white',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            fontSize: '12px',
+                            fontWeight: 'bold',
+                            cursor: 'pointer',
+                            zIndex: 10,
+                            border: '2px solid white',
+                            boxShadow: '0 2px 4px rgba(0,0,0,0.3)',
+                            transform: 'translate(-50%, -50%)'
+                          }}
+                          title={hotspot.partName ? `${hotspot.number}: ${hotspot.partName} (${hotspot.partNumber})` : `Reference ${hotspot.number}`}
+                        >
+                          {hotspot.number}
+                        </div>
+                      ))}
                       <div className="image-tip">Click to enlarge</div>
                     </div>
                   )}
