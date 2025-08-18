@@ -3,15 +3,48 @@ const cors = require('cors');
 const path = require('path');
 const multer = require('multer');
 const db = require('./models'); // loads from models/index.js
+const session = require('express-session');
+const cookieParser = require('cookie-parser');
+const authMiddleware = require('./middleware/auth');
+const MySQLStore = require('express-mysql-session')(session);
 require('dotenv').config();
 
 const app = express();
 
 const { WebsiteContent } = require('./models');
 
+const sessionStore = new MySQLStore({
+  host: process.env.DB_HOST,
+  port: process.env.DB_PORT,
+  user: process.env.DB_USER,
+  password: process.env.DB_PWD,
+  database: process.env.DB_NAME,
+  createDatabaseTable: true,
+  schema: {
+    tableName: 'sessions',
+    columnNames: {
+      session_id: 'session_id',
+      expires: 'expires',
+      data: 'data'
+    }
+  }
+});
+
 // Middleware
 app.use(cors());
 app.use(express.json());
+app.use(cookieParser());
+app.use(session({
+  secret: process.env.SESSION_SECRET || 'fallback-secret',
+  resave: false,
+  saveUninitialized: false, // Changed from true
+  cookie: {
+    secure: false, // true in production
+    maxAge: 24 * 60 * 60 * 1000 // 24 hours
+  },
+  store: sessionStore // For production
+}));
+
 
 // Serve static files from uploads directory
 app.use('/uploads', express.static(path.join(__dirname, '..', 'uploads')));
@@ -24,6 +57,10 @@ app.use((req, res, next) => {
 
 // Mount routes
 // In your main app.js/server.js file:
+
+// ✅ NEW: Authentication routes
+const authRouter = require('./routes/auth');
+app.use('/api/auth', authRouter); // This mounts routes at /api/auth/*
 
 const bedrockRoutes = require('./routes/bedrockRoutes');
 app.use('/api/bedrock', bedrockRoutes);
@@ -49,6 +86,7 @@ app.use('/api/reviews', reviewsSecureRouter);
 // ✅ NEW: User account routes
 const accountsRouter = require('./routes/accounts');
 app.use('/api/accounts', accountsRouter);
+
 
 // cart
 app.use('/api/cart', require('./routes/cart'));

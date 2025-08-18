@@ -2,55 +2,67 @@ import React, { useState } from 'react';
 import { Box, TextField, Button, Typography, Tabs, Tab, Alert } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 
-
 const Login = () => {
   const [tab, setTab] = useState(0); // 0 = Sign In, 1 = Create Account
   const [form, setForm] = useState({ email: '', password: '' });
-  const [alert, setAlert] = useState(null); // success/error message
-  const navigate = useNavigate(); // For navigation after login depending on role
+  const [alert, setAlert] = useState(null);
+  const [isLoading, setIsLoading] = useState(false);
+  const navigate = useNavigate();
 
   const handleChange = (e) => {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
   const handleSubmit = async () => {
-    const endpoint = tab === 0 ? '/api/login' : '/api/register';
-    const url = `http://localhost:3001${endpoint}`;
-    console.log("📤 Sending request to:", url);
-    console.log("Payload:", form);
-
+    setIsLoading(true);
+    setAlert(null);
+    
+    const endpoint = tab === 0 ? '/api/auth/login' : '/api/auth/register';
+    
     try {
-      const res = await fetch(url, {
+      const res = await fetch(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
+        credentials: 'include' // Important for sessions
       });
 
-      console.log("🟡 Raw response:", res);
-
       const data = await res.json();
-      console.log("✅ Parsed response:", data);
 
-      setAlert({ type: res.ok ? 'success' : 'error', message: data.message });
+      if (!res.ok) {
+        throw new Error(data.message || 'Something went wrong');
+      }
 
-      if (res.ok && tab === 0) {
-        // Save user info to localStorage
+      setAlert({ type: 'success', message: data.message });
+
+      // Store minimal user data in localStorage
+      if (data.email && data.role) {
         localStorage.setItem('userEmail', data.email);
         localStorage.setItem('userRole', data.role);
-        if (data.role === 'admin') {
-          navigate('/admin/home');
-        } else {
-          navigate('/');
+        if (data.firstName) {
+          localStorage.setItem('userFirstName', data.firstName);
         }
       }
 
-
+      // Redirect based on role
+      if (tab === 0) {
+        setTimeout(() => {
+          navigate(data.role === 'admin' ? '/admin/home' : '/');
+        }, 1000);
+      } else {
+        // After registration, switch to login tab
+        setTimeout(() => {
+          setTab(0);
+          setForm({ email: form.email, password: '' }); // Keep email, clear password
+        }, 1000);
+      }
+      
     } catch (error) {
-      console.error("❌ Caught error in catch block:", error);
-      setAlert({ type: 'error', message: 'Server error. Try again.' });
+      setAlert({ type: 'error', message: error.message });
+    } finally {
+      setIsLoading(false);
     }
   };
-
 
   return (
     <Box sx={{ display: 'flex', height: '100vh' }}>
@@ -84,17 +96,18 @@ const Login = () => {
           Welcome to Auto Machinery
         </Typography>
         <Typography variant="subtitle1" gutterBottom>
-          Please sign in to your account or create a new one
+          {tab === 0 ? 'Sign in to your account' : 'Create a new account'}
         </Typography>
 
-        <Typography
-          variant="body2"
-          sx={{ mt: 1, cursor: 'pointer', color: 'blue' }}
-          onClick={() => navigate('/account/forgot-password')}
-        >
-          Forgot Password?
-        </Typography>
-
+        {tab === 0 && (
+          <Typography
+            variant="body2"
+            sx={{ mt: 1, cursor: 'pointer', color: 'primary.main' }}
+            onClick={() => navigate('/account/forgot-password')}
+          >
+            Forgot Password?
+          </Typography>
+        )}
 
         <Tabs value={tab} onChange={(e, val) => setTab(val)} sx={{ mb: 2 }}>
           <Tab label="Sign In" />
@@ -110,9 +123,12 @@ const Login = () => {
         <TextField
           name="email"
           label="Email"
+          type="email"
           fullWidth
           margin="normal"
+          value={form.email}
           onChange={handleChange}
+          disabled={isLoading}
         />
         <TextField
           name="password"
@@ -120,7 +136,12 @@ const Login = () => {
           type="password"
           fullWidth
           margin="normal"
+          value={form.password}
           onChange={handleChange}
+          disabled={isLoading}
+          inputProps={{
+            minLength: tab === 1 ? 6 : undefined // Only enforce min length for registration
+          }}
         />
 
         <Button
@@ -128,8 +149,9 @@ const Login = () => {
           fullWidth
           onClick={handleSubmit}
           sx={{ mt: 3 }}
+          disabled={isLoading || !form.email || !form.password || (tab === 1 && form.password.length < 6)}
         >
-          {tab === 0 ? 'Sign In' : 'Create Account'}
+          {isLoading ? 'Processing...' : tab === 0 ? 'Sign In' : 'Create Account'}
         </Button>
       </Box>
     </Box>
@@ -137,6 +159,3 @@ const Login = () => {
 };
 
 export default Login;
-// Note: Make sure to replace the API endpoints with your actual backend URLs
-// and handle any additional logic for saving login state or redirecting after login.
-// Also, ensure you have the necessary backend routes set up to handle these requests.
