@@ -135,9 +135,22 @@ const PdfUploader = ({
   const fileInputRef = useRef(null);
 
   // ---------------------- Database Save Function ----------------------
+  const debugGroupData = (group) => {
+    console.log('=== DEBUG GROUP DATA ===');
+    console.log('Group ID:', group.id);
+    console.log('Product Name:', group.productName);
+    console.log('Group hotspots:', group.hotspots);
+    console.log('Group items count:', (group.items || []).length);
+    console.log('First few items:', (group.items || []).slice(0, 3));
+    console.log('========================');
+  };
+
   const saveProductToDatabase = async (group) => {
     try {
       setSaveStatus(prev => ({ ...prev, [group.id]: 'saving' }));
+
+      // Debug the group data
+      debugGroupData(group);
 
       // Create FormData for the product
       const formData = new FormData();
@@ -159,38 +172,47 @@ const PdfUploader = ({
         }
       }
 
-      // Prepare hotspots data with proper positions
-      const hotspotsToSave = (group.hotspots || []).map(hotspot => {
-        // Transform coordinates for display system
-        const x = Math.min(85, (hotspot.x || 0) / 10 + 20);
-        const y = Math.min(85, (hotspot.y || 0) / 10 + 5);
-        
-        // Find matching part
-        const matchingPart = group.items?.find(item => 
-          parseInt(item.referenceNo) === parseInt(hotspot.number)
-        );
-
-        return {
+      // FIXED: Create hotspots from items if group.hotspots is empty
+      let hotspotsToSave = [];
+      
+      if (group.hotspots && group.hotspots.length > 0) {
+        // Use existing hotspots if available
+        hotspotsToSave = group.hotspots.map(hotspot => ({
           number: parseInt(hotspot.number),
-          x,
-          y,
+          x: hotspot.x || 50,
+          y: hotspot.y || 50,
           style: hotspot.style || {
             color: "white",
             backgroundColor: "#E21E27"
           },
-          partName: matchingPart?.description || "",
-          partNumber: matchingPart?.partNo || "",
-          quantity: matchingPart ? 
-            parseInt(matchingPart.reqdCB400XAR) || 
-            parseInt(matchingPart.qtyCB500XAR) || 1 
-            : 1,
-          price: 0
-        };
-      }).filter(h => !isNaN(h.number)); // Filter out invalid hotspots
+          partName: hotspot.partName || "",
+          partNumber: hotspot.partNumber || "",
+          quantity: hotspot.quantity || 1,
+          price: hotspot.price || 0
+        })).filter(h => !isNaN(h.number));
+      } else {
+        // CREATE hotspots from items if none exist
+        hotspotsToSave = (group.items || []).map((item, index) => {
+          const refNo = parseInt(item.referenceNo) || (index + 1);
+          return {
+            number: refNo,
+            x: 50 + (index * 30) % 200, // Spread them out a bit
+            y: 50 + Math.floor(index / 7) * 40, // Rows of 7
+            style: {
+              color: "white",
+              backgroundColor: "#E21E27"
+            },
+            partName: item.description || "",
+            partNumber: item.partNo || "",
+            quantity: parseInt(item.reqdCB400XAR) || parseInt(item.qtyCB500XAR) || 1,
+            price: 0
+          };
+        });
+      }
 
-      console.log('Hotspots to save:', hotspotsToSave); // Debug log
+      console.log('Final hotspots to save:', hotspotsToSave);
 
-      // Prepare textBoxes data with proper hotspot matching
+      // Prepare textBoxes data to match hotspots
       const textBoxes = (group.items || []).map(item => {
         const matchingHotspot = hotspotsToSave.find(h => 
           h.number === parseInt(item.referenceNo)
@@ -208,7 +230,7 @@ const PdfUploader = ({
         };
       });
 
-      console.log('Textboxes to save:', textBoxes); // Debug log
+      console.log('Final textboxes to save:', textBoxes);
 
       // Append data to formData
       formData.append('hotspots', JSON.stringify(hotspotsToSave));
@@ -216,9 +238,15 @@ const PdfUploader = ({
       formData.append('lines', JSON.stringify([]));
 
       // Debug: Log the FormData contents
+      console.log('=== FORM DATA DEBUG ===');
       for (let [key, value] of formData.entries()) {
-        console.log(key, value);
+        if (key === 'hotspots' || key === 'textBoxes') {
+          console.log(key, JSON.parse(value));
+        } else {
+          console.log(key, value);
+        }
       }
+      console.log('=====================');
 
       // Create the product
       const productResponse = await fetch('http://localhost:3002/api/products', {
