@@ -23,7 +23,8 @@ module.exports = (sequelize, DataTypes) => {
     },
     price: {
       type: DataTypes.FLOAT,
-      allowNull: false
+      allowNull: true,
+      defaultValue: null
     },
     quantity: {
       type: DataTypes.INTEGER,

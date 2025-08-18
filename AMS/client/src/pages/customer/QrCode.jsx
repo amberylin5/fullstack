@@ -79,6 +79,10 @@ const QrCode = () => {
           This QR code links directly to your order details page.
           <br />
           Make sure to save or screenshot it for future reference.
+          <br />
+          Any items marked as “Request for Quotation (RFQ)” will be processed separately.
+          <br />
+          Our team will contact you with pricing and confirmation within 1–3 business days.
         </Typography>
         
         <Button 

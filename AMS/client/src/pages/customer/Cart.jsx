@@ -6,6 +6,7 @@ import { Link } from 'react-router-dom';
 import { useNavigate } from 'react-router-dom';
 import DeleteIcon from '@mui/icons-material/Delete';
 
+
 import '../../styles/PageLayout.css';
 import Breadcrumb from '../../components/Breadcrumb';
 
@@ -15,15 +16,22 @@ const Cart = () => {
   const navigate = useNavigate();
   const userEmail = localStorage.getItem('userEmail');
   const [cartItems, setCartItems] = useState([]);
+  const [relatedParts, setRelatedParts] = useState([]);
   const [coupon, setCoupon] = useState('');
   const [appliedCoupon, setAppliedCoupon] = useState('');
   const [couponMessage, setCouponMessage] = useState('');
   const [showCouponMessage, setShowCouponMessage] = useState(false);
-  const [deleteCartDialog, setDeleteCartDialog] = useState({ open: false, email: '', partId: null});
+  const [deleteCartDialog, setDeleteCartDialog] = useState({ open: false, email: '', partId: null });
   const [deleteCartSuccess, setDeleteCartSuccess] = useState(false);
-  const [errorMsg, setErrorMsg] = useState('');
   const [errorSnackbar, setErrorSnackbar] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
 
+  // Check if cart has RFQ items (items with null price)
+  const hasRFQItems = cartItems.some(item => 
+    item.part?.price === null || 
+    item.part?.price === undefined || 
+    item.part?.price === 0
+  );
   const checkAndUpdateAppliedCoupon = (items) => {
     const hasDiscount = items.some(item => item.discount && item.discount > 0);
     if (hasDiscount) {
@@ -32,6 +40,22 @@ const Cart = () => {
       setAppliedCoupon('');
     }
   };
+
+  useEffect(() => {
+    const fetchRelatedParts = async () => {
+      if (cartItems.length === 0) return;
+
+      const partIds = cartItems.map(item => item.partId);
+
+      try {
+        const { data } = await axios.post(`${API_BASE}/api/parts/frequently-bought`, { partIds });
+        setRelatedParts(data);
+      } catch (err) {
+        console.error("Error fetching related parts:", err);
+      }
+    };
+    fetchRelatedParts();
+  }, [cartItems]);
 
   useEffect(() => {
     const fetchCartItems = async () => {
@@ -58,6 +82,9 @@ const Cart = () => {
     const applyDiscount = async () => {
       try {
         for (const item of undiscounted) {
+          // Skip RFQ items (price is null)
+          if (item.part?.price === null) continue;
+          
           const itemTotal = item.part?.price * item.quantity;
           const discountAmount = itemTotal * 0.10;
           await axios.put(`${API_BASE}/api/cart/${userEmail}/${item.partId}`, {
@@ -75,7 +102,6 @@ const Cart = () => {
     applyDiscount();
   }, [appliedCoupon, userEmail, cartItems]);
 
-
   const handleApplyCoupon = async () => {
     if (coupon === 'DISCOUNT123') {
       // Check if discount is already applied
@@ -91,6 +117,9 @@ const Cart = () => {
         const discountPercentage = 0.10; // 10% discount
 
         for (const item of cartItems) {
+          // Skip RFQ items (price is null)
+          if (item.part?.price === null) continue;
+          
           const itemTotal = item.part?.price * item.quantity;
           const discountAmount = itemTotal * discountPercentage;
 
@@ -139,6 +168,16 @@ const Cart = () => {
       setErrorMsg(err.message);
       setErrorSnackbar(true);
     }
+  };
+
+  const handleCheckout = () => {
+    if (hasRFQItems) {
+      // Store in localStorage that this is an RFQ order
+      localStorage.setItem('isRFQ', 'true');
+    } else {
+      localStorage.removeItem('isRFQ');
+    }
+    navigate('/customerinfo');
   };
 
   return (
@@ -234,13 +273,12 @@ const Cart = () => {
                 </Box>
 
                 <Typography sx={{ flex: 1 }}>
-                  {item.part?.price !== undefined
-                    ? `$${Number(item.part.price).toFixed(2)}`
-                    : '0.00'}
+                  {item.part?.price === null || item.part?.price === undefined || item.part?.price === 0
+                    ? '~'
+                    : `$${Number(item.part.price).toFixed(2)}`}
                 </Typography>
 
                 <Box sx={{ flex: 1, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 1 }}>
-                  {/* ...quantity controls unchanged... */}
                   <Button
                     variant="outlined"
                     size="small"
@@ -256,7 +294,7 @@ const Cart = () => {
                           quantity: newQuantity
                         };
 
-                        if (hasDiscount) {
+                        if (hasDiscount && item.part?.price !== null) {
                           const itemTotal = item.part?.price * newQuantity;
                           const discountAmount = itemTotal * 0.10;
                           updateData.discount = discountAmount;
@@ -297,7 +335,7 @@ const Cart = () => {
                         quantity: newQuantity
                       };
 
-                      if (hasDiscount) {
+                      if (hasDiscount && item.part?.price !== null) {
                         const itemTotal = item.part?.price * newQuantity;
                         const discountAmount = itemTotal * 0.10;
                         updateData.discount = discountAmount;
@@ -323,9 +361,9 @@ const Cart = () => {
                 </Box>
 
                 <Typography sx={{ flex: 1 }}>
-                  {item.part?.price !== undefined
-                    ? `$${(Number(item.part.price) * item.quantity).toFixed(2)}`
-                    : '0.00'}
+                  {item.part?.price === null || item.part?.price === undefined || item.part?.price === 0
+                    ? '~'
+                    : `$${(Number(item.part.price) * item.quantity).toFixed(2)}`}
                 </Typography>
               </Box>
             ))
@@ -372,6 +410,8 @@ const Cart = () => {
             <Typography variant="body1" sx={{ fontWeight: 'bold' }}>
               Subtotal: ${cartItems.reduce((total, item) => {
                 const price = item.part?.price || 0;
+                // Skip RFQ items in total calculation
+                if (item.part?.price === null) return total;
                 return total + item.quantity * price - (item.discount || 0);
               }, 0).toFixed(2)}
             </Typography>
@@ -379,6 +419,66 @@ const Cart = () => {
         </Box>
       </Box>
 
+      {/* Frequently bought together parts */}
+      {relatedParts.length > 0 && (
+        <Box sx={{ width: '80%', maxWidth: 1500, mx: 'auto', mb: 4 }}>
+          <Typography variant="subtitle1" sx={{ fontWeight: 'bold', mb: 1 }}>
+            Parts Frequently Bought Together
+          </Typography>
+          <Box sx={{
+            display: 'flex',
+            overflowX: 'auto',
+            gap: 1.5,
+            pb: 1,
+            '&::-webkit-scrollbar': { height: 6 },
+            '&::-webkit-scrollbar-thumb': { backgroundColor: '#ccc', borderRadius: 3 },
+            '&::-webkit-scrollbar-track': { backgroundColor: '#f0f0f0' },
+          }}>
+            {relatedParts.map(part => (
+              <Box key={part.id} sx={{
+                flex: '0 0 280px',      // wider
+                border: '1px solid #ddd',
+                borderRadius: 2,
+                p: 1,                  // shorter height
+                textAlign: 'center',
+                boxShadow: 1,
+                transition: 'transform 0.2s',
+                '&:hover': { transform: 'scale(1.05)', boxShadow: 3 }
+              }}>
+                <Typography variant="body2" sx={{ mt: 0.5, fontWeight: 'bold' }}>
+                  {part.partName}
+                </Typography>
+
+                <Button
+                  variant="contained"
+                  size="small"
+                  sx={{ fontSize: '0.7rem', backgroundColor: 'red', textTransform: 'none', py: 0.5 }}
+                  onClick={async () => {
+                    try {
+                      // Call your backend POST /api/cart
+                      await axios.post(`${API_BASE}/api/cart`, {
+                        email: userEmail,   // userEmail must be set from login/session
+                        partId: part.id,
+                        quantity: 1
+                      });
+
+                      // Fetch updated cart
+                      const { data } = await axios.get(`${API_BASE}/api/cart/${userEmail}`);
+                      setCartItems(data);  // Update state to refresh cart in UI
+                    } catch (err) {
+                      console.error("Error adding part to cart:", err);
+                      alert(err.response?.data?.error || "Failed to add part to cart");
+                    }
+                  }}
+                >
+                  Add
+                </Button>
+
+              </Box>
+            ))}
+          </Box>
+        </Box>
+      )}
 
       {/* Bottom Buttons */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
@@ -406,16 +506,13 @@ const Cart = () => {
               textTransform: 'none'
             }}
             disabled={!userEmail || cartItems.length === 0}
-            onClick={() => {
-              if (userEmail && cartItems.length > 0) {
-                navigate('/customerinfo');
-              }
-            }}
+            onClick={handleCheckout}
           >
             CHECKOUT
           </Button>
         </Box>
       </Box>
+
       {/* Cart Item Delete Dialog */}
       <Dialog open={deleteCartDialog.open} onClose={handleDeleteCartCancel}>
         <DialogTitle>Remove Item</DialogTitle>
