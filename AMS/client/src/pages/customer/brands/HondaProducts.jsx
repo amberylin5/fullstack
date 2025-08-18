@@ -1,12 +1,11 @@
 import React, { useState, useEffect } from 'react';
-import { Box, Typography, Container, Button, Dialog, DialogTitle, DialogContent, DialogActions, IconButton, TextField, } from '@mui/material';
+import { Box, Typography, Container, Button } from '@mui/material';
 import { styled } from '@mui/material/styles';
-import CloseIcon from '@mui/icons-material/Close';
 import '../../../styles/PageLayout.css';
 import axios from 'axios';
 import Snackbar from '@mui/material/Snackbar';
 import Alert from '@mui/material/Alert';
-
+import { motion } from "framer-motion";
 
 const API_BASE = 'http://localhost:3001';
 
@@ -76,63 +75,6 @@ const BackButton = styled(Button)(({ theme }) => ({
     }
 }));
 
-const NumberButton = styled(Button)(({ theme }) => ({
-    position: 'absolute',
-    width: '32px',
-    height: '32px',
-    minWidth: '32px',
-    borderRadius: '50%',
-    backgroundColor: '#E21E27',
-    color: 'white',
-    fontWeight: 'bold',
-    padding: 0,
-    '&:hover': {
-        backgroundColor: '#C00E17',
-    }
-}));
-
-const PartItem = styled(Box)(({ theme, selected }) => ({
-    display: 'flex',
-    flexDirection: 'column',
-    border: selected ? '2px solid #E21E27' : '1px solid #e0e0e0',
-    borderRadius: '8px',
-    padding: '16px',
-    marginBottom: '16px',
-    backgroundColor: selected ? '#FFEBEE' : '#f9f9f9',
-    cursor: 'pointer',
-    transition: 'all 0.3s ease',
-}));
-
-const ModelCard = styled(Box)(({ theme }) => ({
-    display: 'flex',
-    flexDirection: 'column',
-    border: '1px solid #e0e0e0',
-    borderRadius: '8px',
-    padding: '16px',
-    marginBottom: '16px',
-    backgroundColor: '#f9f9f9',
-    width: '30%',
-    margin: '0 1.5% 16px',
-    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-    transition: 'box-shadow 0.3s ease',
-    position: 'relative', // Add this line
-    '&:hover': {
-        boxShadow: '0 4px 12px rgba(0,0,0,0.15)'
-    }
-}));
-
-const ColorOption = styled(Box)(({ theme }) => ({
-    width: '30%',
-    height: '60px',
-    border: '1px solid #a9a9a9',
-    borderRadius: '4px',
-    marginBottom: '8px',
-    cursor: 'pointer',
-    '&:hover': {
-        borderColor: '#E21E27',
-    }
-}));
-
 const ViewDiagramButton = styled(Button)(({ theme }) => ({
     backgroundColor: '#225095',
     color: 'white',
@@ -146,69 +88,21 @@ const ViewDiagramButton = styled(Button)(({ theme }) => ({
     }
 }));
 
-const ExpandedColorPopup = styled(Box)(({ theme }) => ({
-    position: 'fixed',
-    top: 0,
-    left: 0,
-    width: '100%',
-    height: '100%',
-    backgroundColor: 'rgba(0,0,0,0.7)',
-    display: 'flex',
-    justifyContent: 'center',
-    alignItems: 'center',
-    zIndex: 9999,
-}));
-
-const PopupContent = styled(Box)(({ theme }) => ({
-    backgroundColor: 'white',
-    padding: '20px',
-    borderRadius: '8px',
-    position: 'relative',
-    maxWidth: '80%',
-    maxHeight: '80vh',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-}));
-
-const CloseButton = styled(IconButton)(({ theme }) => ({
-    position: 'absolute',
-    top: '8px',
-    right: '8px',
-    color: '#666',
-    '&:hover': {
-        backgroundColor: 'rgba(0,0,0,0.1)',
-    },
-}));
-
 const ProductsPage = () => {
     const [activeStep, setActiveStep] = useState(1);
     const [selectedDisplacement, setSelectedDisplacement] = useState('');
     const [selectedPartsCategory, setSelectedPartsCategory] = useState('');
     const [selectedYear, setSelectedYear] = useState('');
-    const [selectedModel, setSelectedModel] = useState('');
     const [expandedRange, setExpandedRange] = useState(null);
     const [expandedDecade, setExpandedDecade] = useState(null);
-    const [openDialog, setOpenDialog] = useState(false);
-    const [currentPart, setCurrentPart] = useState(null);
-    const [sortOption, setSortOption] = useState('default');
-    const [expandedColorImage, setExpandedColorImage] = useState(null);
     const [selectedPart, setSelectedPart] = useState(null);
-    const [quantity, setQuantity] = useState(1);
     const [posting, setPosting] = useState(false);
-
-    const [productDestination, setProductDestination] = useState('');
-    const [products, setProducts] = useState([]);
-    const [loading, setLoading] = useState(false);
-
     const [successSnackbar, setSuccessSnackbar] = useState(false);
     const [errorSnackbar, setErrorSnackbar] = useState(false);
     const [errorMsg, setErrorMsg] = useState('');
     const userEmail = localStorage.getItem('userEmail');
-
     const [engineProducts, setEngineProducts] = useState([]);
     const [frameProducts, setFrameProducts] = useState([]);
-    const [selectedFramePart, setSelectedFramePart] = useState('');
 
     const fetchProductsByCategory = async (category) => {
         try {
@@ -232,242 +126,28 @@ const ProductsPage = () => {
         } else if (selectedPartsCategory === "Frame" && frameProducts.length === 0) {
             fetchProductsByCategory("Parts Category: Frame");
         }
-    }, [selectedPartsCategory]);
-
-    const handleAddToCart = async (e) => {
-        if (e && e.preventDefault) {
-            e.preventDefault();
-        }
-
-        if (!userEmail) {
-            setErrorMsg('Please log in to add items to cart.');
-            setErrorSnackbar(true);
-            return;
-        }
-
-        setPosting(true);
-        try {
-            await axios.post(`${API_BASE}/api/cart`, {
-                email: userEmail,
-                partId: selectedPart.id,
-                quantity
-            });
-
-            setSuccessSnackbar(true);
-        } catch (err) {
-            console.error('Add to cart failed:', err);
-            setErrorMsg('Failed to add item to cart.');
-            setErrorSnackbar(true);
-        } finally {
-            setPosting(false);
-        }
-    };
-
-    const partsData = [
-        {
-            id: 1,
-            name: "HEADLIGHT ASSY",
-            code: "33100-MLR-D41",
-            price: 241.60,
-            description: "Complete headlight assembly with housing and wiring"
-        },
-        {
-            id: 2,
-            name: "COLLAR",
-            code: "33111-MLR-D00",
-            price: 162.00,
-            description: "Spacer collar for headlight assembly"
-        },
-        {
-            id: 3,
-            name: "RUBBER",
-            code: "33112-MLR-D00",
-            price: 2.43,
-            description: "Vibration dampening rubber mount"
-        },
-        {
-            id: 4,
-            name: "BOLT-WASHER, 6X25",
-            code: "93404-0602508",
-            price: 3.05,
-            description: "Hex bolt with integrated washer, 6mm diameter, 25mm length"
-        }
-
-    ];
+    }, [selectedPartsCategory, engineProducts.length, frameProducts.length]);
 
     const formatOption = (option) => {
         if (option === 'Electric') return 'Electric';
         return option.toLowerCase();
     };
 
-    const displacementOptions = {
-        '~ 124 cc': ['Electric', '25 cc', '50 cc', '54 cc', '55 cc', '60 cc', '63 cc', '65 cc', '70 cc', '75 cc', '80 cc', '85 cc', '89 cc', '90 cc', '96 cc', '100 cc', '110 cc', '123 cc'],
-        '125 ~ 349 cc': ['125 cc', '135 cc', '145 cc', '150 cc', '154 cc', '155 cc', '160 cc', '170 cc', '173 cc', '175 cc', '185 cc', '190 cc', '200 cc', '220 cc', '223 cc', '230 cc', '240 cc', '250 cc', '258 cc', '260 cc', '300 cc', '305 cc', '349 cc'],
-        '350 ~ 699 cc': ['350 cc', '360 cc', '400 cc', '450 cc', '480 cc', '500 cc', '550 cc', '600 cc', '650 cc'],
-        '700 ~ 1099 cc': ['700 cc', '750 cc', '800 cc', '900 cc', '1000 cc'],
-        '1100 cc ~': ['1100 cc', '1200 cc', '1300 cc', '1500 cc', '1800 cc']
-    };
-
-    const yearOptions = {
-        '1970s - 1980s': [1971, 1972, 1973, 1974, 1975, 1976, 1978, 1979, 1980, 1981, 1982, 1983, 1984, 1985, 1986, 1987, 1988, 1989],
-        '1990s': [1990, 1991, 1992, 1993, 1994, 1995, 1996, 1997, 1998, 1999],
-        '2000s': [2000, 2001, 2002, 2003, 2004, 2005, 2006, 2007],
-        '2010s': [2013, 2014, 2015, 2016, 2017, 2018, 2019],
-        '2020s': [2020, 2021, 2022, 2023, 2024, 2025]
-    };
-
-    const modelOptions = [
-        'CB', 'CBF', 'CBR', 'CL', 'CR', 'CX',
-        'FT', 'GB', 'GL', 'NX', 'REBEL', 'SHADOW',
-        'VF', 'VT', 'XBR', 'XL', 'XR'
+    const displacementOptions = [
+        { label: '< 200 cc', value: 130 },
+        { label: '201 - 400 cc', value: 400 },
+        { label: '401 - 1000 cc', value: 700 },
+        { label: '> 1000 cc', value: 1200 }
     ];
 
-    const motorcycleModels = [
-        // First row
-        {
-            name: "NX 400",
-            model: "Honda NX",
-            displacement: "500 cc",
-            year: "2024",
-            modelCode: "CB400XAR",
-            color: "NHB53 / NH436",
-            mainImage: "/models_images/NX/CB400XAR-Singapore(NHB53).png",
-            colorOptions: [
-                "/models_images/NX/CB400XAR-Singapore(NHB53).png",
-                "/models_images/NX/CB400XAR-Singapore(NHA56).png"
-            ],
-            country: "Singapore",
-            flag: "/flags/Singapore.png"
-        },
-        {
-            name: "NX 500",
-            model: "Honda NX",
-            displacement: "500 cc",
-            year: "2024",
-            modelCode: "CB500XAR",
-            color: "R380 / NHB61",
-            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
-            colorOptions: [
-                "/models_images/NX/CB500XAR-Chile(R380).png",
-                "/models_images/NX/CB500XAR-Chile(NHB61).png"
-            ],
-            country: "Chile",
-            flag: "/flags/Chile.png"
-        },
-        {
-            name: "NX 500",
-            model: "Honda NX",
-            displacement: "500 cc",
-            year: "2024",
-            modelCode: "CB500XAR",
-            color: "R380 / NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
-            colorOptions: [
-                "/models_images/NX/CB500XAR-Chile(R380).png",
-                "/models_images/NX/CB500XAR-Chile(NHB61).png",
-                "/models_images/NX/CB500XAR-Europe(NH436).png"
-            ],
-            country: "Europe",
-            flag: "/flags/Europe.png"
-        },
-        // Second row
-        {
-            name: "NX 500",
-            model: "Honda NX",
-            displacement: "500 cc",
-            year: "2024",
-            modelCode: "CB500XAR",
-            color: "R380 / NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
-            colorOptions: [
-                "/models_images/NX/CB500XAR-Chile(R380).png",
-                "/models_images/NX/CB500XAR-Chile(NHB61).png",
-                "/models_images/NX/CB500XAR-Europe(NH436).png"
-            ],
-            country: "Indonesia",
-            flag: "/flags/Indonesia.png"
-        },
-        {
-            name: "NX 500",
-            model: "Honda NX",
-            displacement: "500 cc",
-            year: "2024",
-            modelCode: "CB500XAR",
-            color: "NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
-            colorOptions: [
-                "/models_images/NX/CB500XAR-Chile(R380).png",
-                "/models_images/NX/CB500XAR-Chile(NHB61).png",
-                "/models_images/NX/CB500XAR-Europe(NH436).png"
-            ],
-            country: "Korea",
-            flag: "/flags/Korea.png"
-        },
-        {
-            name: "NX 500",
-            model: "Honda NX",
-            displacement: "500 cc",
-            year: "2024",
-            modelCode: "CB500XAR",
-            color: "R380 / NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
-            colorOptions: [
-                "/models_images/NX/CB500XAR-Chile(R380).png",
-                "/models_images/NX/CB500XAR-Chile(NHB61).png",
-                "/models_images/NX/CB500XAR-Europe(NH436).png"
-            ],
-            country: "Malaysia",
-            flag: "/flags/Malaysia.png"
-        },
-        // Third row
-        {
-            name: "NX 500",
-            model: "Honda NX",
-            displacement: "500 cc",
-            year: "2024",
-            modelCode: "CB500XAR",
-            color: "NHB61 / NH436",
-            mainImage: "/models_images/NX/CB400XAR-Singapore(NHB53).png",
-            colorOptions: [
-                "/models_images/NX/CB400XAR-Singapore(NHB53).png",
-                "/models_images/NX/CB400XAR-Singapore(NHA56).png"
-            ],
-            country: "Philippines",
-            flag: "/flags/Philippines.png"
-        },
-        {
-            name: "NX 500",
-            model: "Honda NX",
-            displacement: "500 cc",
-            year: "2024",
-            modelCode: "CB500XAR",
-            color: "R380 / NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
-            colorOptions: [
-                "/models_images/NX/CB500XAR-Chile(R380).png",
-                "/models_images/NX/CB500XAR-Chile(NHB61).png",
-                "/models_images/NX/CB500XAR-Europe(NH436).png"
-            ],
-            country: "Australia",
-            flag: "/flags/Australia.png"
-        },
-        {
-            name: "NX 500",
-            model: "Honda NX",
-            displacement: "500 cc",
-            year: "2024",
-            modelCode: "CB500XAR",
-            color: "NHB61 / NH436",
-            mainImage: "/models_images/NX/CB500XAR-Chile(R380).png",
-            colorOptions: [
-                "/models_images/NX/CB500XAR-Chile(R380).png",
-                "/models_images/NX/CB500XAR-Chile(NHB61).png",
-                "/models_images/NX/CB500XAR-Europe(NH436).png"
-            ],
-            country: "Vietnam",
-            flag: "/flags/Vietnam.png"
+    const yearOptions = (() => {
+        const currentYear = new Date().getFullYear();
+        const years = [];
+        for (let year = currentYear; year >= currentYear - 19; year--) {
+            years.push(year);
         }
-    ];
+        return years;
+    })();
 
     const toggleRange = (range) => {
         if (expandedRange === range) {
@@ -485,33 +165,10 @@ const ProductsPage = () => {
         }
     };
 
-    const handleOptionSelect = (option) => {
-        if (activeStep === 1) {
-            setSelectedDisplacement(option);
-        } else if (activeStep === 2) {
-            setSelectedPartsCategory(option);
-        } else if (activeStep === 3) {
-            setSelectedYear(option);
-        } else if (activeStep === 4) {
-            setSelectedModel(option);
-        }
-    };
-
-
-
     const handleBack = () => {
         if (activeStep > 1) {
             setActiveStep(activeStep - 1);
         }
-    };
-
-    const handleOpenDialog = (part) => {
-        setCurrentPart(part);
-        setOpenDialog(true);
-    };
-
-    const handleCloseDialog = () => {
-        setOpenDialog(false);
     };
 
     const renderSteps = () => {
@@ -590,10 +247,6 @@ const ProductsPage = () => {
             setSelectedYear(option);
         };
 
-        const handleModelSelect = (option) => {
-            setSelectedModel(option);
-        };
-
         return (
             <>
                 <Typography variant="h5" component="h2" sx={{ mb: 0.5, fontWeight: 'bold', textAlign: 'center' }}>
@@ -613,49 +266,104 @@ const ProductsPage = () => {
                     borderRadius: '8px',
                     overflow: 'hidden',
                     boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                    mb: 4
+                    mb: 4,
+                    padding: '16px',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    alignItems: 'center'
                 }}>
-                    {Object.keys(displacementOptions).map((range) => (
-                        <Box key={range} sx={{ borderBottom: '1px solid #e0e0e0' }}>
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    padding: '12px 16px',
-                                    backgroundColor: '#f5f5f5',
-                                    cursor: 'pointer',
-                                    '&:hover': {
-                                        backgroundColor: '#e0e0e0'
-                                    }
-                                }}
-                                onClick={() => toggleRange(range)}
-                            >
-                                <Typography>Engine Size Range: {range}</Typography>
-                                <Typography>{expandedRange === range ? '▲' : '▼'}</Typography>
-                            </Box>
+                    {/* Speedometer */}
+                    <Box sx={{
+                        position: 'relative',
+                        width: '300px',
+                        height: '150px',
+                        marginBottom: '20px'
+                    }}>
+                        {/* Speedometer background */}
+                        <svg width="300" height="150" viewBox="0 0 300 150">
+                            {/* Background arc */}
+                            <path
+                                d="M50,150 A100,100 0 0,1 250,150"
+                                fill="none"
+                                stroke="#e0e0e0"
+                                strokeWidth="30"
+                            />
+                            {/* Color-coded segments - clockwise from left to right */}
+                            <path
+                                d="M50,150 A100,100 0 0,1 90,70"
+                                fill="none"
+                                stroke="#F44336" // Red (<200)
+                                strokeWidth="30"
+                                strokeLinecap="round"
+                            />
+                            <path
+                                d="M85,75 A100,100 0 0,1 150,50"
+                                fill="none"
+                                stroke="#FFC107" // Yellow (201-400)
+                                strokeWidth="30"
+                                strokeLinecap="round"
+                            />
+                            <path
+                                d="M150,50 A100,100 0 0,1 215,75"
+                                fill="none"
+                                stroke="#4CAF50" // Green (401-1000)
+                                strokeWidth="30"
+                                strokeLinecap="round"
+                            />
+                            <path
+                                d="M213,75 A100,100 0 0,1 250,150"
+                                fill="none"
+                                stroke="#2196F3" // Blue (>1000)
+                                strokeWidth="30"
+                                strokeLinecap="round"
+                            />
+                        </svg>
 
-                            {expandedRange === range && (
-                                <Box sx={{
-                                    padding: '16px',
-                                    display: 'flex',
-                                    flexWrap: 'wrap',
-                                    maxHeight: '300px',
-                                    overflowY: 'auto'
-                                }}>
-                                    {displacementOptions[range].map((option) => (
-                                        <OptionButton
-                                            key={option}
-                                            selected={selectedDisplacement === option}
-                                            onClick={() => handleDisplacementSelect(option)}
-                                        >
-                                            {formatOption(option)}
-                                        </OptionButton>
-                                    ))}
-                                </Box>
-                            )}
-                        </Box>
-                    ))}
+                        {/* Needle - rotating clockwise from left (-90deg) to right (90deg) */}
+                        <motion.div
+                            style={{
+                                position: 'absolute',
+                                left: '150px',
+                                top: '150px',
+                                width: '3px',
+                                height: '80px',
+                                backgroundColor: '#E21E27',
+                                originY: 0,
+                                transformOrigin: 'bottom center',
+                                transform: 'rotate(-90deg)' // Start position (pointing left)
+                            }}
+                            animate={{
+                                rotate: selectedDisplacement
+                                    ? 90 + (selectedDisplacement.value / 1200 * 180) // Positive rotation for clockwise
+                                    : 90
+                            }}
+                            transition={{ type: 'spring', stiffness: 300, damping: 15 }}
+                        />
+
+                        {/* Center circle */}
+                        <div style={{
+                            position: 'absolute',
+                            left: '145px',
+                            top: '145px',
+                            width: '10px',
+                            height: '10px',
+                            borderRadius: '50%',
+                            backgroundColor: '#E21E27'
+                        }} />
+                    </Box>
+
+                    {/* Displacement buttons */}
+                    <Box sx={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'center' }}>
+                        {displacementOptions.map((option) => (
+                            <OptionButton
+                                key={option.label}
+                                selected={selectedDisplacement?.label === option.label}
+                                onClick={() => setSelectedDisplacement(option)}
+                            >
+                                {option.label}
+                            </OptionButton>
+                        ))}
+                    </Box>
                 </Box>
 
                 {/* Year Section */}
@@ -668,77 +376,63 @@ const ProductsPage = () => {
                     borderRadius: '8px',
                     overflow: 'hidden',
                     boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
-                    mb: 4
-                }}>
-                    {Object.keys(yearOptions).map((decade) => (
-                        <Box key={decade} sx={{ borderBottom: '1px solid #e0e0e0' }}>
-                            <Box
-                                sx={{
-                                    display: 'flex',
-                                    justifyContent: 'space-between',
-                                    alignItems: 'center',
-                                    padding: '12px 16px',
-                                    backgroundColor: '#f5f5f5',
-                                    cursor: 'pointer',
-                                    '&:hover': {
-                                        backgroundColor: '#e0e0e0'
-                                    }
-                                }}
-                                onClick={() => toggleDecade(decade)}
-                            >
-                                <Typography>Year Range: {decade}</Typography>
-                                <Typography>{expandedDecade === decade ? '▲' : '▼'}</Typography>
-                            </Box>
-
-                            {expandedDecade === decade && (
-                                <Box sx={{
-                                    padding: '16px',
-                                    display: 'flex',
-                                    flexWrap: 'wrap',
-                                    maxHeight: '300px',
-                                    overflowY: 'auto'
-                                }}>
-                                    {yearOptions[decade].map((year) => (
-                                        <OptionButton
-                                            key={year}
-                                            selected={selectedYear === year}
-                                            onClick={() => handleYearSelect(year)}
-                                        >
-                                            {year}
-                                        </OptionButton>
-                                    ))}
-                                </Box>
-                            )}
-                        </Box>
-                    ))}
-                </Box>
-
-                {/* Model Section */}
-                <Typography variant="h6" component="h3" sx={{ mb: 2, fontWeight: 'bold', textAlign: 'left' }}>
-                    3. Select Model Series
-                </Typography>
-                <Box sx={{
-                    width: '100%',
-                    border: '1px solid #e0e0e0',
-                    borderRadius: '8px',
-                    overflow: 'hidden',
-                    boxShadow: '0 2px 8px rgba(0,0,0,0.1)',
                     mb: 4,
-                    padding: '16px',
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'center'
+                    padding: '16px'
                 }}>
-                    {modelOptions.map((model) => (
-                        <OptionButton
-                            key={model}
-                            selected={selectedModel === model}
-                            onClick={() => handleModelSelect(model)}
-                            sx={{ minWidth: '100px', margin: '8px' }}
-                        >
-                            {model}
-                        </OptionButton>
-                    ))}
+                    <Box sx={{
+                        display: 'flex',
+                        overflowX: 'auto',
+                        gap: '8px',
+                        paddingBottom: '8px',
+                        scrollbarWidth: 'thin',
+                        '&::-webkit-scrollbar': {
+                            height: '6px'
+                        },
+                        '&::-webkit-scrollbar-thumb': {
+                            backgroundColor: '#E21E27',
+                            borderRadius: '3px'
+                        }
+                    }}>
+                        {yearOptions.map((year) => (
+                            <motion.div
+                                key={year}
+                                whileHover={{ scale: 1.05 }}
+                                whileTap={{ scale: 0.95 }}
+                            >
+                                <OptionButton
+                                    selected={selectedYear === year}
+                                    onClick={() => setSelectedYear(year)}
+                                    sx={{
+                                        minWidth: '90px',
+                                        position: 'relative',
+                                        overflow: 'hidden'
+                                    }}
+                                >
+                                    {year === new Date().getFullYear() && (
+                                        <motion.div
+                                            style={{
+                                                position: 'absolute',
+                                                top: '-10px',
+                                                right: '-10px',
+                                                backgroundColor: '#E21E27',
+                                                color: 'white',
+                                                fontSize: '10px',
+                                                fontWeight: 'bold',
+                                                padding: '2px 8px',
+                                                borderRadius: '10px',
+                                                transform: 'rotate(15deg)'
+                                            }}
+                                            initial={{ scale: 0 }}
+                                            animate={{ scale: 1 }}
+                                            transition={{ delay: 0.2 }}
+                                        >
+                                        </motion.div>
+                                    )}
+                                    {year}
+                                </OptionButton>
+                            </motion.div>
+                        ))}
+                    </Box>
                 </Box>
             </>
         );
@@ -1226,51 +920,6 @@ const ProductsPage = () => {
         );
     };
 
-
-    // Move this array outside of the JSX to avoid syntax errors
-    const buttonAndPopupPositions = [
-        { // Button 1
-            button: { top: '33.5%', left: '68%' },
-            popup: { top: 'calc(33.5% - 60px)', left: 'calc(68% + 120px)' }
-        },
-        { // Button 2 - first instance
-            button: { top: '77%', left: '49.5%' },
-            popup: { top: 'calc(77% - 60px)', left: 'calc(49.5% + 120px)' }
-        },
-        { // Button 2 - second instance
-            button: { top: '60%', left: '45%' },
-            popup: { top: 'calc(60% - 60px)', left: 'calc(40% + 120px)' }
-        },
-        { // Button 2 - third instance
-            button: { top: '45%', left: '35%' },
-            popup: { top: 'calc(45% - 60px)', left: 'calc(35% + 120px)' }
-        },
-        { // Button 3 - first instance
-            button: { top: '14.5%', left: '63%' },
-            popup: { top: 'calc(14.5% - 60px)', left: 'calc(63% + 120px)' }
-        },
-        { // Button 3 - second instance
-            button: { top: '20%', left: '60%' },
-            popup: { top: 'calc(20% - 60px)', left: 'calc(60% + 120px)' }
-        },
-        { // Button 3 - third instance
-            button: { top: '25%', left: '65%' },
-            popup: { top: 'calc(25% - 60px)', left: 'calc(65% + 120px)' }
-        },
-        { // Button 4 - first instance
-            button: { top: '70%', left: '77.5%' },
-            popup: { top: 'calc(70% - 60px)', left: 'calc(77.5% + 120px)' }
-        },
-        { // Button 4 - second instance
-            button: { top: '65%', left: '80%' },
-            popup: { top: 'calc(65% - 60px)', left: 'calc(80% + 120px)' }
-        },
-        { // Button 4 - third instance
-            button: { top: '60%', left: '75%' },
-            popup: { top: 'calc(60% - 60px)', left: 'calc(75% + 120px)' }
-        }
-    ];
-
     // Add missing state for DB-driven diagram popup
     const [dbPopupHotspot, setDbPopupHotspot] = React.useState(null);
     const [dbPopupQuantity, setDbPopupQuantity] = React.useState(1);
@@ -1285,14 +934,9 @@ const ProductsPage = () => {
             diagramProduct = frameProducts.find(p => p.title === selectedPart && p.image && (p.hotspots || p.textBoxes));
         }
 
-        // Always show the hardcoded headlight diagram and UI
-        // ...existing headlight diagram code (as above)...
-        // After that, show DB-driven diagram if available
+        // Show DB-driven diagram if available
         return (
             <>
-                {/* Hardcoded headlight diagram and UI */}
-                {/* ...existing code for headlight diagram and popup... */}
-
                 {/* DB-driven interactive diagram */}
                 {diagramProduct && diagramProduct.image && (
                     <Box sx={{ position: 'relative', width: '100%', maxWidth: '900px', margin: '0 auto', mb: 4 }}>
@@ -1342,9 +986,6 @@ const ProductsPage = () => {
                             const hotspotY = dbPopupHotspot.y ?? 0;
                             const popupX = tb.x ?? 0;
                             const popupY = tb.y ?? 0;
-
-                            // Find the real product id for Add to Cart
-                            const productId = diagramProduct.id || tb.productId || tb.id;
 
                             // Add to Cart handler for popup
                             const handlePopupAddToCart = async () => {
@@ -1573,7 +1214,7 @@ const ProductsPage = () => {
                         <NextButton
                             onClick={() => setActiveStep(activeStep + 1)}
                             sx={{ ml: activeStep > 1 ? 2 : 0 }}
-                            disabled={activeStep === 1 && (!selectedDisplacement || !selectedYear || !selectedModel)}
+                            disabled={activeStep === 1 && (!selectedDisplacement || !selectedYear)}
                         >
                             Next
                         </NextButton>
