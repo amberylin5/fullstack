@@ -16,7 +16,7 @@ const AccountsList = () => {
   const navigate = useNavigate();
 
   const fetchAccounts = async () => {
-    const res = await fetch('http://localhost:3002/api/accounts');
+    const res = await fetch('http://localhost:3001/api/accounts');
     const data = await res.json();
     setAccounts(data);
   };

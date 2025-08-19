@@ -57,6 +57,18 @@ app.use('/api/cart', require('./routes/cart'));
 const descriptionRoutes = require('./routes/description');
 app.use('/api/description', descriptionRoutes);
 
+const adminRoutes = require('./routes/admin');
+const authRoutes = require('./routes/auth');
+const productRoutes = require('./routes/Product');
+const partRoutes = require('./routes/Part');
+//const path = require('path');
+
+// Use routes
+app.use('/api/admin', adminRoutes);
+app.use('/api/auth', authRoutes);
+app.use('/api/products', productRoutes);
+app.use('/api/parts', partRoutes);
+
 // Dashboard routes
 const dashboardRouter = require('./routes/dashboard');
 app.use('/api/dashboard', dashboardRouter);

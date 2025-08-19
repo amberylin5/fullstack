@@ -173,6 +173,7 @@ const AdminDashboard = () => {
       alignItems: 'center'
     }
   };
+  
 
   const DonutChart = ({ data }) => {
     if (!data?.length) return <p style={{ fontSize: '14px', color: '#888' }}>No data available.</p>;
