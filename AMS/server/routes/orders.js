@@ -3,6 +3,7 @@ const router = express.Router();
 const { Order, CartItem, Part, Account, sequelize } = require('../models'); // Changed 'orders' to 'Order'
 const { Op } = require('sequelize');
 const authMiddleware = require('../middleware/auth');
+const { v4: uuidv4 } = require('uuid');
 
 // POST /api/orders - Create new order from cart
 router.post('/', async (req, res) => {
@@ -32,13 +33,17 @@ router.post('/', async (req, res) => {
       !item.part?.price || item.part?.price === 0
     );
 
+    // Generate a unique order group ID for this checkout session
+    const orderGroupId = uuidv4();
+
     // Create order in transaction
-    const order = await sequelize.transaction(async (transaction) => {
+    const orderItems = await sequelize.transaction(async (transaction) => {
       // Create order items - using Order directly
-      const orderItems = await Promise.all(
+      const createdOrderItems = await Promise.all(
         cartItems.map(item => 
           Order.create({
             ...customerInfo,
+            orderGroupId, // Add the same group ID to all items in this checkout
             partId: item.partId,
             partName: item.part?.partName || 'Unknown Product',
             price: item.part?.price || 0,
@@ -60,15 +65,10 @@ router.post('/', async (req, res) => {
       return createdOrderItems;
     });
 
-    const createdAt = orderItems[0].createdAt;
-    const email = orderItems[0].email;
-    const date = new Date(createdAt).toLocaleDateString();
-    const orderGroupId = `${email}_${date}`.replace(/[^a-zA-Z0-9]/g, '_');
-
     res.status(201).json({
       success: true,
-      orderGroupId,
-      isRfq:  order.filter(item => item.isRfq),
+      orderGroupId, // Return the group ID to frontend
+      isRfq: hasRfqItems,
       message: hasRfqItems 
         ? 'RFQ submitted successfully. You will receive a quotation by email.' 
         : 'Order created successfully'
@@ -290,6 +290,42 @@ router.patch('/:id/rfq', async (req, res) => {
       error: 'Failed to update RFQ status',
       details: process.env.NODE_ENV === 'development' ? err.message : undefined
     });
+  }
+});
+
+// GET /api/orders/group/:orderGroupId - Get orders by group ID
+router.get('/group/:orderGroupId', async (req, res) => {
+  try {
+    const orders = await Order.findAll({
+      where: { orderGroupId: req.params.orderGroupId },
+      include: [{
+        model: Part,
+        as: 'part',
+        attributes: ['partName']
+      }],
+      order: [['createdAt', 'ASC']]
+    });
+
+    if (orders.length === 0) {
+      return res.status(404).json({ error: 'Order group not found' });
+    }
+
+    res.json({
+      orderGroupId: req.params.orderGroupId,
+      customerInfo: {
+        firstName: orders[0].firstName,
+        lastName: orders[0].lastName,
+        email: orders[0].email,
+        contactNumber: orders[0].contactNumber,
+        zipCode: orders[0].zipCode
+      },
+      createdAt: orders[0].createdAt,
+      items: orders,
+      totalValue: orders.reduce((sum, item) => sum + (item.price * item.quantity), 0)
+    });
+  } catch (err) {
+    console.error('Error fetching order group:', err);
+    res.status(500).json({ error: 'Failed to fetch order group' });
   }
 });
 
