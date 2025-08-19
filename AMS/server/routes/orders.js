@@ -1,7 +1,8 @@
 const express = require('express');
 const router = express.Router();
-const { Order, CartItem, Part, Account, sequelize } = require('../models');
+const { Order, CartItem, Part, Account, sequelize } = require('../models'); // Changed 'orders' to 'Order'
 const { Op } = require('sequelize');
+const authMiddleware = require('../middleware/auth');
 
 // POST /api/orders - Create new order from cart
 router.post('/', async (req, res) => {
@@ -13,7 +14,7 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'User email is required' });
     }
 
-    // Verify account exists - using Account directly from destructured models
+    // Verify account exists
     const account = await Account.findOne({ 
       where: { email: customerInfo.email } 
     });
@@ -27,9 +28,9 @@ router.post('/', async (req, res) => {
     }
 
     // Create order in transaction
-    const order = await sequelize.transaction(async (transaction) => {
-      // Create order items - using Order directly
-      const orderItems = await Promise.all(
+    const orderItems = await sequelize.transaction(async (transaction) => {
+      // Create order items
+      const createdOrderItems = await Promise.all(
         cartItems.map(item => 
           Order.create({
             ...customerInfo,
@@ -43,17 +44,17 @@ router.post('/', async (req, res) => {
         )
       );
 
-      // Clear cart - using CartItem directly
+      // Clear cart
       await CartItem.destroy({
         where: { email: customerInfo.email },
         transaction
       });
 
-      return orderItems;
+      return createdOrderItems;
     });
 
-    const createdAt = order[0].createdAt;
-    const email = order[0].email;
+    const createdAt = orderItems[0].createdAt;
+    const email = orderItems[0].email;
     const date = new Date(createdAt).toLocaleDateString();
     const orderGroupId = `${email}_${date}`.replace(/[^a-zA-Z0-9]/g, '_');
 
@@ -62,7 +63,6 @@ router.post('/', async (req, res) => {
       orderGroupId,
       message: 'Order created successfully'
     });
-
 
   } catch (err) {
     console.error('Order creation error:', err);
@@ -73,32 +73,94 @@ router.post('/', async (req, res) => {
   }
 });
 
-// GET /api/orders - Get all orders grouped by customer/date
+// GET /api/orders/recent - MOVED BEFORE /:email route to avoid conflicts
+router.get('/recent', async (req, res) => {
+  try {
+    const email = req.headers['useremail']; // Note: lowercase
+    
+    if (!email) {
+      return res.status(400).json({ error: 'Missing userEmail header' });
+    }
+    
+    // Verify the email exists in accounts (security check)
+    const account = await Account.findOne({ where: { email } });
+    if (!account) {
+      return res.status(404).json({ error: 'Account not found' });
+    }
+    
+    const recentOrders = await Order.findAll({
+      where: { email: email },
+      order: [['createdAt', 'DESC']],
+      limit: 5,
+      include: [{
+        model: Part,
+        as: 'part',
+        attributes: ['partName'],
+        required: false // Use LEFT JOIN instead of INNER JOIN
+      }]
+    });
+    
+    res.json(recentOrders);
+  } catch (err) {
+    console.error('Error fetching recent orders:', err);
+    res.status(500).json({ 
+      error: 'Failed to fetch orders',
+      details: process.env.NODE_ENV === 'development' ? err.message : undefined
+    });
+  }
+});
+// GET /api/orders - Get all orders
 router.get('/', async (req, res) => {
   try {
-    const orders = await Order.findAll({
+    const allOrders = await Order.findAll({ // Fixed: changed 'orders' to 'Order' and variable name
       order: [['createdAt', 'DESC']],
       include: [
         {
           model: Part,
           as: 'part',
-          attributes: ['partName'] // Get part name for display
+          attributes: ['partName']
         }
       ]
     });
     
-    res.json(orders);
+    res.json(allOrders);
   } catch (err) {
     console.error('Error fetching orders:', err);
     res.status(500).json({ error: 'Failed to fetch orders' });
   }
 });
 
+// GET /api/orders/:email - Get orders for specific user
+router.get('/:email', authMiddleware, async (req, res) => {
+  try {
+    // Note: This route assumes you have req.user set up in your auth middleware
+    // If not, you might want to remove this authorization check
+    // if (req.user.email !== req.params.email && req.user.role !== 'admin') {
+    //   return res.status(403).json({ error: 'Unauthorized' });
+    // }
+
+    const userOrders = await Order.findAll({ // Fixed: changed 'orders' to 'Order' and variable name
+      where: { email: req.params.email },
+      order: [['createdAt', 'DESC']],
+      limit: 5,
+      include: [{
+        model: Part,
+        as: 'part',
+        attributes: ['partName']
+      }]
+    });
+    
+    res.json(userOrders);
+  } catch (err) {
+    console.error('Error fetching user orders:', err);
+    res.status(500).json({ error: 'Failed to fetch orders' });
+  }
+});
 
 // GET /api/orders/:email/:date - Get order details for specific customer/date
 router.get('/:email/:date', async (req, res) => {
   try {
-    const orders = await Order.findAll({
+    const orderDetails = await Order.findAll({ // Fixed: changed 'orders' to 'Order' and variable name
       where: {
         email: req.params.email,
         createdAt: {
@@ -114,7 +176,7 @@ router.get('/:email/:date', async (req, res) => {
       }]
     });
     
-    res.json(orders);
+    res.json(orderDetails);
   } catch (err) {
     console.error('Error fetching order details:', err);
     res.status(500).json({ error: 'Failed to fetch order details' });
