@@ -1425,14 +1425,13 @@ const PdfUploader = ({
                       onClick={() => {
                         const groupsToToggle = groups.filter(g => g.items.some(item => item.sourceFile === file.name));
                         setVisibleGroupIds(prev => {
-                          const newSet = new Set(prev);
-                          groupsToToggle.forEach(g => {
-                            if (allGroupsVisible) {
-                              newSet.delete(g.id);
-                            } else {
+                          const newSet = new Set();
+                          // Only add the groups from this file (closing all others)
+                          if (!allGroupsVisible) {
+                            groupsToToggle.forEach(g => {
                               newSet.add(g.id);
-                            }
-                          });
+                            });
+                          }
                           return newSet;
                         });
                       }}
