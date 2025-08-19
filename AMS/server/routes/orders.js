@@ -84,7 +84,7 @@ router.post('/', async (req, res) => {
 });
 
 // GET /api/orders/recent - MOVED BEFORE /:email route to avoid conflicts
-router.get('/recent', async (req, res) => {
+router.get('api/recent', async (req, res) => {
   try {
     const email = req.headers['useremail']; // Note: lowercase
     
