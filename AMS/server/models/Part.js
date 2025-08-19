@@ -14,7 +14,7 @@ module.exports = (sequelize, DataTypes) => {
       }
     },
     partName: {
-      type: DataTypes.STRING(800),
+      type: DataTypes.STRING(2000),
       allowNull: false
     },
     partNumber: {

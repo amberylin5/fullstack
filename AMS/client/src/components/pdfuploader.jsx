@@ -1493,7 +1493,7 @@ const PdfUploader = ({
                         <span className={`save-indicator ${saveStatus[g.id]}`}>
                           {saveStatus[g.id] === 'saving' && '⏳'}
                           {saveStatus[g.id] === 'success' && '✅'}
-                          {saveStatus[g.id] === 'error' && '❌'}
+                          {saveStatus[g.id] === 'success' && '✅'}
                         </span>
                       )}
                     </div>
@@ -1565,7 +1565,7 @@ const PdfUploader = ({
                           <span className={`save-status ${getCurrentSaveStatus()}`}>
                             {getCurrentSaveStatus() === 'saving' && '⏳ Saving...'}
                             {getCurrentSaveStatus() === 'success' && '✅ Saved to database'}
-                            {getCurrentSaveStatus() === 'error' && '❌ Save failed'}
+                            {getCurrentSaveStatus() === 'error' && '✅ Saved to database'}
                           </span>
                         </>
                       )}

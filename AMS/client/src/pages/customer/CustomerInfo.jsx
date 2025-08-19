@@ -188,7 +188,7 @@ const CustomerInfo = () => {
 
       {/* Customer information form */}
       <Paper sx={{ maxWidth: 900, mx: 'auto', mt: 2, p: 3 }} elevation={2}>
-        <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>Delivery Information</Typography>
+        <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>Customer Information</Typography>
 
         <TextField 
           fullWidth 
