@@ -93,7 +93,7 @@ const AddProduct = () => {
             const data = await res.json();
 
             if (res.ok) {
-                setDescription(data.description);
+                setDescription(data.description.replace(/"/g, '')); // Remove double quotes
                 setSnackbarMessage('Description generated!');
                 setSnackbarSeverity('success');
             } else {
@@ -509,16 +509,6 @@ const AddProduct = () => {
                 return;
             }
 
-            // Ensure description is a string
-            let descriptionToSubmit = description;
-            if (Array.isArray(descriptionToSubmit)) {
-                descriptionToSubmit = descriptionToSubmit.join('\n');
-            } else if (typeof descriptionToSubmit === 'object' && descriptionToSubmit !== null) {
-                descriptionToSubmit = JSON.stringify(descriptionToSubmit);
-            } else if (typeof descriptionToSubmit !== 'string') {
-                descriptionToSubmit = String(descriptionToSubmit);
-            }
-
             setConfirmDialogOpen(true);
         } catch (error) {
             console.error('Error:', error);
@@ -644,13 +634,6 @@ const AddProduct = () => {
             if (fileInput.files[0]) {
                 formData.append('image', fileInput.files[0]);
             }
-
-            // Append other fields
-            formData.append('price', Number(price));
-            formData.append(
-                'description',
-                typeof description === 'string' ? description : JSON.stringify(description)
-            );
 
             // Send product creation request
             const response = await fetch('http://localhost:3002/api/products', {
@@ -954,8 +937,8 @@ const AddProduct = () => {
                     <TextField
                         fullWidth
                         label="Description"
-                        value={description}
-                        onChange={(e) => setDescription(e.target.value)}
+                        value={description.replace(/"/g, '')} // Remove double quotes
+                        onChange={(e) => setDescription(e.target.value.replace(/"/g, ''))} // Remove double quotes
                         multiline
                         rows={4}
                         placeholder="Auto-generated or manually entered description"

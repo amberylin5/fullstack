@@ -572,22 +572,24 @@ const ProductsPage = () => {
                                                     }}>
                                                         <Typography variant="body2" sx={{
                                                             textAlign: 'center',
-                                                            fontWeight: 'bold', // Make title bold
+                                                            fontWeight: 'bold',
                                                             color: selectedPart === product.title ? '#E21E27' : 'inherit',
-                                                            mb: 1 // Add margin bottom
+                                                            mb: 1
                                                         }}>
                                                             {product.title}
+                                                            {product.description && product.description !== product.title && (
+                                                                <>
+                                                                    <br />
+                                                                    <span style={{
+                                                                        fontWeight: 'normal',
+                                                                        fontSize: '0.8rem',
+                                                                        color: '#666'
+                                                                    }}>
+                                                                        {product.description.replace(/"/g, '')}
+                                                                    </span>
+                                                                </>
+                                                            )}
                                                         </Typography>
-                                                        {/* Add description under the title */}
-                                                        {product.description && (
-                                                            <Typography variant="body2" sx={{
-                                                                textAlign: 'center',
-                                                                fontSize: '0.8rem',
-                                                                color: '#666'
-                                                            }}>
-                                                                {product.description}
-                                                            </Typography>
-                                                        )}
                                                         <ViewDiagramButton
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
@@ -776,17 +778,19 @@ const ProductsPage = () => {
                                                             mb: 1 // Add margin bottom
                                                         }}>
                                                             {product.title}
+                                                            {product.description && product.description !== product.title && (
+                                                                <>
+                                                                    <br />
+                                                                    <span style={{
+                                                                        fontWeight: 'normal',
+                                                                        fontSize: '0.8rem',
+                                                                        color: '#666'
+                                                                    }}>
+                                                                        {product.description.replace(/"/g, '')}
+                                                                    </span>
+                                                                </>
+                                                            )}
                                                         </Typography>
-                                                        {/* Add description under the title */}
-                                                        {product.description && (
-                                                            <Typography variant="body2" sx={{
-                                                                textAlign: 'center',
-                                                                fontSize: '0.8rem',
-                                                                color: '#666'
-                                                            }}>
-                                                                {product.description}
-                                                            </Typography>
-                                                        )}
                                                         <ViewDiagramButton
                                                             onClick={(e) => {
                                                                 e.stopPropagation();
