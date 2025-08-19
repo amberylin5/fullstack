@@ -235,10 +235,6 @@ const Profile = () => {
 
       {/* Action buttons */}
       <Box sx={{ display: 'flex', justifyContent: 'center', gap: 2, flexWrap: 'wrap' }}>
-        <Button variant="contained" size="large" onClick={() => navigate('/admin/home')} disabled={!isLoggedIn} sx={{ backgroundColor: '#1976d2', color: 'white', px: 4, py: 1.5, fontSize: '1rem', '&:hover': { backgroundColor: '#1565c0' }, '&:disabled': { backgroundColor: '#ccc' } }}>
-          GO TO ADMIN PAGE
-        </Button>
-
         <Button variant="contained" size="large" component="a" href="/account/login" target="_blank" rel="noopener noreferrer" sx={{ backgroundColor: '#1976d2', color: 'white', px: 4, py: 1.5, fontSize: '1rem', '&:hover': { backgroundColor: '#1565c0' } }}>
           LOGIN (NEW TAB)
         </Button>
