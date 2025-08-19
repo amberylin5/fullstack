@@ -1,11 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
-  Box, Typography, Button, Divider, TextField, Paper
+  Box, Typography, Button, Divider, TextField, Paper, Alert, Checkbox, FormControlLabel,
+  Table, TableBody, TableRow, TableCell
 } from '@mui/material';
 import { useNavigate } from 'react-router-dom';
 import axios from 'axios';
 import '../../styles/PageLayout.css';
 import Breadcrumb from '../../components/Breadcrumb';
+
+const API_BASE = 'http://localhost:3001';
 
 const CustomerInfo = () => {
   const navigate = useNavigate();
@@ -15,20 +18,43 @@ const CustomerInfo = () => {
     firstName: '',
     lastName: '',
     contactNumber: '',
-    email: userEmail || '', // Pre-fill with logged-in user's email
+    email: userEmail || '',
     zipCode: ''
   });
 
-  const [message, setMessage] = useState('');
+  const [cartItems, setCartItems] = useState([]);
   const [loading, setLoading] = useState(false);
+  const [message, setMessage] = useState('');
+  const [confirmed, setConfirmed] = useState(false);
+
+  // Check if cart has RFQ items (items with null/undefined/0 price)
+  const rfqItems = cartItems.filter(item => 
+    item.part?.price === null || 
+    item.part?.price === undefined || 
+    item.part?.price === 0
+  );
+  const hasRFQItems = rfqItems.length > 0;
 
   useEffect(() => {
+    const fetchCartItems = async () => {
+      if (!userEmail) return;
+      try {
+        const response = await axios.get(`${API_BASE}/api/cart/${userEmail}`, {
+          params: { includeParts: true }
+        });
+        setCartItems(response.data);
+      } catch (err) {
+        console.error("Failed to fetch cart:", err);
+      }
+    };
+
+    fetchCartItems();
+    
     const savedZip = localStorage.getItem('userZipCode');
     if (savedZip) {
       setFormData(prev => ({ ...prev, zipCode: savedZip }));
     }
     
-    // Pre-fill email if user is logged in
     if (userEmail && !formData.email) {
       setFormData(prev => ({ ...prev, email: userEmail }));
     }
@@ -46,27 +72,17 @@ const CustomerInfo = () => {
     setMessage('');
 
     try {
-      // Get the authenticated user's email from localStorage
       const authEmail = localStorage.getItem("userEmail");
-      if (!authEmail) {
-        throw new Error("User not authenticated");
-      }
+      if (!authEmail) throw new Error("User not authenticated");
 
-      // Validate form data
       if (!formData.firstName || !formData.lastName || !formData.contactNumber || !formData.zipCode) {
         throw new Error("Please fill all required fields");
       }
 
-      // Get cart items
-      const cartResponse = await axios.get(`http://localhost:3001/api/cart/${authEmail}`, {
-        params: { includeParts: true }
-      });
-
-      if (cartResponse.data.length === 0) {
-        throw new Error("Your cart is empty");
+      if (hasRFQItems && !confirmed) {
+        throw new Error("Please confirm the RFQ items before proceeding");
       }
 
-      // Submit order - use authEmail instead of formData.email
       const orderData = {
         customerInfo: {
           firstName: formData.firstName,
@@ -75,15 +91,14 @@ const CustomerInfo = () => {
           zipCode: formData.zipCode,
           email: authEmail
         },
-        cartItems: cartResponse.data
+        cartItems: cartItems,
+        isRFQ: hasRFQItems
       };
 
-      const response = await axios.post('http://localhost:3001/api/orders', orderData);
+      const response = await axios.post(`${API_BASE}/api/orders`, orderData);
 
-      // Clear cart
-      await axios.delete(`http://localhost:3001/api/cart/${authEmail}`);
+      await axios.delete(`${API_BASE}/api/cart/${authEmail}`);
 
-      // Save zip code and navigate
       localStorage.setItem('userZipCode', formData.zipCode);
       navigate(`/qrcode/${response.data.orderGroupId}`);
 
@@ -129,8 +144,50 @@ const CustomerInfo = () => {
         </Box>
       </Box>
 
+      {/* RFQ Items Section */}
+      {hasRFQItems && (
+        <Paper elevation={2} sx={{ maxWidth: 900, mx: 'auto', mt: 3, p: 3, mb: 3 }}>
+          <Typography variant="h6" sx={{ mb: 2, fontWeight: 'bold' }}>
+            Items Requiring Quotation
+          </Typography>
+          <Alert severity="info" sx={{ mb: 2 }}>
+            These items require price quotation. Our sales team will contact you with pricing.
+          </Alert>
+          
+          <Table>
+            <TableBody>
+              {rfqItems.map((item, index) => (
+                <TableRow key={index}>
+                  <TableCell sx={{ borderBottom: 'none' }}>
+                    <Typography>{item.part?.partName || 'Part Name'}</Typography>
+                  </TableCell>
+                  <TableCell sx={{ borderBottom: 'none' }}>
+                    <Typography>Qty: {item.quantity}</Typography>
+                  </TableCell>
+                  <TableCell sx={{ borderBottom: 'none', textAlign: 'right' }}>
+                    <Typography>Price: ~</Typography>
+                  </TableCell>
+                </TableRow>
+              ))}
+            </TableBody>
+          </Table>
+
+          <FormControlLabel
+            control={
+              <Checkbox
+                checked={confirmed}
+                onChange={(e) => setConfirmed(e.target.checked)}
+                color="primary"
+              />
+            }
+            label="I understand these items require price quotation and I'll be contacted by email"
+            sx={{ mt: 2 }}
+          />
+        </Paper>
+      )}
+
       {/* Customer information form */}
-      <Paper sx={{ maxWidth: 900, mx: 'auto', mt: 4, p: 3 }} elevation={2}>
+      <Paper sx={{ maxWidth: 900, mx: 'auto', mt: 2, p: 3 }} elevation={2}>
         <Typography variant="h6" fontWeight="bold" sx={{ mb: 2 }}>Delivery Information</Typography>
 
         <TextField 
@@ -188,9 +245,9 @@ const CustomerInfo = () => {
             variant="contained" 
             sx={{ backgroundColor: 'red' }} 
             onClick={handleSubmit} 
-            disabled={loading}
+            disabled={loading || (hasRFQItems && !confirmed)}
           >
-            {loading ? 'Processing...' : 'Place Order'}
+            {loading ? 'Processing...' : hasRFQItems ? 'Submit RFQ Request' : 'Place Order'}
           </Button>
         </Box>
       </Paper>

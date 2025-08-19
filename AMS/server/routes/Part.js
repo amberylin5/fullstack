@@ -1,6 +1,7 @@
 const express = require('express');
 const router = express.Router();
 const { Part, Product } = require('../models');
+const { Op } = require('sequelize');
 
 // Create a new part linked to a product
 router.post('/', async (req, res) => {
@@ -66,6 +67,43 @@ router.delete('/:id', async (req, res) => {
   } catch (error) {
     console.error('Error deleting part:', error);
     res.status(500).json({ error: 'Failed to delete part' });
+  }
+});
+
+router.post('/frequently-bought', async (req, res) => {
+  try {
+    const { partIds } = req.body; // Array of part IDs currently in cart
+    if (!partIds || partIds.length === 0) return res.json([]);
+
+    // Find all parts that belong to the same products as the cart parts
+    const cartParts = await Part.findAll({
+      where: { id: partIds }
+    });
+
+    const productIds = cartParts.map(p => p.productId);
+
+    // Find related parts in the same products, excluding the cart parts
+    const relatedParts = await Part.findAll({
+      where: {
+        productId: productIds,
+        id: { [Op.notIn]: partIds }
+      },
+      include: [{ model: Product, as: 'product' }]
+    });
+
+    res.json(
+      relatedParts.map(part => ({
+        id: part.id,
+        partName: part.partName,
+        partNumber: part.partNumber,
+        price: part.price,
+        productId: part.productId,
+        productTitle: part.product?.title || ''
+      }))
+    );
+  } catch (error) {
+    console.error('Error fetching frequently bought together parts:', error);
+    res.status(500).json({ error: 'Failed to fetch related parts' });
   }
 });
 

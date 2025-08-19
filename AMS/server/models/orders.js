@@ -30,6 +30,23 @@ module.exports = (sequelize, DataTypes) => {
       type: DataTypes.DATE,
       defaultValue: DataTypes.NOW
     },
+    isRfq: {
+      type: DataTypes.BOOLEAN,
+      defaultValue: false
+    },
+    rfqStatus: {
+      type: DataTypes.ENUM('pending', 'quoted', 'rejected'),
+      defaultValue: 'pending',
+      allowNull: true
+    },
+    quotedPrice: {
+      type: DataTypes.DECIMAL(10, 2),
+      allowNull: true
+    },
+    adminNotes: {
+      type: DataTypes.TEXT,
+      allowNull: true
+    },
     // Virtual field for product name
     partName: {
       type: DataTypes.VIRTUAL,

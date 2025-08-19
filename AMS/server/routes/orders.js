@@ -27,10 +27,15 @@ router.post('/', async (req, res) => {
       return res.status(400).json({ error: 'Cart is empty' });
     }
 
+    // Check if this is an RFQ order
+    const hasRfqItems = cartItems.some(item => 
+      !item.part?.price || item.part?.price === 0
+    );
+
     // Create order in transaction
-    const orderItems = await sequelize.transaction(async (transaction) => {
-      // Create order items
-      const createdOrderItems = await Promise.all(
+    const order = await sequelize.transaction(async (transaction) => {
+      // Create order items - using Order directly
+      const orderItems = await Promise.all(
         cartItems.map(item => 
           Order.create({
             ...customerInfo,
@@ -39,7 +44,9 @@ router.post('/', async (req, res) => {
             price: item.part?.price || 0,
             quantity: item.quantity,
             discount: item.discount || 0,
-            status: 'pending'
+            status: 'pending',
+            isRfq: !item.part?.price || item.part?.price === 0,
+            rfqStatus: hasRfqItems ? 'pending' : null
           }, { transaction })
         )
       );
@@ -61,7 +68,10 @@ router.post('/', async (req, res) => {
     res.status(201).json({
       success: true,
       orderGroupId,
-      message: 'Order created successfully'
+      isRfq:  order.filter(item => item.isRfq),
+      message: hasRfqItems 
+        ? 'RFQ submitted successfully. You will receive a quotation by email.' 
+        : 'Order created successfully'
     });
 
   } catch (err) {
@@ -226,6 +236,58 @@ router.put('/:id', async (req, res) => {
     console.error('Error updating order status:', err);
     res.status(500).json({ 
       error: 'Failed to update order status',
+      details: process.env.NODE_ENV === 'development' ? err.message : undefined
+    });
+  }
+});
+
+router.patch('/:id/rfq', async (req, res) => {
+  try {
+    const { id } = req.params;
+    const { rfqStatus, quotedPrice, adminNotes } = req.body;
+
+    // Validate RFQ status
+    const validStatuses = ['pending', 'quoted', 'rejected'];
+    if (!validStatuses.includes(rfqStatus)) {
+      return res.status(400).json({ 
+        error: 'Invalid status. Must be one of: pending, quoted, rejected' 
+      });
+    }
+
+    // Find and update the order
+    const order = await Order.findByPk(id);
+    if (!order) {
+      return res.status(404).json({ error: 'Order not found' });
+    }
+
+    if (!order.isRfq) {
+      return res.status(400).json({ error: 'This is not an RFQ order' });
+    }
+
+    const updates = {
+      rfqStatus,
+      quotedPrice: rfqStatus === 'quoted' ? quotedPrice : null,
+      adminNotes
+    };
+
+    if (rfqStatus === 'quoted' && !quotedPrice) {
+      return res.status(400).json({ error: 'Quoted price is required' });
+    }
+
+    await order.update(updates);
+
+    // TODO: Send email notification to customer here
+
+    res.json({
+      success: true,
+      message: 'RFQ status updated successfully',
+      order
+    });
+
+  } catch (err) {
+    console.error('Error updating RFQ status:', err);
+    res.status(500).json({ 
+      error: 'Failed to update RFQ status',
       details: process.env.NODE_ENV === 'development' ? err.message : undefined
     });
   }
