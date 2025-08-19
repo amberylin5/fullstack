@@ -19,19 +19,19 @@ const registerSchema = yup.object().shape({
 });
 
 router.get('/profile', authMiddleware, async (req, res) => {
-    try {
-        const user = await Account.findByPk(req.session.userId, {
-            attributes: ['id', 'email', 'firstName', 'role', 'createdAt']
-        });
+  try {
+    const user = await Account.findByPk(req.session.userId, {
+      attributes: ['id', 'email', 'firstName', 'role', 'createdAt']
+    });
 
-        if (!user) {
-            return res.status(404).json({ message: 'User not found' });
-        }
-
-        res.json(user);
-    } catch (error) {
-        res.status(500).json({ message: 'Server error' });
+    if (!user) {
+      return res.status(404).json({ message: 'User not found' });
     }
+
+    res.json(user);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error' });
+  }
 });
 
 router.put('/profile', authMiddleware, async (req, res) => {
@@ -130,6 +130,16 @@ router.post('/register', async (req, res) => {
       error: error.message 
     });
   }
+});
+
+router.post('/logout', (req, res) => {
+  req.session.destroy(err => {
+    if (err) {
+      return res.status(500).json({ message: 'Failed to logout' });
+    }
+    res.clearCookie('connect.sid'); // Or your session cookie name
+    res.json({ message: 'Logged out successfully' });
+  });
 });
 
 module.exports = router;
