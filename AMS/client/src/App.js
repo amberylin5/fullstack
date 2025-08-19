@@ -43,9 +43,7 @@ import QrCode from './pages/customer/QrCode';
 
 import Profile from './pages/customer/Profile';
 
-import YamahaProducts from './pages/customer/brands/YamahaProducts';
 import HondaProducts from './pages/customer/brands/HondaProducts';
-import BoschProducts from './pages/customer/brands/BoschProducts';
 
 function App() {
   return (
@@ -77,9 +75,7 @@ function MainLayout() {
           <Route path="/customerinfo" element={<CustomerInfoWrapper />} />
           <Route path="/qrcode/:orderId" element={<QrCode />} />
           <Route path="/profile" element={<Profile />} />
-          <Route path="/yamahaproducts" element={<YamahaProducts />} />
           <Route path="/hondaproducts" element={<HondaProducts />} />
-          <Route path="/boschproducts" element={<BoschProducts />} />
 
           <Route path="/account/login" element={<Login />} />
           <Route path="/account/reset-password/:token" element={<ResetPassword />} />
