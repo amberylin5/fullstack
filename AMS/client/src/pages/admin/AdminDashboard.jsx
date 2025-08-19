@@ -4,17 +4,22 @@ import apiService from '../../services/api';
 const AdminDashboard = () => {
   const [data, setData] = useState({
     topCustomers: [],
-    topBikeParts: [],
-    topBikeModels: [],
-    requiredParts: []
+    topCategories: [],
+    topModels: [],
+    topParts: [],
+    isLoading: true,
+    error: null
   });
 
   const updateData = useCallback(() => {
-    // Fetch data individually with fallbacks for failed requests
+    setData(prev => ({ ...prev, isLoading: true, error: null }));
+
     const fetchWithFallback = async (endpoint, fallback = []) => {
       try {
-        const res = await apiService.get(endpoint);
-        return await res.json();
+        const res = await apiService.get(`/api/dashboard${endpoint}`);
+        const json = await res.json();
+        // Defensive: if not array, fallback
+        return Array.isArray(json) ? json : fallback;
       } catch (error) {
         console.error(`Failed to fetch ${endpoint}:`, error);
         return fallback;
@@ -22,87 +27,54 @@ const AdminDashboard = () => {
     };
 
     Promise.all([
-      fetchWithFallback('/api/admin/analytics', { counts: { products: 0, reviews: 0, accounts: 0, orders: 0 }, recent: { reviews: [], orders: [] } }),
-      fetchWithFallback('/api/admin/accounts', []),
-      fetchWithFallback('/api/admin/products', []),
-      fetchWithFallback('/api/admin/reviews', []),
-      fetchWithFallback('/api/admin/orders', [])
+      fetchWithFallback('/top-customers', []),
+      fetchWithFallback('/top-categories', []),
+      fetchWithFallback('/top-models', []),
+      fetchWithFallback('/top-parts', [])
     ])
-      .then(([analytics, accounts, products, reviews, orders]) => {
+      .then(([customers, categories, models, parts]) => {
         const pieColors = ['#4f46e5', '#f59e0b', '#8b5cf6'];
-        
-        // Create an order count per customer
-        const orderCounts = accounts.reduce((map, account) => {
-          map[account.email] = orders.filter(order => order.email === account.email).length;  
-          return map;
-        }, {});
-
-        // Create top customers based on order counts
-        const customers = accounts.filter(acc => acc.role === 'customer');
-        const orderedCustomers = customers.map(customer => ({
-          ...customer,
-          orderCount: orderCounts[customer.email] || 0
-        })).sort((a, b) => b.orderCount - a.orderCount).slice(0, 5);
-        
-        // Create product categories data
-        const productCategories = products.reduce((acc, product) => {
-          const category = product.title.split(' ')[0]; // First word as category
-          acc[category] = (acc[category] || 0) + 1;
-          return acc;
-        }, {});
-        
-        // Create parts data from products
-        const partsData = products.flatMap(product => {
-          console.log('Product:', product.title, 'Parts:', product.parts);
-          return product.parts ? product.parts.map(part => part.partName) : [];
-        });
-        
-        // If no parts from association, create some sample parts for display
-        if (partsData.length === 0) {
-          const sampleParts = [
-            'WiFi Module', 'Control Panel', 'Power Supply Unit', 'Ethernet Port',
-            'LED Display', 'Touch Sensor', 'Circuit Board', 'Antenna Module',
-            'Temperature Sensor', 'Humidity Sensor', 'Motion Detector', 'Light Sensor',
-            'Pressure Sensor', 'Microprocessor', 'Memory Module', 'Battery Pack',
-            'Wireless Transmitter', 'Protective Casing'
-          ];
-          partsData.push(...sampleParts);
-        }
 
         setData({
-          topCustomers: orderedCustomers.map((customer) => ({
-            name: `${customer.firstName} ${customer.lastName}`,
-            orders: customer.orderCount
+          topCustomers: customers.map(customer => ({
+            name: customer.name,
+            orders: customer.totalOrders
           })),
-          topBikeParts: Object.entries(productCategories).slice(0, 3).map(([category, count]) => ({
-            name: category,
-            enquiries: count * 2 // Mock enquiry count
-          })),
-          topBikeModels: products.slice(0, 3).map((product, idx) => ({
-            name: product.title,
-            enquiries: Math.floor(Math.random() * 20) + 5,
+          topCategories: categories.map((category, idx) => ({
+            name: category.category,
+            enquiries: category.enquiries,
+            avgPriority: category.avgPriority,
+            newEnquiries: category.newEnquiries,
             color: pieColors[idx % pieColors.length]
           })),
-          requiredParts: partsData.slice(0, 10).map(partName => ({
-            name: partName
-          }))
+          topModels: models.map((model, idx) => ({
+            name: model.model,
+            enquiries: model.enquiries,
+            activeEnquiries: model.activeEnquiries,
+            urgentEnquiries: model.urgentEnquiries,
+            color: pieColors[idx % pieColors.length]
+          })),
+          topParts: parts.map(part => ({
+            name: part.partName,
+            totalSold: part.totalSold
+          })),
+          isLoading: false,
+          error: null
         });
       })
       .catch((err) => {
-        console.error("❌ Dashboard fetch error:", err);
-        // Set empty data on error
-        setData({
-          topCustomers: [],
-          topBikeParts: [],
-          topBikeModels: [],
-          requiredParts: []
-        });
+        console.error("Dashboard fetch error:", err);
+        setData(prev => ({
+          ...prev,
+          isLoading: false,
+          error: err.message
+        }));
       });
   }, []);
 
   useEffect(() => {
     updateData();
-    const interval = setInterval(updateData, 30000);
+    const interval = setInterval(updateData, 30000); // Refresh every 30 seconds
     return () => clearInterval(interval);
   }, [updateData]);
 
@@ -163,6 +135,9 @@ const AdminDashboard = () => {
       lineHeight: '1.8',
       fontSize: '14px'
     },
+    listItem: {
+      marginBottom: '8px'
+    },
     twoColumn: {
       display: 'flex',
       justifyContent: 'space-between'
@@ -171,6 +146,17 @@ const AdminDashboard = () => {
       display: 'flex',
       flexDirection: 'column',
       alignItems: 'center'
+    },
+    loading: {
+      textAlign: 'center',
+      padding: '20px'
+    },
+    error: {
+      color: '#dc2626',
+      padding: '20px',
+      backgroundColor: '#fee2e2',
+      borderRadius: '8px',
+      margin: '20px 0'
     }
   };
 
@@ -231,69 +217,130 @@ const AdminDashboard = () => {
     );
   };
 
+  if (data.isLoading) {
+    return (
+      <div style={styles.container}>
+        <h1 style={styles.title}>Dashboard</h1>
+        <div style={styles.loading}>Loading dashboard data...</div>
+      </div>
+    );
+  }
+
+  if (data.error) {
+    return (
+      <div style={styles.container}>
+        <h1 style={styles.title}>Dashboard</h1>
+        <div style={styles.error}>
+          Error loading dashboard data: {data.error}
+          <button onClick={updateData} style={{ marginLeft: '10px', padding: '5px 10px' }}>
+            Retry
+          </button>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div style={styles.container}>
       <h1 style={styles.title}>Dashboard</h1>
 
       <div style={styles.grid}>
-
         {/* Top 5 Customers */}
         <div style={styles.card}>
           <h2 style={styles.cardTitle}>Top 5 Customers</h2>
           <ul style={styles.list}>
             {data.topCustomers.length > 0 ? (
               data.topCustomers.map((item, index) => (
-                <li key={index}>{item.name} ({item.orders} orders)</li>
+                <li key={index} style={styles.listItem}>
+                  {item.name} ({item.orders} orders)
+                </li>
               ))
             ) : (
-              <li>No data available</li>
+              <li>No customer data available</li>
             )}
           </ul>
+          <div style={{marginTop: '12px', fontStyle: 'italic', color: '#555'}}>
+            <b>AI Insight:</b> These customers are your most loyal buyers. Consider offering them exclusive deals or loyalty rewards to further boost retention and sales.
+          </div>
         </div>
 
         {/* Top 3 Bike Part Categories Enquired */}
         <div style={styles.card}>
-          <h2 style={styles.cardTitle}>Top 3 Bike Part Categories Enquired</h2>
-          {data.topBikeParts.map((item, index) => (
+          <h2 style={styles.cardTitle}>Top 3 Categories</h2>
+          {data.topCategories.map((item, index) => (
             <div style={styles.barItem} key={index}>
               <div style={styles.barLabel}>{item.name}</div>
               <div
                 style={{
                   ...styles.bar,
-                  width: `${item.enquiries * 30}px`,
-                  backgroundColor: ['#8b5cf6', '#06b6d4', '#dc2626'][index % 3]
+                  width: `${item.enquiries * 20}px`,
+                  backgroundColor: item.color
                 }}
               >
                 {item.enquiries}
               </div>
             </div>
           ))}
-          <p style={styles.caption}>Number of enquiries →</p>
+          <p style={styles.caption}>
+            Avg Priority: {
+              data.topCategories[0] && !isNaN(Number(data.topCategories[0].avgPriority))
+                ? Number(data.topCategories[0].avgPriority).toFixed(1)
+                : 'N/A'
+            } |
+            New: {data.topCategories[0]?.newEnquiries || 0}
+          </p>
+          <div style={{marginTop: '12px', fontStyle: 'italic', color: '#555'}}>
+            <b>AI Insight:</b> The most enquired categories indicate current market trends. Stock up on these parts and run targeted promotions to maximize conversions.
+          </div>
         </div>
 
         {/* Top 3 Bike Models Enquired */}
         <div style={styles.card}>
-          <h2 style={styles.cardTitle}>Top 3 Bike Models Enquired</h2>
-          <DonutChart data={data.topBikeModels} />
+          <h2 style={styles.cardTitle}>Top 3 Bike Models</h2>
+          <DonutChart data={data.topModels} />
+          <div style={{ marginTop: '10px' }}>
+            {data.topModels.map((model, index) => (
+              <div key={index} style={{ fontSize: '13px', marginBottom: '4px' }}>
+                <span style={{
+                  display: 'inline-block',
+                  width: '10px',
+                  height: '10px',
+                  backgroundColor: model.color,
+                  marginRight: '6px',
+                  borderRadius: '50%'
+                }}></span>
+                Active: {model.activeEnquiries} | Urgent: {model.urgentEnquiries}
+              </div>
+            ))}
+          </div>
+          <div style={{marginTop: '12px', fontStyle: 'italic', color: '#555'}}>
+            <b>AI Insight:</b> These bike models are in high demand. Consider collaborating with manufacturers or running model-specific campaigns to attract more customers.
+          </div>
         </div>
 
         {/* Top 10 Parts Required */}
         <div style={styles.card}>
-          <h2 style={styles.cardTitle}>Top 10 Parts Required</h2>
+          <h2 style={styles.cardTitle}>Top 10 Parts</h2>
           <div style={styles.twoColumn}>
             <ul style={styles.list}>
-              {data.requiredParts.slice(0, 5).map((item, index) => (
-                <li key={index}>{index + 1}. {item.name}</li>
+              {data.topParts.slice(0, 5).map((item, index) => (
+                <li key={index} style={styles.listItem}>
+                  {index + 1}. {item.name} ({item.totalSold})
+                </li>
               ))}
             </ul>
             <ul style={styles.list}>
-              {data.requiredParts.slice(5, 10).map((item, index) => (
-                <li key={index + 5}>{index + 6}. {item.name}</li>
+              {data.topParts.slice(5, 10).map((item, index) => (
+                <li key={index + 5} style={styles.listItem}>
+                  {index + 6}. {item.name} ({item.totalSold})
+                </li>
               ))}
             </ul>
           </div>
+          <div style={{marginTop: '12px', fontStyle: 'italic', color: '#555'}}>
+            <b>AI Insight:</b> These parts are frequently required. Ensure adequate inventory and consider bundling them for upselling opportunities.
+          </div>
         </div>
-
       </div>
     </div>
   );

@@ -52,7 +52,12 @@ router.get('/top-categories', async (req, res) => {
       type: db.sequelize.QueryTypes.SELECT
     });
 
-    res.json(rows);
+    // Always return an array
+    if (!Array.isArray(rows)) {
+      res.json([rows]);
+    } else {
+      res.json(rows);
+    }
   } catch (err) {
     console.error('❌ Top Categories Error:', err.message);
     res.status(500).json({
@@ -84,7 +89,12 @@ router.get('/top-models', async (req, res) => {
       type: db.sequelize.QueryTypes.SELECT
     });
 
-    res.json(rows);
+    // Always return an array
+    if (!Array.isArray(rows)) {
+      res.json([rows]);
+    } else {
+      res.json(rows);
+    }
   } catch (err) {
     console.error('❌ Top Models Error:', err.message);
     res.status(500).json({
@@ -118,7 +128,12 @@ router.get('/top-parts', async (req, res) => {
       });
 
       if (rows && rows.length > 0) {
-        return res.json(rows);
+        // Always return an array
+        if (!Array.isArray(rows)) {
+          return res.json([rows]);
+        } else {
+          return res.json(rows);
+        }
       }
     } catch (joinError) {
       console.log('❌ JOIN failed, trying without Parts table:', joinError.message);
@@ -138,7 +153,12 @@ router.get('/top-parts', async (req, res) => {
       type: db.sequelize.QueryTypes.SELECT
     });
 
-    return res.json(rows || []);
+    // Always return an array
+    if (!Array.isArray(rows)) {
+      return res.json([rows]);
+    } else {
+      return res.json(rows || []);
+    }
 
   } catch (err) {
     console.error('❌ Top Parts Error:', err.message);
@@ -197,33 +217,47 @@ router.get('/insights/summary', async (req, res) => {
     // Get categories data
     try {
       [categories] = await db.sequelize.query(`
-        SELECT part_category AS category, COUNT(*) AS enquiries
+        SELECT 
+          part_category AS category, 
+          COUNT(*) AS enquiries,
+          AVG(CASE 
+            WHEN priority = 'low' THEN 1
+            WHEN priority = 'medium' THEN 2
+            WHEN priority = 'high' THEN 3
+            WHEN priority = 'urgent' THEN 4
+            ELSE 2
+          END) AS avgPriority,
+          COUNT(CASE WHEN status = 'new' THEN 1 END) AS newEnquiries
         FROM enquiries
         WHERE part_category IS NOT NULL
         GROUP BY part_category
         ORDER BY enquiries DESC
-        LIMIT 3
+        LIMIT 3;
       `, {
         type: db.sequelize.QueryTypes.SELECT
       });
     } catch (err) {
       console.log('❌ Categories query failed:', err.message);
       categories = [
-        { category: "Brakes", enquiries: 4 },
-        { category: "Drivetrain", enquiries: 3 },
-        { category: "Wheels", enquiries: 2 }
+        { category: "Brakes", enquiries: 4, avgPriority: 2.5, newEnquiries: 2 },
+        { category: "Drivetrain", enquiries: 4, avgPriority: 2.3, newEnquiries: 2 },
+        { category: "Wheels", enquiries: 2, avgPriority: 2.0, newEnquiries: 0 }
       ];
     }
 
     // Get models data
     try {
       [models] = await db.sequelize.query(`
-        SELECT bike_model AS model, COUNT(*) AS enquiries
+        SELECT 
+          bike_model AS model, 
+          COUNT(*) AS enquiries,
+          COUNT(CASE WHEN status IN ('new', 'in_progress') THEN 1 END) AS activeEnquiries,
+          COUNT(CASE WHEN priority IN ('high', 'urgent') THEN 1 END) AS urgentEnquiries
         FROM enquiries
         WHERE bike_model IS NOT NULL
         GROUP BY bike_model
         ORDER BY enquiries DESC
-        LIMIT 3
+        LIMIT 3;
       `, {
         type: db.sequelize.QueryTypes.SELECT
       });
