@@ -63,7 +63,14 @@ router.get('/', async (req, res) => {
 // GET /api/products/:id - Get single product by ID
 router.get('/:id', async (req, res) => {
     try {
-        const product = await Product.findByPk(req.params.id);
+        const product = await Product.findByPk(req.params.id, {
+            include: [{
+                model: Part,
+                as: 'parts',
+                required: false,
+                attributes: ['id', 'partName', 'partNumber', 'price', 'quantity']
+            }]
+        });
         
         if (!product) {
             return res.status(404).json({ error: 'Product not found' });
@@ -207,6 +214,279 @@ router.post('/upload', upload.single('image'), (req, res) => {
     // Return the accessible URL for the uploaded image
     const imageUrl = `${req.protocol}://${req.get('host')}/uploads/${req.file.filename}`;
     res.json({ imageUrl });
+});
+
+// Exact search endpoint
+router.get('/search/exact', async (req, res) => {
+    try {
+        const { q: query } = req.query;
+        if (!query || query.trim().length === 0) {
+            return res.json({ results: [] });
+        }
+
+        console.log('Exact search for:', query);
+        const searchTerm = query.trim();
+        
+        // MySQL-compatible case-insensitive search
+        const results = await Product.findAll({
+            where: sequelize.where(
+                sequelize.fn('LOWER', sequelize.col('title')),
+                'LIKE',
+                `%${searchTerm.toLowerCase()}%`
+            ),
+            include: [{
+                model: Part,
+                as: 'parts',
+                required: false,
+                attributes: ['id', 'partName', 'partNumber', 'price', 'quantity']
+            }],
+            distinct: true,
+            order: [['title', 'ASC']]
+        });
+
+        console.log(`Found ${results.length} exact matches`);
+        
+        // Add imageUrl to results
+        const resultsWithUrl = results.map(p => addImageUrl(p, req));
+        
+        res.json({ results: resultsWithUrl });
+    } catch (error) {
+        console.error('Error in exact search:', error);
+        res.status(500).json({ error: 'Search failed', results: [] });
+    }
+});
+
+// Partial/fuzzy search endpoint
+router.get('/search/partial', async (req, res) => {
+    try {
+        const { q: query } = req.query;
+        if (!query || query.trim().length === 0) {
+            return res.json({ results: [] });
+        }
+
+        console.log('Partial search for:', query);
+        
+        // Split query into individual terms
+        const searchTerms = query.trim()
+            .split(/\s+/)
+            .filter(term => term.length > 1)
+            .slice(0, 5); // Limit to 5 terms max
+        
+        if (searchTerms.length === 0) {
+            return res.json({ results: [] });
+        }
+
+        // Build search conditions for products
+        const productConditions = searchTerms.map(term => ({
+            [Op.or]: [
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('title')),
+                    'LIKE',
+                    `%${term.toLowerCase()}%`
+                ),
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('description')),
+                    'LIKE',
+                    `%${term.toLowerCase()}%`
+                )
+            ]
+        }));
+
+        // Build search conditions for parts
+        const partConditions = searchTerms.map(term => ({
+            [Op.or]: [
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('partName')),
+                    'LIKE',
+                    `%${term.toLowerCase()}%`
+                ),
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('partNumber')),
+                    'LIKE',
+                    `%${term.toLowerCase()}%`
+                )
+            ]
+        }));
+
+        // First find products that match the terms
+        const productResults = await Product.findAll({
+            where: {
+                [Op.and]: productConditions
+            },
+            include: [{
+                model: Part,
+                as: 'parts',
+                required: false,
+                attributes: ['id', 'partName', 'partNumber', 'price', 'quantity']
+            }],
+            distinct: true,
+            limit: 20,
+            order: [['title', 'ASC']]
+        });
+
+        // Then find parts that match the terms
+        const partResults = await Part.findAll({
+            where: {
+                [Op.and]: partConditions
+            },
+            include: [{
+                model: Product,
+                as: 'product',
+                required: false
+            }],
+            limit: 20
+        });
+
+        // Combine and format results
+        const combinedResults = [
+            ...productResults,
+            ...partResults.map(p => ({
+                ...p.toJSON(),
+                type: 'standalone-part'
+            }))
+        ];
+
+        console.log(`Found ${combinedResults.length} partial matches`);
+        
+        const resultsWithUrl = combinedResults.map(p => addImageUrl(p, req));
+        res.json({ results: resultsWithUrl });
+        
+    } catch (error) {
+        console.error('Error in partial search:', error);
+        res.status(500).json({ error: 'Search failed', results: [] });
+    }
+});
+
+// Keyword-based search endpoint
+router.get('/search/keywords', async (req, res) => {
+    try {
+        const { keywords } = req.query;
+        if (!keywords) {
+            return res.json({ results: [] });
+        }
+
+        const keywordArray = keywords.split(',').filter(k => k.trim().length > 0);
+        
+        if (keywordArray.length === 0) {
+            return res.json({ results: [] });
+        }
+
+        console.log('Keyword search for:', keywordArray);
+
+        // Product conditions
+        const productConditions = keywordArray.map(keyword => ({
+            [Op.or]: [
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('title')),
+                    'LIKE',
+                    `%${keyword.trim().toLowerCase()}%`
+                ),
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('description')),
+                    'LIKE',
+                    `%${keyword.trim().toLowerCase()}%`
+                )
+            ]
+        }));
+
+        // Part conditions
+        const partConditions = keywordArray.map(keyword => ({
+            [Op.or]: [
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('partName')),
+                    'LIKE',
+                    `%${keyword.trim().toLowerCase()}%`
+                ),
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('partNumber')),
+                    'LIKE',
+                    `%${keyword.trim().toLowerCase()}%`
+                )
+            ]
+        }));
+
+        // Find matching products
+        const productResults = await Product.findAll({
+            where: {
+                [Op.or]: productConditions
+            },
+            include: [{
+                model: Part,
+                as: 'parts',
+                required: false,
+                attributes: ['id', 'partName', 'partNumber', 'price', 'quantity']
+            }],
+            distinct: true,
+            limit: 15,
+            order: [['title', 'ASC']]
+        });
+
+        // Find matching parts
+        const partResults = await Part.findAll({
+            where: {
+                [Op.or]: partConditions
+            },
+            include: [{
+                model: Product,
+                as: 'product',
+                required: false
+            }],
+            limit: 15
+        });
+
+        // Combine results
+        const combinedResults = [
+            ...productResults,
+            ...partResults.map(p => ({
+                ...p.toJSON(),
+                type: 'standalone-part'
+            }))
+        ];
+
+        console.log(`Found ${combinedResults.length} keyword matches`);
+        
+        const resultsWithUrl = combinedResults.map(p => addImageUrl(p, req));
+        res.json({ results: resultsWithUrl });
+        
+    } catch (error) {
+        console.error('Error in keyword search:', error);
+        res.status(500).json({ error: 'Search failed', results: [] });
+    }
+});
+
+// Enhanced product search specifically for parts
+router.get('/search/parts', async (req, res) => {
+    try {
+        const { q: query, productId } = req.query;
+        
+        let whereClause = {};
+        
+        if (productId) {
+            whereClause.productId = productId;
+        }
+        
+        if (query && query.trim().length > 0) {
+            const searchTerm = query.trim();
+            whereClause[Op.or] = [
+                { partName: { [Op.iLike]: `%${searchTerm}%` } },
+                { partNumber: { [Op.iLike]: `%${searchTerm}%` } }
+            ];
+        }
+
+        const parts = await Part.findAll({
+            where: whereClause,
+            include: [{
+                model: Product,
+                as: 'product'
+            }],
+            order: [['partName', 'ASC']]
+        });
+
+        res.json({ results: parts });
+    } catch (error) {
+        console.error('Error searching parts:', error);
+        res.status(500).json({ error: 'Parts search failed', results: [] });
+    }
 });
 
 module.exports = router;

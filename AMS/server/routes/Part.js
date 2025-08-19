@@ -107,4 +107,46 @@ router.post('/frequently-bought', async (req, res) => {
   }
 });
 
+router.get('/search/parts', async (req, res) => {
+    try {
+        const { q: query, productId } = req.query;
+        
+        let whereClause = {};
+        
+        if (productId) {
+            whereClause.productId = productId;
+        }
+        
+        if (query && query.trim().length > 0) {
+            const searchTerm = query.trim().toLowerCase();
+            whereClause[Op.or] = [
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('partName')),
+                    'LIKE',
+                    `%${searchTerm}%`
+                ),
+                sequelize.where(
+                    sequelize.fn('LOWER', sequelize.col('partNumber')),
+                    'LIKE',
+                    `%${searchTerm}%`
+                )
+            ];
+        }
+
+        const parts = await Part.findAll({
+            where: whereClause,
+            include: [{
+                model: Product,
+                as: 'product'
+            }],
+            order: [['partName', 'ASC']]
+        });
+
+        res.json({ results: parts });
+    } catch (error) {
+        console.error('Error searching parts:', error);
+        res.status(500).json({ error: 'Parts search failed', results: [] });
+    }
+});
+
 module.exports = router;

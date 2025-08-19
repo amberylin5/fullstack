@@ -54,57 +54,186 @@ const Chatbot = () => {
   // Enhanced database search function from first code
   const searchDatabase = async (query) => {
     try {
-      const response = await axios.get(`/api/search/unified-search?q=${encodeURIComponent(query)}`);
-          
-      // Process the results to include parts with products
-      const formattedResults = response.data.results.map(item => {
-        if (item.type === 'product') {
-          return {
-            title: item.title,
-            description: item.description,
-            parts: (item.parts || []).map(part => ({
-              partName: part.partName,
-              partNumber: part.partNumber,
-              price: part.price
-            }))
-          };
+      console.log('[DEBUG] Searching database for:', query);
+      
+      // First try exact match on part numbers
+      if (/[A-Za-z]{2,}\d{3,}/i.test(query)) { // Pattern like "AB1234"
+        const partNumResponse = await axios.get(
+          `http://localhost:3001/api/products/search/parts?q=${encodeURIComponent(query)}`
+        );
+        if (partNumResponse.data.results?.length > 0) {
+          console.log('[DEBUG] Found by part number:', partNumResponse.data.results.length);
+          return formatPartResults(partNumResponse.data.results);
         }
-        // For part results
-        return {
-          title: item.product?.title || 'Associated Product',
-          description: item.product?.description || '',
-          parts: [{
-            partName: item.partName,
-            partNumber: item.partNumber,
-            price: item.price
-          }]
-        };
-      });
+      }
 
-      return formattedResults;
+      // Try exact match first
+      const exactResponse = await axios.get(
+        `http://localhost:3001/api/products/search/exact?q=${encodeURIComponent(query)}`
+      );
+      
+      if (exactResponse.data.results?.length > 0) {
+        console.log('[DEBUG] Exact matches:', exactResponse.data.results.length);
+        return formatPartResults(exactResponse.data.results);
+      }
+
+      // Try partial match if no exact matches
+      const partialResponse = await axios.get(
+        `http://localhost:3001/api/products/search/partial?q=${encodeURIComponent(query)}`
+      );
+      
+      if (partialResponse.data.results?.length > 0) {
+        console.log('[DEBUG] Partial matches:', partialResponse.data.results.length);
+        return formatPartResults(partialResponse.data.results);
+      }
+
+      // Fallback to keyword-based search
+      const keywords = extractKeywords(query);
+      if (keywords.length > 0) {
+        const keywordResponse = await axios.get(
+          `http://localhost:3001/api/products/search/keywords?keywords=${keywords.join(',')}`
+        );
+        
+        if (keywordResponse.data.results?.length > 0) {
+          console.log('[DEBUG] Keyword matches:', keywordResponse.data.results.length);
+          return formatPartResults(keywordResponse.data.results);
+        }
+      }
+
+      // Final fallback to local search
+      console.log('[DEBUG] Using local search fallback');
+      return formatPartResults(searchProductsLocally(query));
+      
     } catch (error) {
-      console.error("Search failed:", error);
-      return searchProductsLocally(query);
+      console.error("Search API failed:", error.response?.data || error.message);
+      return formatPartResults(searchProductsLocally(query));
     }
   };
+
+  const extractKeywords = (query) => {
+    const commonWords = new Set(['for', 'and', 'the', 'my', 'need', 'looking', 'want']);
+    const bikeBrands = ['honda', 'yamaha', 'suzuki', 'kawasaki', 'bmw', 'ducati'];
+    
+    return query
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(term => 
+        term.length > 2 && 
+        !commonWords.has(term) &&
+        !/^[0-9]+$/.test(term)
+      )
+      .concat(bikeBrands.filter(brand => query.toLowerCase().includes(brand)))
+      .slice(0, 5); // Limit to 5 keywords max
+  };
+
+  const formatPartResults = (results) => {
+    if (!results || !Array.isArray(results)) {
+      return [];
+    }
+    
+    return results.map(item => {
+      // Handle both product and part objects
+      const formatted = {
+        id: item.id,
+        title: item.title || item.partName || 'Unknown Item',
+        description: item.description || '',
+        partNumber: item.partNumber || '',
+        price: item.price ? `$${parseFloat(item.price).toFixed(2)}` : 'Price on request',
+        compatibleModels: item.compatibleModels || [],
+        inStock: item.inStock !== undefined ? item.inStock : true,
+        parts: item.parts || [], // Include associated parts
+        type: item.partName ? 'part' : 'product' // Identify if it's a standalone part or product
+      };
+
+      // If this is a product with parts, include part details
+      if (item.parts && item.parts.length > 0) {
+        formatted.partsList = item.parts.map(part => ({
+          id: part.id,
+          partName: part.partName,
+          partNumber: part.partNumber,
+          price: part.price ? `$${parseFloat(part.price).toFixed(2)}` : 'Call for price',
+          quantity: part.quantity || 0
+        }));
+      }
+
+      return formatted;
+    });
+  };
+
 
   // Local search fallback
   const searchProductsLocally = (query) => {
     const lowercaseQuery = query.toLowerCase();
-    return products.filter(product => {
-      // Search in product fields
-      const productMatch = 
-        product.title.toLowerCase().includes(lowercaseQuery) ||
-        (product.description && product.description.toLowerCase().includes(lowercaseQuery));
+    const keywords = extractKeywords(query);
+    
+    // Score products based on match relevance
+    const scoredProducts = products.map(product => {
+      let score = 0;
+      const matchDetails = [];
       
-      // Search in associated parts
-      const partsMatch = product.parts && product.parts.some(part => 
-        part.partName.toLowerCase().includes(lowercaseQuery) ||
-        (part.partNumber && part.partNumber.toLowerCase().includes(lowercaseQuery))
-      );
+      // Check title
+      if (product.title?.toLowerCase().includes(lowercaseQuery)) {
+        score += 20;
+        matchDetails.push('exact title match');
+      } else if (keywords.some(kw => product.title?.toLowerCase().includes(kw))) {
+        score += 10 * keywords.filter(kw => 
+          product.title?.toLowerCase().includes(kw)
+        ).length;
+        matchDetails.push('keyword title match');
+      }
       
-      return productMatch || partsMatch;
+      // Check description
+      if (product.description?.toLowerCase().includes(lowercaseQuery)) {
+        score += 10;
+        matchDetails.push('exact description match');
+      } else if (keywords.some(kw => product.description?.toLowerCase().includes(kw))) {
+        score += 5 * keywords.filter(kw => 
+          product.description?.toLowerCase().includes(kw)
+        ).length;
+        matchDetails.push('keyword description match');
+      }
+      
+      // Check parts
+      if (product.parts?.length > 0) {
+        product.parts.forEach(part => {
+          // Exact part number match
+          if (part.partNumber?.toLowerCase() === lowercaseQuery) {
+            score += 30;
+            matchDetails.push(`exact part number: ${part.partNumber}`);
+          } 
+          // Partial part number match
+          else if (part.partNumber?.toLowerCase().includes(lowercaseQuery)) {
+            score += 15;
+            matchDetails.push(`partial part number: ${part.partNumber}`);
+          }
+          // Exact part name match
+          else if (part.partName?.toLowerCase() === lowercaseQuery) {
+            score += 25;
+            matchDetails.push(`exact part name: ${part.partName}`);
+          }
+          // Partial part name match
+          else if (part.partName?.toLowerCase().includes(lowercaseQuery)) {
+            score += 12;
+            matchDetails.push(`partial part name: ${part.partName}`);
+          }
+          // Keyword matches in part name
+          else if (keywords.some(kw => part.partName?.toLowerCase().includes(kw))) {
+            score += 8 * keywords.filter(kw => 
+              part.partName?.toLowerCase().includes(kw)
+            ).length;
+            matchDetails.push(`keyword part name: ${part.partName}`);
+          }
+        });
+      }
+      
+      return { ...product, score, matchDetails };
     });
+    
+    // Filter and sort results
+    return scoredProducts
+      .filter(item => item.score > 0)
+      .sort((a, b) => b.score - a.score)
+      .slice(0, 10); // Return top 10 matches
   };
 
   // Get product categories from database
@@ -192,44 +321,149 @@ Assistant:`;
     }
   };
 
+  const generateEnhancedNoResultsResponse = (query) => {
+    const normalizedQuery = query.toLowerCase();
+    const suggestedCategories = [];
+    
+    // Suggest categories based on query
+    if (normalizedQuery.includes('brake')) {
+      suggestedCategories.push('Brake Parts', 'Brake Pads', 'Brake Pipes', 'Brake Discs');
+    }
+    if (normalizedQuery.includes('engine')) {
+      suggestedCategories.push('Engine Parts', 'Engine Oil', 'Engine Covers');
+    }
+    if (normalizedQuery.includes('filter')) {
+      suggestedCategories.push('Air Filters', 'Oil Filters', 'Fuel Filters');
+    }
+    if (normalizedQuery.includes('light')) {
+      suggestedCategories.push('Headlights', 'Tail Lights', 'Indicators');
+    }
+    if (normalizedQuery.includes('chain')) {
+      suggestedCategories.push('Chain & Sprockets', 'Chain Lubricants');
+    }
+    if (normalizedQuery.includes('cover') || normalizedQuery.includes('housing')) {
+      suggestedCategories.push('Engine Covers', 'Electrical Covers', 'Housing Parts');
+    }
+    if (normalizedQuery.includes('generator') || normalizedQuery.includes('alternator')) {
+      suggestedCategories.push('Electrical Parts', 'Charging System', 'Generator Parts');
+    }
+
+    let response = `🔍 I couldn't find "${query}" in our current inventory.\n\n`;
+    
+    if (suggestedCategories.length > 0) {
+      response += `You might be looking for:\n`;
+      suggestedCategories.slice(0, 4).forEach(cat => {
+        response += `• ${cat}\n`;
+      });
+      response += `\n`;
+    }
+    
+    response += `To help you better, please provide:\n`;
+    response += `🏍️ Your bike make/model/year (e.g., "Honda CBR150R 2020")\n`;
+    response += `🔧 Part location (engine, brake, electrical, etc.)\n`;
+    response += `📋 Any part numbers you have\n\n`;
+    
+    response += `📞 Call us: ${amsInfo.phone.split('\n')[1]}\n`;
+    response += `📧 Email: ${amsInfo.email}\n`;
+    response += `📍 Visit: ${amsInfo.address.split('\n')[1]}\n\n`;
+    response += `Our experts can help find the exact part you need! 🔧`;
+    
+    return response;
+  };
+
+  const generatePartResponse = (results, query) => {
+    if (!results || results.length === 0) {
+      return generateEnhancedNoResultsResponse(query);
+    }
+
+    let response = `🔍 Found ${results.length} matching item${results.length > 1 ? 's' : ''} for "${query}":\n\n`;
+    
+    // Group results by product
+    const productsMap = new Map();
+    
+    results.forEach(item => {
+      if (item.type === 'part') {
+        // For parts, group by their parent product
+        if (!productsMap.has(item.productId)) {
+          const parentProduct = products.find(p => p.id === item.productId) || {
+            title: 'Standalone Part',
+            description: 'This part is not associated with a specific product'
+          };
+          productsMap.set(item.productId, {
+            product: parentProduct,
+            parts: []
+          });
+        }
+        productsMap.get(item.productId).parts.push(item);
+      } else {
+        // For products, include all their parts
+        productsMap.set(item.id, {
+          product: item,
+          parts: item.parts || []
+        });
+      }
+    });
+
+    // Generate response for each product group
+    Array.from(productsMap.values()).slice(0, 5).forEach((group, index) => {
+      const { product, parts } = group;
+      
+      response += `${index + 1}. 🏷️ ${product.title}\n`;
+      
+      if (product.description) {
+        response += `   📝 ${product.description.substring(0, 80)}${product.description.length > 80 ? '...' : ''}\n`;
+      }
+      
+      // Show parts if available
+      if (parts.length > 0) {
+        response += `   🔧 Included parts:\n`;
+        parts.slice(0, 3).forEach(part => {
+          response += `     • ${part.partName || 'Part'}`;
+          if (part.partNumber) response += ` (${part.partNumber})`;
+          if (part.price) response += ` - ${typeof part.price === 'number' ? `$${part.price.toFixed(2)}` : part.price}`;
+          if (part.inStock !== undefined) {
+            response += ` [${part.inStock ? '✅ In Stock' : '❌ Out of Stock'}]`;
+          }
+          response += `\n`;
+        });
+        
+        if (parts.length > 3) {
+          response += `     • ... plus ${parts.length - 3} more parts\n`;
+        }
+      } else if (product.price) {
+        response += `   💰 Price: ${typeof product.price === 'number' ? `$${product.price.toFixed(2)}` : product.price}\n`;
+      }
+      
+      response += `\n`;
+    });
+
+    if (results.length > 5) {
+      response += `🔎 ${results.length - 5} more results available. You can ask for more details.\n\n`;
+    }
+
+    response += `💡 Tip: For better results, include:\n`;
+    response += `- Your bike make/model/year (e.g., "Honda CBR600RR 2015")\n`;
+    response += `- Specific part numbers if known\n\n`;
+    response += `📞 Call: ${amsInfo.phone} | 📧 ${amsInfo.email}`;
+
+    return response;
+  };
+
   // Response handler with prioritization
   const generateResponse = async (userMessage) => {
     console.log('[DEBUG] Generating response for:', userMessage);
     
-    const lowercaseMessage = userMessage.toLowerCase();
+    const cleanedQuery = userMessage.replace(/[.,\/#!$%\^&\*;:{}=\-_`~()]/g, "").trim();
+    const lowercaseMessage = cleanedQuery.toLowerCase();
 
-    // 1️⃣ PRIORITY: Database-powered product/part/brand queries first
-    const isProductOrPartQuery = (
-      lowercaseMessage.includes('part') || 
-      lowercaseMessage.includes('product') ||
-      lowercaseMessage.includes('do you have') || 
-      lowercaseMessage.includes('do u have') ||
-      amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))
-    );
-
-    if (isProductOrPartQuery) {
-      try {
-        const dbResults = await searchDatabase(userMessage);
-        if (dbResults.length > 0) {
-          let response = "🏍️ Here's what I found in our inventory:\n\n";
-          dbResults.slice(0, 3).forEach(item => {
-            response += `🔹 ${item.title || 'Product'}\n`;
-            if (item.description) response += `${item.description}\n`;
-            if (item.parts?.length) {
-              response += `🔧 Parts included:\n${item.parts.map(part =>
-                `• ${part.partName}${part.partNumber ? ` (${part.partNumber})` : ''}${part.price ? ` - $${part.price}` : ''}`
-              ).join('\n')}\n`;
-            }
-            response += '\n';
-          });
-          if (dbResults.length > 3) response += `ℹ️ Plus ${dbResults.length - 3} more items available.\n\n`;
-          response += `📞 For more details: ${amsInfo.phone}`;
-          console.log('[DEBUG] Using database-powered response');
-          return response;
-        }
-      } catch (error) {
-        console.error('Database search failed:', error);
-      }
+    // 1. Handle part/product searches
+    if (lowercaseMessage.includes('part') || 
+        lowercaseMessage.includes('product') ||
+        /(do you have|do u have|looking for|need)/.test(lowercaseMessage) ||
+        amsInfo.brands.some(brand => lowercaseMessage.includes(brand.toLowerCase()))) {
+      
+      const results = await searchDatabase(cleanedQuery);
+      return generatePartResponse(results, cleanedQuery);
     }
 
     // 2️⃣ SECOND: General product category listing
