@@ -31,14 +31,14 @@ const Orders = () => {
       setOrders(response.data);
 
       const grouped = response.data.reduce((acc, order) => {
-        const key = order.orderGroupId;
-  
+        const date = new Date(order.createdAt).toLocaleDateString();
+        const key = `${order.email}_${date}`.replace(/[^a-zA-Z0-9]/g, '_');
+
         if (!acc[key]) {
           acc[key] = {
             id: key,
             email: order.email,
-            date: new Date(order.createdAt).toLocaleDateString(),
-            createdAt: order.createdAt,
+            date,
             customerName: `${order.firstName} ${order.lastName}`,
             status: order.status,
             itemCount: 0,
@@ -49,7 +49,7 @@ const Orders = () => {
             phoneNumber: order.phoneNumber || 'N/A',
             paymentMethod: order.paymentMethod || 'N/A',
             hasRfqItems: false,
-            rfqStatus: 'none'
+            rfqStatus: 'none' // none, pending, partial, complete
           };
         }
 

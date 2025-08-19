@@ -6,10 +6,6 @@ module.exports = (sequelize, DataTypes) => {
       primaryKey: true,
       autoIncrement: true
     },
-    orderGroupId: {
-      type: DataTypes.STRING,
-      allowNull: false
-    },
     // Customer Info (header fields)
     email: DataTypes.STRING,
     firstName: DataTypes.STRING,
