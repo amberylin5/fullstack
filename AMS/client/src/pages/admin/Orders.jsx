@@ -8,7 +8,6 @@ import {
 import axios from 'axios';
 import { useNavigate, useParams } from 'react-router-dom';
 
-
 const Orders = () => {
   const [orders, setOrders] = useState([]);
   const [groupedOrders, setGroupedOrders] = useState([]);

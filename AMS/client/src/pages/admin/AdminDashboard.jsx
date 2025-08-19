@@ -41,17 +41,17 @@ const AdminDashboard = () => {
             orders: customer.totalOrders
           })),
           topCategories: categories.map((category, idx) => ({
-            name: category.category,
-            enquiries: category.enquiries,
-            avgPriority: category.avgPriority,
-            newEnquiries: category.newEnquiries,
+            name: category?.firstname,
+            enquiries: category?.enquiries,
+            avgPriority: category?.avgPriority,
+            newEnquiries: category?.newEnquiries,
             color: pieColors[idx % pieColors.length]
           })),
           topModels: models.map((model, idx) => ({
-            name: model.model,
-            enquiries: model.enquiries,
-            activeEnquiries: model.activeEnquiries,
-            urgentEnquiries: model.urgentEnquiries,
+            name: model?.model,
+            enquiries: model?.enquiries,
+            activeEnquiries: model?.activeEnquiries,
+            urgentEnquiries: model?.urgentEnquiries,
             color: pieColors[idx % pieColors.length]
           })),
           topParts: parts.map(part => ({
